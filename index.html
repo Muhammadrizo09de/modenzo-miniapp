@@ -7128,6 +7128,250 @@ Object.assign(UZ, { 'Ещё':'Yana', 'Траки':'Traklar', 'Деньги':'Pul
   'Подписка и оплата':'Obuna va toʻlov', 'Настройки и помощь':'Sozlamalar va yordam', 'Скоро':'Tez orada', 'в разработке':'ishlab chiqilmoqda', 'в окне':'oynada', 'агентов работают сейчас':'agent hozir ishlayapti' });
 
 
+/* ---------- ops21: tracking v4 — real roads (OSRM), weather alerts on the route (US National Weather Service), live trucks with direction,
+   route of a live truck to its next stop, no more map jumping every minute. Free services, no keys. Traffic needs a paid key: planned. ---------- */
+const RT_OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+function rtDecode(str) {  // Google polyline, precision 5 (what OSRM returns)
+  const out = []; let i = 0, lat = 0, lon = 0;
+  while (i < str.length) {
+    let b, sh = 0, r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lat += (r & 1) ? ~(r >> 1) : (r >> 1);
+    sh = 0; r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); lon += (r & 1) ? ~(r >> 1) : (r >> 1);
+    out.push([lat / 1e5, lon / 1e5]);
+  }
+  return out;
+}
+function rtThin(pts, n) { if (pts.length <= n) return pts; const st = Math.ceil(pts.length / n), o = []; for (let i = 0; i < pts.length; i += st) o.push(pts[i]); o.push(pts[pts.length - 1]); return o; }
+function rtGet(key) { try { const v = JSON.parse(localStorage.getItem('mz_rt:' + key) || 'null'); if (v && v.t > Date.now() - 30 * 864e5) return v; } catch (e) {} return null; }
+function rtPut(key, v) { try { v.t = Date.now(); localStorage.setItem('mz_rt:' + key, JSON.stringify(v)); } catch (e) {} }
+async function rtFetch(coords) {
+  const key = coords.map((c) => c[0].toFixed(3) + ',' + c[1].toFixed(3)).join(';');
+  const got = rtGet(key); if (got) return got;
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 9000);
+  try {
+    const r = await fetch(RT_OSRM + coords.map((p) => p[1].toFixed(5) + ',' + p[0].toFixed(5)).join(';') + '?overview=full&geometries=polyline', { signal: c.signal });
+    const j = await r.json();
+    if (!j || j.code !== 'Ok' || !j.routes || !j.routes[0]) return null;
+    const v = { pts: rtThin(rtDecode(j.routes[0].geometry), 450).map((p) => [+p[0].toFixed(5), +p[1].toFixed(5)]), mi: Math.round(j.routes[0].distance / 1609.34) };
+    rtPut(key, v); return v;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+/* demo trucks drive on real roads: the route through their cities comes from OSRM once and is kept for 30 days */
+function rtApply(k, pts) {
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + hav(pts[i - 1], pts[i]));
+  k.pts = pts; k.cum = cum; k.tot = cum[cum.length - 1]; k.road = true;
+  k.stops.forEach((s) => { let bi = 0, bd = 1e9; pts.forEach((p, i) => { const d = hav(p, s.ll); if (d < bd) { bd = d; bi = i; } }); s.at = cum[bi]; });
+}
+let RT_RUN = false;
+async function rtAll() {
+  if (RT_RUN) return; RT_RUN = true;
+  let changed = false;
+  for (const k of MP) {
+    if (k.road || k.rtTried) continue;
+    k.rtTried = true;
+    const v = await rtFetch(k.pts.length > 25 ? rtThin(k.pts, 25) : k.pts);
+    if (v && v.pts.length > 1) { rtApply(k, v.pts); changed = true; const i = MP.indexOf(k); try { if (LLINES[i]) LLINES[i].setLatLngs(k.pts); } catch (x) {} }
+  }
+  RT_RUN = false;
+  if (changed && S.view === 'map') { try { mpDecor(); } catch (x) {} }
+}
+
+/* weather alerts along the road ahead: NWS (free, official, US only); points every ~60 miles, up to ~300 miles */
+const WX_C = {};
+const WX_KIND = [[/tornado/i, '🌪', 'Торнадо'], [/blizzard|winter|snow|ice|freez|sleet/i, '❄️', 'Снег и гололёд'], [/thunder/i, '⛈', 'Гроза'], [/flood/i, '🌊', 'Наводнение'], [/wind/i, '💨', 'Сильный ветер'],
+  [/fog/i, '🌫', 'Туман'], [/dust/i, '🌪', 'Пыльная буря'], [/fire|red flag|smoke/i, '🔥', 'Пожар или дым'], [/heat/i, '🌡', 'Жара'], [/cold|chill/i, '🥶', 'Сильный мороз']];
+function wxKind(ev) { const k = WX_KIND.filter((x) => x[0].test(ev || ''))[0]; return k ? [k[1], k[2]] : ['⚠️', 'Предупреждение']; }
+async function wxPoint(p) {
+  const key = p[0].toFixed(2) + ',' + p[1].toFixed(2), c0 = WX_C[key];
+  if (c0 && c0.t > Date.now() - 10 * 60e3) return c0.v;
+  const c = new AbortController(), tm = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch('https://api.weather.gov/alerts/active?point=' + p[0].toFixed(4) + ',' + p[1].toFixed(4), { signal: c.signal, headers: { Accept: 'application/geo+json' } });
+    const j = await r.json();
+    const v = ((j && j.features) || []).map((f) => f.properties || {}).filter((a) => a.event && !/test/i.test(a.status || '') && a.messageType !== 'Cancel')
+      .map((a) => ({ id: a.id, ev: a.event, sev: a.severity || '', ends: a.ends || a.expires || '', area: a.areaDesc || '' }));
+    WX_C[key] = { t: Date.now(), v: v }; return v;
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+function wxSamples(pts, maxMi) {
+  const out = []; let d = 0, next = 0;
+  for (let i = 0; i < pts.length; i++) { if (i) d += hav(pts[i - 1], pts[i]); if (d >= next) { out.push(pts[i]); next += 60; } if (d > (maxMi || 300)) break; }
+  return out.slice(0, 6);
+}
+async function wxRoute(pts) {
+  const seen = {}, list = []; let ok = 0;
+  for (const p of wxSamples(pts)) {
+    const v = await wxPoint(p); if (v) ok++;
+    (v || []).forEach((a) => { if (!seen[a.id]) { seen[a.id] = 1; list.push(Object.assign({ ll: p }, a)); } });
+  }
+  return ok ? list : null;  // null: the weather service did not answer
+}
+function wxUntil(a) { const t = Date.parse(a.ends || ''); if (!t) return ''; const h = Math.round((t - Date.now()) / 36e5); return h > 0 ? tr3('ещё ~' + h + ' ч', '~' + h + 'h more', 'yana ~' + h + ' soat') : ''; }
+function wxListHtml(list) {
+  if (list === undefined) return '<span class="xs muted">' + tr3('Проверяю погоду на маршруте…', 'Checking the weather on the route…', 'Yoʻldagi ob-havo tekshirilmoqda…') + '</span>';
+  if (list === null) return '<span class="xs muted">' + tr3('Сервис погоды сейчас не ответил. Попробую позже.', 'The weather service did not answer. Will try later.', 'Ob-havo xizmati javob bermadi. Keyinroq urinaman.') + '</span>';
+  if (!list.length) return '<span class="small" style="color:var(--mint-t)">✅ ' + tr3('На ближайших ~300 милях предупреждений по погоде нет', 'No weather alerts on the next ~300 miles', 'Keyingi ~300 milda ob-havo ogohlantirishi yoʻq') + '</span>';
+  return list.slice(0, 6).map((a) => { const k = wxKind(a.ev); return '<div class="row" style="gap:10px;align-items:flex-start"><span style="font-size:18px;line-height:1">' + k[0] + '</span><span class="col" style="gap:1px;min-width:0"><b style="font-size:14px">' + k[1] + '</b><span class="xs muted" style="line-height:1.35">' + esc(a.ev) + (wxUntil(a) ? ' · ' + wxUntil(a) : '') + '</span></span></div>'; }).join('');
+}
+function wxBlock(list) {
+  return '<div class="col" style="gap:8px;padding:12px;border-radius:14px;background:var(--raised);border:1px solid var(--line)"><div class="row" style="justify-content:space-between"><span class="label">' + tr3('На дороге впереди', 'On the road ahead', 'Oldindagi yoʻlda') + '</span><span class="xs muted">NWS</span></div>' + wxListHtml(list) +
+    '<span class="xs muted" style="line-height:1.4">🚦 ' + tr3('Пробки появятся после подключения сервиса пробок (планируется).', 'Traffic will appear once a traffic service is connected (planned).', 'Tirbandlik xizmati ulangach koʻrinadi (rejada).') + '</span></div>';
+}
+let LWX = [];
+function wxDraw(list) {
+  const L = window.L; LWX.forEach((m) => { try { m.remove(); } catch (x) {} }); LWX = [];
+  if (!LMAP || !L || !list) return;
+  list.forEach((a) => { const k = wxKind(a.ev); LWX.push(L.marker(a.ll, { zIndexOffset: 400, icon: L.divIcon({ className: 'mzWx', iconSize: [30, 30], iconAnchor: [15, 15], html: '<div style="width:30px;height:30px;border-radius:15px;background:#1B1405;border:2px solid #F5B83D;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 14px #0008">' + k[0] + '</div>' }) }).bindTooltip(k[1] + ' · ' + a.ev).addTo(LMAP)); });
+}
+
+/* demo truck selected: weather ahead on its real road */
+const WX_SEL = {};
+const _mpDecor21 = mpDecor;
+mpDecor = function () {
+  _mpDecor21();
+  const k = MP.filter((x) => x.u === S.mp.sel)[0];
+  if (!k) { if (!S.mp.lsel) wxDraw(null); return; }
+  const st = mpState(k), ahead = [st.ll]; k.cum.forEach((c, i) => { if (c > st.dist) ahead.push(k.pts[i]); });
+  const have = WX_SEL[k.u];
+  if (have && have.t > Date.now() - 10 * 60e3) { wxDraw(have.v); return; }
+  if (have && have.busy) return;
+  WX_SEL[k.u] = { busy: true, t: 0, v: have ? have.v : undefined };
+  wxRoute(ahead).then((v) => { WX_SEL[k.u] = { t: Date.now(), v: v }; if (S.view === 'map' && S.mp.sel === k.u) { wxDraw(v); render(); } });
+};
+const _vMap21 = vMap;
+vMap = function () {
+  let h = _vMap21();
+  const k = MP.filter((x) => x.u === S.mp.sel)[0];
+  if (k) {
+    const mk = '<div class="col" style="gap:8px"><span class="label">Стопы</span>';
+    const i = h.indexOf(mk); if (i > 0) h = h.slice(0, i) + wxBlock(WX_SEL[k.u] ? WX_SEL[k.u].v : undefined) + h.slice(i);
+  }
+  if (!MP.every((x) => x.road || x.rtTried)) setTimeout(rtAll, 50);
+  return h;
+};
+VIEWS.map = () => liveCard() + vMap();
+
+/* live trucks (ELD and drivers' phones): arrow shows the direction, slow trucks are amber; the map no longer jumps back every minute */
+let LIVE_FIT = false, LLR = null;
+const LIVE_PREV = {}, LR = {};
+function liveHeading(t) {
+  if (typeof t.heading === 'number' && t.heading) return t.heading;
+  const u = String(t.unit), p = LIVE_PREV[u];
+  if (p && hav([p.lat, p.lon], [t.lat, t.lon]) > 0.05) {
+    const a = [p.lat, p.lon], b = [t.lat, t.lon], r = Math.PI / 180;
+    const y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r), x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+    p.hd = (Math.atan2(y, x) / r + 360) % 360;
+  }
+  return p && p.hd !== undefined ? p.hd : null;
+}
+function liveSlow(t) { return t.speed != null && t.speed > 0.5 && t.speed < 15; }
+function liveIcon(t, hd) {
+  const col = liveSlow(t) ? '#F5B83D' : (t.src === 'phone' ? '#5B9DFF' : '#3DDC97'), sel = String(S.mp.lsel) === String(t.unit), moving = t.speed != null && t.speed > 2;
+  const glyph = moving && hd !== null ? '<svg width="28" height="28" viewBox="0 0 30 30" style="transform:rotate(' + Math.round(hd) + 'deg)"><circle cx="15" cy="15" r="12" fill="#0E1626" stroke="' + col + '" stroke-width="3"/><path d="M15 6.5l6.5 14-6.5-3.8-6.5 3.8z" fill="' + col + '"/></svg>'
+    : '<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="' + col + '" stroke="#0E1626" stroke-width="3"/></svg>';
+  return window.L.divIcon({ className: 'mzTk', iconSize: [44, 44], iconAnchor: [22, 22], html: (sel ? '<div class="mzPulse" style="position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:18px;border:2px solid ' + col + ';opacity:.6"></div>' : '') +
+    '<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">' + glyph + '</div><div class="mzLbl" style="position:absolute;left:50%;top:40px;transform:translateX(-50%);font:600 10px Inter,system-ui;color:#EEF3FA;background:#0B1220e6;border:1px solid ' + col + '66;padding:1px 6px;border-radius:7px;white-space:nowrap">' + esc(String(t.unit)) + (moving ? ' · ' + Math.round(t.speed) : '') + '</div>' });
+}
+liveDraw = function () {
+  if (!LMAP || !window.L || !S.live || !S.live.length) return;
+  const L = window.L;
+  Object.keys(LMK).forEach((u) => { try { LMK[u].remove(); } catch (x) {} }); LLINES.forEach((l) => { try { l.remove(); } catch (x) {} });
+  LLIVE.forEach((m) => { try { m.remove(); } catch (x) {} }); LLIVE = [];
+  S.live.filter(liveShown).forEach((t) => {
+    const hd = liveHeading(t);
+    LLIVE.push(L.marker([t.lat, t.lon], { icon: liveIcon(t, hd), riseOnHover: true, zIndexOffset: String(S.mp.lsel) === String(t.unit) ? 900 : 0 }).addTo(LMAP)
+      .bindTooltip(String(t.unit) + ' · ' + String(t.co || '') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : ''))
+      .on('click', () => { S.mp.lsel = String(t.unit); render(); liveRoute(String(t.unit)); }));
+    LIVE_PREV[String(t.unit)] = Object.assign(LIVE_PREV[String(t.unit)] || {}, { lat: t.lat, lon: t.lon });
+  });
+  if (!LIVE_FIT) { LIVE_FIT = true; try { LMAP.fitBounds(L.latLngBounds(S.live.map((t) => [t.lat, t.lon])), { padding: [30, 30], maxZoom: 9 }); } catch (x) {} }
+  liveExtras();
+};
+function liveExtras() {
+  const L = window.L; if (!LMAP || !L) return;
+  if (LLR) { try { LLR.remove(); } catch (x) {} LLR = null; }
+  const r = S.mp.lsel && LR[S.mp.lsel];
+  if (r && r.pts) { LLR = L.polyline(r.pts, { color: '#3DDC97', weight: 5, opacity: 0.9 }).addTo(LMAP); wxDraw(r.wx); }
+  else if (S.mp.lsel) wxDraw(null);
+}
+/* where this live truck is going: its load (Amazon Relay or the load board), the next stop found on the map, the road there */
+function liveLoadOf(unit) {
+  const U = String(unit).toUpperCase();
+  const r = (OPS.rl || []).filter((x) => x && String(x.tractor || '').toUpperCase() === U && !/cancel|complet/i.test((x.state || '') + (x.status || '')))[0];
+  if (r && r.stops) { const nx = r.stops.filter((s) => s.d !== '1')[0]; if (nx) return { load: r.id, name: (nx.c ? nx.c + ' ' : '') + (nx.p || ''), q: nx.p || nx.c }; }
+  const l = LOADS.filter((x) => String(x.truckNo || '').toUpperCase() === U && x.st !== 'delivered' && Array.isArray(x.stops))[0];
+  if (l) { const s = l.stops.filter((x) => x[2] === 'now')[0] || l.stops.filter((x) => x[2] === 'next')[0]; if (s) return { load: l.id, name: s[0], q: String(s[0]).replace(/^[A-Z]{3}\d\s+/, '') }; }
+  return null;
+}
+async function geoFind(q) {
+  if (!q) return null;
+  const key = 'mz_geo:' + q.toLowerCase();
+  try { const v = JSON.parse(localStorage.getItem(key) || 'null'); if (v) return v; } catch (e) {}
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=' + encodeURIComponent(q));
+    const j = await r.json(); if (!j || !j[0]) return null;
+    const v = [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)];
+    try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {}
+    return v;
+  } catch (e) { return null; }
+}
+async function liveRoute(unit) {
+  const t = (S.live || []).filter((x) => String(x.unit) === unit)[0]; if (!t) return;
+  const prev = LR[unit];
+  if (prev && (prev.busy || (prev.t > Date.now() - 5 * 60e3 && prev.from && hav(prev.from, [t.lat, t.lon]) < 3))) { liveExtras(); return; }
+  const dst = liveLoadOf(unit);
+  LR[unit] = { busy: true, dst: dst, t: Date.now() };
+  if (!dst) { LR[unit] = { none: true, t: Date.now() }; if (S.view === 'map') render(); return; }
+  const ll = await geoFind(dst.q);
+  if (!ll) { LR[unit] = { dst: dst, nogeo: true, t: Date.now() }; if (S.view === 'map') render(); return; }
+  const rt = await rtFetch([[t.lat, t.lon], ll]);
+  LR[unit] = { dst: dst, to: ll, from: [t.lat, t.lon], pts: rt ? rt.pts : [[t.lat, t.lon], ll], mi: rt ? rt.mi : Math.round(hav([t.lat, t.lon], ll) * 1.2), road: !!rt, t: Date.now(), wx: undefined };
+  if (S.view === 'map') { render(); liveExtras(); }
+  const wx = await wxRoute(LR[unit].pts);
+  if (LR[unit]) LR[unit].wx = wx;
+  if (S.view === 'map' && S.mp.lsel === unit) { render(); liveExtras(); }
+}
+function livePanel() {
+  const u = S.mp.lsel; if (!u) return '';
+  const t = (S.live || []).filter((x) => String(x.unit) === u)[0]; if (!t) return '';
+  const r = LR[u] || {};
+  const hrs = r.mi ? r.mi / 55 : 0;
+  let where;
+  if (r.busy) where = '<span class="xs muted">' + tr3('Ищу груз и дорогу…', 'Finding the load and the road…', 'Yuk va yoʻl qidirilmoqda…') + '</span>';
+  else if (r.none) where = '<span class="small sub" style="line-height:1.45">' + tr3('Груз для этого трака не найден. Назначьте трак на груз на Доске или подключите Relay — тогда покажу дорогу до точки.', 'No load found for this truck. Assign it on the board or connect Relay, then the road to the stop appears.', 'Bu trak uchun yuk topilmadi. Doskada yukka biriktiring yoki Relayni ulang.') + '</span>';
+  else if (r.nogeo) where = '<span class="small sub">' + tr3('Не нашёл на карте адрес: ', 'Could not find on the map: ', 'Xaritada topilmadi: ') + esc(r.dst.name) + '</span>';
+  else if (r.dst) where = '<div class="col" style="gap:4px"><span class="xs muted">' + tr3('Едет к', 'Heading to', 'Qayerga') + ' · load ' + esc(String(r.dst.load)) + '</span><b style="font-size:15px">' + esc(r.dst.name) + '</b>' +
+    '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px"><div class="card col" style="padding:10px;border-radius:12px;gap:2px;background:var(--raised)"><span class="xs muted">' + tr3(r.road ? 'По дорогам' : 'Примерно', r.road ? 'By road' : 'About', r.road ? 'Yoʻl boʻyicha' : 'Taxminan') + '</span><b>' + r.mi + ' mi</b></div>' +
+    '<div class="card col" style="padding:10px;border-radius:12px;gap:2px;background:var(--raised)"><span class="xs muted">' + tr3('В пути при 55 mph', 'Driving at 55 mph', '55 mph da') + '</span><b>' + hm(hrs) + '</b></div></div></div>';
+  return '<div class="card col" style="padding:14px;border-radius:18px;gap:12px;margin-bottom:12px;border-color:var(--mint-bd)"><div class="row" style="gap:10px"><button class="back" data-lsel="" aria-label="Назад">' + ic('back', 18, 'var(--text)', 2) + '</button>' +
+    '<span class="col" style="flex:1;min-width:0;gap:1px"><b style="font-size:17px">UNIT ' + esc(u) + (t.co ? ' · ' + esc(String(t.co)) : '') + '</b><span class="xs muted">' + (t.src === 'phone' ? tr3('Телефон водителя', 'Driver phone', 'Haydovchi telefoni') : 'ELD') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : '') + (t.address ? ' · ' + esc(String(t.address)) : '') + '</span></span></div>' +
+    (liveSlow(t) ? '<div class="row" style="gap:8px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-bd)"><span>🐢</span><span class="small" style="color:var(--amber)">' + tr3('Едет медленно (' + Math.round(t.speed) + ' mph) — возможна пробка или ремонт дороги', 'Driving slowly (' + Math.round(t.speed) + ' mph): maybe traffic or road works', 'Sekin ketyapti (' + Math.round(t.speed) + ' mph): tirbandlik yoki taʼmir boʻlishi mumkin') + '</span></div>' : '') +
+    where + (r.pts ? wxBlock(r.wx) : '') + '</div>';
+}
+const _liveCard21 = liveCard;
+liveCard = function () { return livePanel() + _liveCard21(); };
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-lsel]'); if (!b) return;
+  e.stopPropagation(); S.mp.lsel = b.dataset.lsel || ''; if (!S.mp.lsel) wxDraw(null); render(); if (S.mp.lsel) liveRoute(S.mp.lsel); else liveExtras();
+}, true);
+/* live list rows open the same panel */
+const _liveCard21b = liveCard;
+liveCard = function () {
+  return _liveCard21b().replace(/<div class="row" style="(gap:10px;padding:7px 0;border-bottom:1px solid var\(--line2\);font-size:13px)"><b style="min-width:54px">([^<]*)<\/b>/g,
+    '<div class="row" data-lsel="$2" role="button" style="cursor:pointer;$1"><b style="min-width:54px">$2</b>');
+};
+
+/* the road agent is real now (weather on the route in the window); traffic stays planned */
+(function () {
+  const i = AG_SOON.indexOf('weather'); if (i >= 0) AG_SOON.splice(i, 1);
+  AG_ALL.concat(OPS_AG2).forEach((a) => { if (a[0] === 'weather') a[2] = 'Смотрит погоду по дороге каждого трака на ~300 миль вперёд: снег, гололёд, ветер, гроза, туман (данные NWS). Пробки — скоро.'; });
+})();
+Object.assign(EN, { 'Смотрит погоду по дороге каждого трака на ~300 миль вперёд: снег, гололёд, ветер, гроза, туман (данные NWS). Пробки — скоро.': 'Watches the weather on each truck’s road ~300 miles ahead: snow, ice, wind, storms, fog (NWS data). Traffic: coming soon.',
+  'Снег и гололёд': 'Snow and ice', 'Торнадо': 'Tornado', 'Гроза': 'Thunderstorm', 'Наводнение': 'Flood', 'Сильный ветер': 'High wind', 'Туман': 'Fog', 'Пыльная буря': 'Dust storm', 'Пожар или дым': 'Fire or smoke', 'Жара': 'Heat', 'Сильный мороз': 'Extreme cold', 'Предупреждение': 'Alert' });
+try { Object.assign(window, { MP, OPS, mzLiveRoute: liveRoute, mzRtAll: rtAll }); } catch (e) {}  // for tests only
+Object.assign(UZ, { 'Смотрит погоду по дороге каждого трака на ~300 миль вперёд: снег, гололёд, ветер, гроза, туман (данные NWS). Пробки — скоро.': 'Har bir trak yoʻlida ~300 mil oldinga ob-havoni kuzatadi: qor, muz, shamol, momaqaldiroq, tuman (NWS). Tirbandlik — tez orada.',
+  'Снег и гололёд': 'Qor va muz', 'Торнадо': 'Tornado', 'Гроза': 'Momaqaldiroq', 'Наводнение': 'Suv toshqini', 'Сильный ветер': 'Kuchli shamol', 'Туман': 'Tuman', 'Пыльная буря': 'Chang boʻroni', 'Пожар или дым': 'Yongʻin yoki tutun', 'Жара': 'Issiq', 'Сильный мороз': 'Qattiq sovuq', 'Предупреждение': 'Ogohlantirish' });
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
