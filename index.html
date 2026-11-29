@@ -7600,6 +7600,172 @@ document.addEventListener('click', (e) => {
 }, true);
 
 
+/* ---------- ops26: a real account (trial or paid, linked to the bot) sees NO sample data: no demo trucks, loads, gross or alerts.
+   Instead every empty place says what to do so it starts working. The first-run hint is one clear screen with all main sections. ---------- */
+function realMode() { return !!(apiOn() && S.fromBot && S.access === 'active'); }
+const REAL0 = realMode();
+if (REAL0) {  // the samples go away for good in this window
+  OPS_DEMO.length = 0;
+  if (!STREET_REAL) STREET = [];
+  MP.forEach((k) => { k.rtTried = true; });  // no road lookups for sample trucks
+  RL_DEMO.length = 0; if (typeof RL_DEMO_LOADS !== 'undefined') RL_DEMO_LOADS.length = 0;
+  OPS_FEED.length = 0;
+}
+const _rlApply26 = rlApply;
+rlApply = function () { _rlApply26(); if (realMode() && OPS.rlEmpty) { LOADS.length = 0; OPS_RELAY.length = 0; } };
+if (REAL0 && !(OPS.rl && OPS.rl.length)) { LOADS.length = 0; OPS_RELAY.length = 0; }
+
+function nextSteps() {
+  const m = workMode(), groups = (S.glist || []).length, live = (S.live || []).filter(liveShown).length + (S.drv || []).filter((d) => d.state === 'live').length;
+  const rows = [
+    [groups > 0, tr3('Добавьте бота в группы водителей', 'Add the bot to driver groups', 'Botni haydovchi guruhlariga qoʻshing'), tr3('Групп: ', 'Groups: ', 'Guruhlar: ') + groups + tr3(' · Telegram → группа → Добавить участника → @', ' · Telegram → group → Add member → @', ' · Telegram → guruh → Aʼzo qoʻshish → @') + (S.bot || 'modenzoaibot'), 'groups'],
+    [live > 0, tr3('Траки на карте', 'Trucks on the map', 'Traklar xaritada'), live ? tr3('Видно: ', 'Visible: ', 'Koʻrinadi: ') + live : tr3('Водитель включает локацию в группе — 10 секунд, или ключ ELD', 'The driver shares location in the group — 10 seconds, or an ELD key', 'Haydovchi guruhda joylashuvni yoqadi yoki ELD kaliti'), 'track']
+  ];
+  if (m !== 's') rows.push([rlConnected(), tr3('Подключите Amazon Relay', 'Connect Amazon Relay', 'Amazon Relayni ulang'), rlLive() ? tr3('Грузов: ', 'Loads: ', 'Yuklar: ') + (OPS.rl || []).length : tr3('Расширение для Chrome на компьютере — 2 минуты', 'A Chrome extension on the computer — 2 minutes', 'Kompyuterda Chrome kengaytmasi — 2 daqiqa'), 'relayext']);
+  rows.push([!!S.son, tr3('Включите апдейты водителям', 'Turn on driver updates', 'Haydovchilarga apdeytlarni yoqing'), S.son ? tr3('Включены', 'On', 'Yoqilgan') : tr3('Выберите время — бот готовит, вы нажимаете «Отправить»', 'Pick the times — the bot prepares, you press Send', 'Vaqtni tanlang — bot tayyorlaydi, siz yuborasiz'), 'updates']);
+  if (m !== 'a') rows.push([STREET_REAL && STREET.length > 0, tr3('Добавьте Street-груз', 'Add a Street load', 'Street yuk qoʻshing'), tr3('Пришлите rate con — ИИ заполнит груз сам', 'Send a rate con — AI fills the load', 'Rate con yuboring — AI oʻzi toʻldiradi'), 'dispatch']);
+  return rows;
+}
+function stepsCard(compact) {
+  const rows = nextSteps(), done = rows.filter((r) => r[0]).length;
+  if (compact && done === rows.length) return '';
+  return '<div class="card col" style="padding:16px;border-radius:20px;gap:12px;border-color:var(--mint-bd)"><div class="row" style="justify-content:space-between;gap:10px"><b style="font-size:17px">' +
+    (done === rows.length ? tr3('Всё подключено ✅', 'Everything is connected ✅', 'Hammasi ulangan ✅') : tr3('Чтобы всё заработало', 'To make everything work', 'Hammasi ishlashi uchun')) + '</b><span class="chip ' + (done === rows.length ? 'c-done' : 'c-dev') + '">' + done + ' / ' + rows.length + '</span></div>' +
+    rows.map((r) => '<button class="row" data-go="' + r[3] + '" style="gap:12px;text-align:left;width:100%;background:none;border:0;border-top:1px solid var(--line2);padding:12px 0 2px;color:var(--text);font:inherit;cursor:pointer"><span style="width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:14px;' +
+      (r[0] ? 'background:var(--mint);color:var(--on-mint)">✓' : 'border:2px solid var(--line3)">') + '</span><span class="col" style="flex:1;gap:2px;min-width:0"><b style="font-size:14.5px;' + (r[0] ? 'color:var(--muted)' : '') + '">' + r[1] + '</b><span class="xs muted" style="line-height:1.4">' + r[2] + '</span></span>' + (r[0] ? '' : ic('chev', 16, 'var(--muted)', 2)) + '</button>').join('') + '</div>';
+}
+function emptyCard(icon, title, text, go, btn) {
+  return '<div class="card col" style="padding:22px 18px;border-radius:20px;gap:10px;align-items:flex-start"><span style="font-size:30px">' + icon + '</span><b style="font-size:17px">' + title + '</b><span class="small sub" style="line-height:1.55">' + text + '</span>' +
+    (go ? '<button class="btn primary" data-go="' + go + '" style="height:44px;padding:0 18px;margin-top:4px">' + btn + '</button>' : '') + '</div>';
+}
+
+/* home of a real account: what to do next, then only real things */
+const _home26 = VIEWS.home;
+VIEWS.home = function () {
+  if (!realMode()) return _home26();
+  const hr = +(nowParts().hh || new Date().getHours()), hi = hr < 5 ? tr3('Доброй ночи', 'Good night', 'Xayrli tun') : hr < 12 ? tr3('Доброе утро', 'Good morning', 'Xayrli tong') : hr < 18 ? tr3('Добрый день', 'Good afternoon', 'Xayrli kun') : tr3('Добрый вечер', 'Good evening', 'Xayrli kech');
+  const live = (S.live || []).filter(liveShown).length, rl = (OPS.rl || []), need = rl.filter((x) => x.unaccepted).length;
+  const tile = (k, v, sub, go) => '<button class="mzw-tile" data-go="' + go + '" style="text-align:left"><span class="xs muted" style="font-weight:600">' + k + '</span><b class="mz-big" style="font-size:28px">' + v + '</b><span class="xs muted">' + sub + '</span></button>';
+  return '<div class="col mz-in" style="gap:16px">' +
+    '<div class="row" style="justify-content:space-between;gap:10px"><div class="row" style="gap:10px">' + LOGO + '<div><h2 style="font-size:20px">' + hi + (S.me ? ', ' + esc(S.me) : '') + '</h2><div class="xs muted row" style="gap:6px"><span class="mz-live"></span>' + tr3('Бот следит 24/7', 'The bot watches 24/7', 'Bot 24/7 kuzatadi') + '</div></div></div>' +
+      '<button class="chip ' + (S.son ? 'c-done' : 'c-dev') + '" data-go="updates" style="height:30px">' + (S.son ? tr3('Апдейты вкл.', 'Updates on', 'Apdeyt yoniq') : tr3('Апдейты выкл.', 'Updates off', 'Apdeyt oʻchiq')) + '</button></div>' +
+    stepsCard(true) +
+    '<div class="grid2" style="gap:12px">' + tile(tr3('На карте', 'On the map', 'Xaritada'), live, tr3('траков сейчас', 'trucks now', 'trak hozir'), live ? 'map' : 'track') +
+      (workMode() !== 's' ? tile('Amazon Relay', rl.length, need ? tr3('нужно принять: ', 'to accept: ', 'qabul qilish kerak: ') + need : tr3('грузов', 'loads', 'yuk'), rlConnected() ? 'board' : 'relayext') : tile('Street', STREET.length, tr3('грузов', 'loads', 'yuk'), 'board')) + '</div>' +
+    '<button class="card row" data-go="ai" style="text-align:left;padding:14px 16px;border-radius:18px;gap:12px"><span style="font-size:22px">✨</span><span class="col" style="flex:1;gap:2px"><b style="font-size:15px">' + tr3('Спросить ИИ', 'Ask AI', 'AI dan soʻrash') + '</b><span class="xs muted">' + tr3('«Где трак 2080?», «Что было ночью?», «Кто на грузе …?»', '“Where is truck 2080?”, “What happened at night?”', '«2080 trak qayerda?», «Kechasi nima boʻldi?»') + '</span></span>' + ic('chev', 18, 'var(--muted)', 2) + '</button>' +
+    '<button class="card row" data-go="agents" style="text-align:left;padding:14px 16px;border-radius:18px;gap:12px"><span style="font-size:22px">🤖</span><span class="col" style="flex:1;gap:2px"><b style="font-size:15px">' + tr3('ИИ-агенты: ', 'AI agents: ', 'AI agentlar: ') + agWorkCount() + '</b><span class="xs muted">' + tr3('Следят за группами и пишут вам в бот', 'Watch the groups and write to you in the bot', 'Guruhlarni kuzatadi va sizga botda yozadi') + '</span></span>' + ic('chev', 18, 'var(--muted)', 2) + '</button>' +
+    '</div>';
+};
+
+/* map of a real account: only live trucks; nothing on the map -> what to do */
+function balancedDiv(h, start) {
+  let i = start, depth = 0;
+  while (i < h.length) {
+    const o = h.indexOf('<div', i), c = h.indexOf('</div>', i);
+    if (c < 0) return h.length;
+    if (o >= 0 && o < c) { depth++; i = o + 4; } else { depth--; i = c + 6; if (depth === 0) return i; }
+  }
+  return h.length;
+}
+const _map26 = VIEWS.map;
+VIEWS.map = function () {
+  if (!realMode()) return _map26();
+  const v = vMap(), st = v.indexOf('<div style="position:relative;isolation:isolate;z-index:0;width:100%;height:');
+  const box = st >= 0 ? v.slice(st, balancedDiv(v, st)) : '';
+  const live = (S.live || []).filter(liveShown).length;
+  return mzHead(tr3('Слежка', 'Tracking', 'Kuzatuv'), live ? tr3('Траков на карте: ', 'Trucks on the map: ', 'Xaritada traklar: ') + live : '') + '<div style="height:12px"></div>' +
+    (live || S.live === null ? '' : emptyCard('📍', tr3('Траков на карте пока нет', 'No trucks on the map yet', 'Xaritada hali trak yoʻq'), tr3('Самый простой способ: водитель в своей группе нажимает 📎 → Геопозиция → «Транслировать» → «Пока не выключу». Или добавьте ключ ELD.', 'The easiest way: in his group the driver taps 📎 → Location → “Share live” → “Until I turn it off”. Or add an ELD key.', 'Eng oson: haydovchi guruhida 📎 → Geolokatsiya → «Jonli ulashish» → «Oʻchirmagunimcha». Yoki ELD kaliti.'), 'track', tr3('Подключить слежение', 'Connect tracking', 'Kuzatuvni ulash')) + '<div style="height:12px"></div>') +
+    (function () { const lc = liveCard(); return live ? lc : ''; })() + box;  // liveCard also loads the trucks; its "sample" note is not shown
+};
+const _fallback26 = mpDrawFallback;
+mpDrawFallback = function (slot) {  // the simple map (when the map service fails) also without sample trucks
+  if (!realMode()) return _fallback26(slot);
+  const keep = MP.slice(); MP.length = 0;
+  try { _fallback26(slot); } finally { keep.forEach((k) => MP.push(k)); }
+};
+const _mpMount26 = mpMount;
+mpMount = function () {
+  _mpMount26();
+  if (!realMode()) return;
+  let n = 0; const t = setInterval(() => {  // when the map is ready: no sample trucks or lines
+    if (++n > 40) { clearInterval(t); return; }
+    if (!LMAP) return;
+    clearInterval(t);
+    try { Object.keys(LMK).forEach((u) => { try { LMK[u].remove(); } catch (x) {} }); LLINES.forEach((l) => { try { l.remove(); } catch (x) {} }); if (!(S.live && S.live.length)) LMAP.setView([39, -96], 4); } catch (x) {}
+  }, 150);
+};
+
+/* pages that in a real account work in the bot (not with samples in the window) */
+const REAL_PAGES = {
+  gross: () => (opsLoads().length || STREET.length || (OPS.rl || []).length) ? null : emptyCard('💵', tr3('Gross появится с первыми грузами', 'Gross appears with the first loads', 'Gross birinchi yuklar bilan chiqadi'), tr3('Подключите Amazon Relay или добавьте Street-груз (rate con). Каждый вечер в 21:00 бот сам пришлёт gross за день и за неделю.', 'Connect Amazon Relay or add a Street load (rate con). Every evening at 21:00 the bot sends the gross of the day and week.', 'Amazon Relayni ulang yoki Street yuk qoʻshing. Har kuni 21:00 da bot gross yuboradi.'), workMode() === 's' ? 'dispatch' : 'relayext', workMode() === 's' ? tr3('Добавить груз', 'Add a load', 'Yuk qoʻshish') : tr3('Подключить Relay', 'Connect Relay', 'Relayni ulash')),
+  detention: () => emptyCard('⏱', tr3('Detention считается сам', 'Detention is counted by itself', 'Detention oʻzi hisoblanadi'), tr3('Amazon: бот видит в Relay check-in без check-out дольше 2 ч и пишет вам каждый час. Street: водитель пишет в группе «checked in» — через 2 ч вы получите время и готовый текст брокеру.', 'Amazon: the bot sees a check-in without check-out in Relay for 2 h+ and writes every hour. Street: the driver writes “checked in” in the group — after 2 h you get the time and a ready text for the broker.', 'Amazon: Relayda 2 soatdan ortiq check-in boʻlsa, har soat yozadi. Street: haydovchi «checked in» yozsa — 2 soatdan keyin brokerga matn.'), '', ''),
+  promises: () => emptyCard('⏳', tr3('Обещания отслеживаются сами', 'Promises are tracked by themselves', 'Vaʼdalar oʻzi kuzatiladi'), tr3('Кто-то в группе написал «скину через 30 мин» и пропал — бот напомнит вам в личке. Ничего настраивать не нужно. Выключить: /agent', 'Someone wrote “will send in 30 min” and disappeared — the bot reminds you in private. Nothing to set up. Turn off: /agent', 'Kimdir «30 daqiqada yuboraman» deb yozib yoʻqolsa — bot sizga eslatadi. Oʻchirish: /agent'), '', ''),
+  papers: () => emptyCard('📄', tr3('Сроки CDL и медкарт', 'CDL and medical card dates', 'CDL va tibbiy karta muddatlari'), tr3('Пришлите боту фото CDL или медкарты с подписью «cdl Ivan» или «медкарта Ivan». Бот запомнит только дату окончания и напомнит за 30, 7 и 1 день. Список: /docs', 'Send the bot a photo of a CDL or medical card with the caption “cdl Ivan”. The bot keeps only the expiry date and reminds 30, 7 and 1 day before. List: /docs', 'Botga «cdl Ivan» izohli rasm yuboring. Bot faqat sanani saqlaydi va eslatadi. Roʻyxat: /docs'), '', ''),
+  voice: () => emptyCard('🎙', tr3('Голосовые в текст', 'Voice to text', 'Ovozli xabar matnga'), tr3('Отправьте боту голосовое — своё или пересланное от водителя. Вернётся текст, перевод и вежливое сообщение брокеру на английском.', 'Send the bot a voice message — yours or forwarded from a driver. You get the text, a translation and a polite English message for the broker.', 'Botga ovozli xabar yuboring — matn, tarjima va brokerga inglizcha xabar qaytadi.'), '', ''),
+  handoff: () => emptyCard('🔁', tr3('Сдача смены', 'Shift handoff', 'Smena topshirish'), tr3('Команда /report в боте — сводка смены: что было, что открыто, кому ответить.', 'The /report command in the bot — a shift summary: what happened, what is open, whom to answer.', '/report buyrugʻi — smena xulosasi.'), '', ''),
+  roads: () => emptyCard('🌨', tr3('Погода на дороге', 'Weather on the road', 'Yoʻldagi ob-havo'), tr3('Откройте трак на карте: снег, ветер, гроза и туман на ~300 миль впереди видны сразу (данные NWS).', 'Open a truck on the map: snow, wind, storms and fog ~300 miles ahead are shown (NWS data).', 'Xaritada trakni oching: oldindagi ~300 mil ob-havosi koʻrinadi.'), 'map', tr3('Открыть карту', 'Open the map', 'Xaritani ochish')),
+  broker: () => emptyCard('🔎', tr3('Проверка брокера', 'Broker check', 'Brokerni tekshirish'), tr3('В боте: /mc и номер MC, например /mc 123456 — данные FMCSA: активен ли, есть ли лицензия.', 'In the bot: /mc and the MC number, e.g. /mc 123456 — FMCSA data: active, authorized.', 'Botda: /mc va MC raqami — FMCSA maʼlumotlari.'), '', '')
+};
+Object.keys(REAL_PAGES).forEach((v) => {
+  const orig = VIEWS[v]; if (!orig) return;
+  VIEWS[v] = function () {
+    if (!realMode()) return orig();
+    const card = REAL_PAGES[v]();
+    if (!card) return orig();
+    return '<div class="col mz-in" style="gap:14px;max-width:760px">' + mzHead(VIEW_NAME[v] || '', '') + card + '</div>';
+  };
+});
+/* board and dispatch without data: say what to do instead of an empty table */
+const _board26 = VIEWS.board;
+VIEWS.board = function () {
+  const h = _board26();
+  if (!realMode() || LOADS.length || STREET.length) return h;
+  const m = workMode();
+  return emptyCard('🚚', tr3('Грузов пока нет', 'No loads yet', 'Hali yuk yoʻq'), m === 's' ? tr3('Добавьте груз: пришлите rate con в бот или нажмите «Добавить груз».', 'Add a load: send a rate con to the bot or press “Add a load”.', 'Yuk qoʻshing: botga rate con yuboring.') : tr3('Amazon-грузы появятся сами, когда подключите Relay. Street-груз можно добавить из rate con.', 'Amazon loads appear by themselves once Relay is connected. A Street load can be added from a rate con.', 'Relay ulanganda Amazon yuklari oʻzi chiqadi.'), m === 's' ? 'dispatch' : 'relayext', m === 's' ? tr3('Добавить груз', 'Add a load', 'Yuk qoʻshish') : tr3('Подключить Relay', 'Connect Relay', 'Relayni ulash')) + '<div style="height:14px"></div>' + h;
+};
+/* the side note "Demo · sample data" only where it is true */
+const _render26 = render;
+render = function () {
+  _render26();
+  if (!realMode()) return;
+  document.querySelectorAll('aside.side .xs.muted, aside.side div').forEach((el) => { if (el.children.length === 0 && /Демо · данные примерные|Demo · sample data|namunaviy/.test(el.textContent)) el.remove(); });
+};
+
+/* first run: one clear screen with all main sections (instead of many small steps) */
+const TOUR_MAP = [
+  ['home', '🏠', 'Главная', 'Что сделать, чтобы всё заработало, и главное за сегодня'],
+  ['track', '📍', 'Слежение', 'Где траки: локация водителя в группе, ссылка или ключ ELD'],
+  ['board', '🚚', 'Грузы', 'Доска грузов, диспеч, ETA, Amazon Relay'],
+  ['ub', '📤', 'Апдейты', 'Апдейты водителям и брокерам по расписанию — только после вашего «Отправить»'],
+  ['map', '🗺', 'Траки', 'Карта, водители, документы, погода на дороге'],
+  ['gross', '💵', 'Деньги', 'Gross, detention, проверка брокера'],
+  ['ai', '✨', 'ИИ', 'Спросите что угодно; ИИ-агенты следят за группами 24/7'],
+  ['menu', '☰', 'Ещё', 'Команда, подписка, настройки, инструкция']
+];
+function tourSheet() {
+  return '<div class="sheet-bg" id="mzTourMap" data-tm26="x"><div class="sheet" role="dialog" aria-modal="true" aria-label="Обзор окна" style="max-width:560px;max-height:88vh;overflow:auto">' +
+    '<div class="col" style="gap:4px;margin-bottom:12px"><b style="font-size:20px">' + tr3('Как устроено окно', 'How the window works', 'Oyna qanday tuzilgan') + '</b><span class="small muted">' + tr3('Слева (на телефоне — внизу и в «Ещё») главные разделы. Нажмите любой, чтобы открыть.', 'The main sections are on the left (on the phone — at the bottom and in “More”). Tap any to open it.', 'Asosiy boʻlimlar chapda (telefonda — pastda va «Yana»da).') + '</span></div>' +
+    TOUR_MAP.filter((r) => r[0] === 'menu' || r[0] === 'home' || navAllowed(r[0])).map((r) => '<button class="row" data-tm26="' + r[0] + '" style="gap:12px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line2);padding:12px 2px;color:var(--text);font:inherit;cursor:pointer"><span style="font-size:22px;width:30px;text-align:center">' + r[1] + '</span><span class="col" style="flex:1;gap:2px"><b style="font-size:15px">' + r[2] + '</b><span class="xs muted" style="line-height:1.4">' + r[3] + '</span></span>' + ic('chev', 16, 'var(--muted)', 2) + '</button>').join('') +
+    '<button class="btn primary" data-tm26="x" style="height:48px;width:100%;margin-top:12px">' + tr3('Понятно, начать', 'Got it, start', 'Tushunarli, boshlash') + '</button></div></div>';
+}
+opsTourStart = function () {
+  try { localStorage.setItem('mz_tour_done', '1'); } catch (e) {}
+  const old = document.getElementById('mzTourMap'); if (old) old.remove();
+  document.body.insertAdjacentHTML('beforeend', tourSheet());
+  try { translateDom(document.getElementById('mzTourMap')); } catch (e) {}
+};
+VIEWS.tour = () => { setTimeout(opsTourStart, 0); return VIEWS.home(); };
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-tm26]');
+  if (!b || (b.classList.contains('sheet-bg') && e.target !== b)) return;
+  e.stopPropagation();
+  const ov = document.getElementById('mzTourMap'); if (ov) ov.remove();
+  if (b.dataset.tm26 !== 'x') go(b.dataset.tm26 === 'track' || navAllowed(b.dataset.tm26) || b.dataset.tm26 === 'menu' ? b.dataset.tm26 : 'home');
+}, true);
+Object.assign(EN, { 'Главная': 'Home', 'Слежение': 'Tracking', 'Что сделать, чтобы всё заработало, и главное за сегодня': 'What to do so everything works, and today’s main things', 'Где траки: локация водителя в группе, ссылка или ключ ELD': 'Where the trucks are: driver location in the group, a link or an ELD key', 'Доска грузов, диспеч, ETA, Amazon Relay': 'Load board, dispatch, ETA, Amazon Relay', 'Апдейты водителям и брокерам по расписанию — только после вашего «Отправить»': 'Scheduled updates to drivers and brokers — only after your “Send”', 'Карта, водители, документы, погода на дороге': 'Map, drivers, documents, weather on the road', 'Gross, detention, проверка брокера': 'Gross, detention, broker check', 'Спросите что угодно; ИИ-агенты следят за группами 24/7': 'Ask anything; AI agents watch the groups 24/7', 'Команда, подписка, настройки, инструкция': 'Team, subscription, settings, guide' });
+Object.assign(UZ, { 'Главная': 'Bosh sahifa', 'Слежение': 'Kuzatuv', 'Что сделать, чтобы всё заработало, и главное за сегодня': 'Hammasi ishlashi uchun nima qilish kerak va bugungi asosiy', 'Где траки: локация водителя в группе, ссылка или ключ ELD': 'Traklar qayerda: guruhda haydovchi joylashuvi, havola yoki ELD kaliti', 'Доска грузов, диспеч, ETA, Amazon Relay': 'Yuk doskasi, dispech, ETA, Amazon Relay', 'Апдейты водителям и брокерам по расписанию — только после вашего «Отправить»': 'Jadval boʻyicha apdeytlar — faqat «Yuborish»dan keyin', 'Карта, водители, документы, погода на дороге': 'Xarita, haydovchilar, hujjatlar, yoʻl ob-havosi', 'Gross, detention, проверка брокера': 'Gross, detention, brokerni tekshirish', 'Спросите что угодно; ИИ-агенты следят за группами 24/7': 'Istalgan savol; AI agentlar guruhlarni 24/7 kuzatadi', 'Команда, подписка, настройки, инструкция': 'Jamoa, obuna, sozlamalar, qoʻllanma' });
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
