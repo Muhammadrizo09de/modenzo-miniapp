@@ -4,185 +4,391 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Modenzo AI — ИИ-помощник диспетчера и апдейтера траков в Telegram</title>
-<meta name="description" content="Telegram-бот для траковых компаний США: новости Amazon Relay как LoadFetcher, апдейты водителям по расписанию, ИИ-агенты 24/7, карта траков с погодой, detention, gross. Русский, узбекский, английский.">
+<meta name="description" content="Telegram-бот для траковых компаний США: новости Amazon Relay как LoadFetcher, апдейты водителям по расписанию, ИИ-агенты 24/7, карта траков с погодой, detention, gross. Новогодняя скидка до 31 декабря.">
 <meta name="keywords" content="Modenzo AI, modenzoaibot, Amazon Relay бот, LoadFetcher, апдейтер, диспетчер траков, trucking dispatch bot, Telegram бот для траков, detention, ELD Samsara">
 <link rel="canonical" href="https://app.modenzo.app/welcome/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Modenzo AI — ИИ-помощник диспетчера в Telegram">
-<meta property="og:description" content="Amazon Relay, апдейты водителям, ИИ-агенты 24/7, карта траков с погодой. RU · UZ · EN.">
+<meta property="og:description" content="Amazon Relay, апдейты водителям, ИИ-агенты 24/7, карта траков с погодой. RU · UZ · EN. Скидка до 31 декабря.">
 <meta property="og:url" content="https://app.modenzo.app/welcome/">
-<meta name="theme-color" content="#060A14">
+<meta name="theme-color" content="#05070D">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23101A2D'/%3E%3Ccircle cx='26' cy='67' r='5.4' fill='none' stroke='%233DDC97' stroke-width='4'/%3E%3Cpath d='M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6' fill='none' stroke='%233DDC97' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Modenzo AI","applicationCategory":"BusinessApplication","operatingSystem":"Telegram, Web",
  "description":"ИИ-помощник диспетчера и апдейтера траковых компаний США: Amazon Relay, апдейты водителям, ИИ-агенты, карта траков.",
- "url":"https://app.modenzo.app/welcome/","inLanguage":["ru","uz","en"],"offers":{"@type":"Offer","description":"Бесплатный пробный период"}}
+ "url":"https://app.modenzo.app/welcome/","inLanguage":["ru","uz","en"],"offers":{"@type":"Offer","description":"7 дней бесплатно"}}
 </script>
 <style>
-:root{--bg:#060A14;--card:#0E1526;--raised:#162036;--line:#1D2741;--text:#EEF2FB;--sub:#CAD3E6;--muted:#8F9BB5;--mint:#3DDC97;--mint2:#2CC7B5;--violet:#9C8CFF;--amber:#F5B83D}
-*{box-sizing:border-box}html,body{margin:0}
-body{font-family:Inter,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.55;
-  background:radial-gradient(1100px 620px at 92% -12%,rgba(61,220,151,.14),transparent 62%),radial-gradient(900px 700px at -12% 70%,rgba(124,108,255,.16),transparent 62%),var(--bg)}
+:root{--bg:#05070D;--card:#0B111D;--raised:#131B2C;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--text:#F2F5FB;--sub:#C3CCDD;--muted:#7F8AA3;--lime:#C9F66B;--mint:#3DDC97;--mint2:#2CC7B5}
+*{box-sizing:border-box}html{scroll-behavior:smooth}html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.55;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(6,10,20,.72);border-bottom:1px solid var(--line)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
-.logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:19px}
-.langs{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.langs button{border:0;background:transparent;color:var(--muted);font:600 13px Inter,sans-serif;height:30px;padding:0 10px;border-radius:9px;cursor:pointer}
-.langs button.on{background:var(--raised);color:var(--text)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:15px;font-weight:700;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-.btn.primary{background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;border:0;box-shadow:0 14px 34px -12px rgba(61,220,151,.6)}
-.btn:hover{filter:brightness(1.06)}
-h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0}
-.hero{padding:72px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
-.hero h1{font-size:52px;line-height:1.05}
-.hero h1 span{background:linear-gradient(135deg,#5BE3A8,#7FD8FF 60%,#B3A6FF);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:19px;color:var(--sub);margin:18px 0 26px;max-width:560px}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
-.chip{font-size:13px;color:var(--sub);padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(14,21,38,.6)}
-.phone{border:1px solid var(--line);border-radius:30px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0)),var(--card);box-shadow:0 40px 80px -40px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.02)}
-.msg{background:var(--raised);border:1px solid var(--line);border-radius:6px 16px 16px 16px;padding:11px 13px;font-size:13.5px;margin-bottom:10px;white-space:pre-line}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.03em;margin:0;font-weight:600}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
+/* promo strip */
+.promo{position:relative;z-index:6;display:block;text-align:center;padding:9px 16px;line-height:1.45;font-size:13.5px;color:#0A1405;background:linear-gradient(90deg,var(--lime),#8DF0B8 55%,var(--lime));background-size:200% 100%;animation:sh 8s linear infinite}
+.promo b{font-weight:700}.promo a{margin-left:8px;white-space:nowrap}.promo a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@keyframes sh{to{background-position:-200% 0}}
+/* nav */
+header{position:sticky;top:0;z-index:5;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+header.scr{background:rgba(5,7,13,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-color:var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:68px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:18px}
+.links{display:flex;gap:26px;font-size:14.5px;color:var(--sub)}.links a:hover{color:var(--text)}
+.right{display:flex;align-items:center;gap:10px}
+.langs{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px}
+.langs button{border:0;background:transparent;color:var(--muted);font:600 12px Inter,sans-serif;height:28px;padding:0 10px;border-radius:999px;cursor:pointer}
+.langs button.on{background:rgba(255,255,255,.1);color:var(--text)}
+.pill{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0 8px 0 22px;border-radius:999px;font-weight:600;font-size:15px;background:var(--lime);color:#0A1405;border:0;transition:transform .2s,box-shadow .2s;box-shadow:0 0 0 0 rgba(201,246,107,.5)}
+.pill .ar{width:32px;height:32px;border-radius:50%;background:#0A1405;color:var(--lime);display:flex;align-items:center;justify-content:center;transition:transform .25s}
+.pill:hover{transform:translateY(-1px);box-shadow:0 12px 40px -10px rgba(201,246,107,.6)}.pill:hover .ar{transform:rotate(-45deg)}
+.pill.sm{height:38px;font-size:14px;padding:0 6px 0 16px}.pill.sm .ar{width:26px;height:26px}
+.ghost{display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--line2);color:var(--text);font-weight:500;font-size:15px}
+.ghost:hover{background:rgba(255,255,255,.05)}
+/* hero */
+.hero{position:relative;min-height:calc(100vh - 106px);display:flex;align-items:center;overflow:hidden}
+#globe{position:absolute;right:-14vw;top:50%;transform:translateY(-50%);width:min(980px,92vw);height:min(980px,92vw);pointer-events:none;opacity:.95}
+.hero:after{content:"";position:absolute;inset:auto 0 0 0;height:160px;background:linear-gradient(transparent,var(--bg));pointer-events:none}
+.hcopy{position:relative;z-index:2;max-width:720px;padding:60px 0 90px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);padding:6px 12px 6px 8px;border:1px solid var(--line2);border-radius:999px;background:rgba(255,255,255,.03)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(61,220,151,.18);animation:pu 2s infinite}
+@keyframes pu{50%{box-shadow:0 0 0 7px rgba(61,220,151,0)}}
+.hero h1{font-size:clamp(42px,6.6vw,84px);line-height:.98;margin:22px 0 22px;font-weight:600}
+.hero h1 em{font-style:normal;color:var(--lime)}
+.w{display:inline-block;opacity:0;transform:translateY(.45em);filter:blur(8px);animation:wr .8s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--d) * 70ms + 150ms)}
+@keyframes wr{to{opacity:1;transform:none;filter:none}}
+.lead{font-size:clamp(16px,1.6vw,19px);color:var(--sub);max-width:560px;margin:0 0 32px;opacity:0;animation:fi .9s .9s forwards}
+.cta{display:flex;gap:12px;flex-wrap:wrap;opacity:0;animation:fi .9s 1.1s forwards}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stats{display:flex;gap:34px;flex-wrap:wrap;margin-top:46px;opacity:0;animation:fi .9s 1.3s forwards}
+.stats b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:28px;font-weight:600}.stats span{font-size:13px;color:var(--muted)}
+/* marquee */
+.marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:16px 0;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.mtrack{display:flex;gap:12px;width:max-content;animation:mq 46s linear infinite}
+.mi{white-space:nowrap;font-size:13.5px;color:var(--sub);padding:9px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.mi b{color:var(--text);font-weight:600}
+@keyframes mq{to{transform:translateX(-50%)}}
+section{padding:110px 0}
+.kick{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);font-weight:600;margin-bottom:14px}
+.h2{font-size:clamp(32px,4.4vw,54px);line-height:1.02;max-width:820px}
+.sub{color:var(--muted);margin:18px 0 0;font-size:17px;max-width:600px}
+/* scroll story */
+.story{display:grid;grid-template-columns:1fr 1fr;gap:70px;margin-top:60px}
+.chap{min-height:62vh;display:flex;flex-direction:column;justify-content:center;opacity:.28;transition:opacity .5s}
+.chap.on{opacity:1}
+.chap .n{font-family:'Space Grotesk',Inter,sans-serif;font-size:14px;color:var(--muted);margin-bottom:14px}
+.chap h3{font-size:clamp(26px,3vw,38px);line-height:1.08;margin-bottom:14px}
+.chap p{color:var(--sub);font-size:17px;margin:0;max-width:460px}
+.stick{position:sticky;top:110px;height:min(620px,78vh);align-self:start}
+.device{position:relative;height:100%;border-radius:34px;border:1px solid var(--line2);background:radial-gradient(120% 70% at 50% 0%,rgba(201,246,107,.10),transparent 60%),linear-gradient(180deg,#0E1524,#080C16);padding:22px;overflow:hidden;box-shadow:0 60px 120px -50px rgba(0,0,0,.9)}
+.dtop{display:flex;align-items:center;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.dtop .av{width:36px;height:36px;border-radius:12px;background:#101A2D;display:flex;align-items:center;justify-content:center}
+.dtop b{font-size:14.5px}.dtop span{font-size:12px;color:var(--mint)}
+.scene{position:absolute;left:22px;right:22px;top:92px;bottom:22px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(18px);transition:opacity .5s,transform .5s;pointer-events:none}
+.scene.on{opacity:1;transform:none}
+.msg{background:var(--raised);border:1px solid var(--line);border-radius:6px 18px 18px 18px;padding:12px 14px;font-size:13.5px;white-space:pre-line;color:var(--sub)}
 .msg b{color:#fff}.msg .t{display:block;color:var(--muted);font-size:11px;margin-top:4px;text-align:right}
-section{padding:46px 0}
-.h2{font-size:34px;margin-bottom:8px}.sub{color:var(--muted);margin:0 0 26px;font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.card{border:1px solid var(--line);border-radius:20px;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--card)}
-.card .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px;background:rgba(61,220,151,.12)}
-.card h3{font-size:18px;margin-bottom:6px}.card p{margin:0;color:var(--sub);font-size:14.5px}
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.step{counter-increment:s}.step::before{content:counter(s);display:inline-flex;width:34px;height:34px;border-radius:11px;align-items:center;justify-content:center;font-weight:700;background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;margin-bottom:10px}
-.safe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.faq details{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:var(--card);margin-bottom:10px}
-.faq summary{cursor:pointer;font-weight:600;list-style:none}.faq summary::-webkit-details-marker{display:none}
-.faq details p{color:var(--sub);margin:10px 0 2px}
-.final{text-align:center;border:1px solid rgba(61,220,151,.35);border-radius:28px;padding:44px 20px;background:radial-gradient(100% 120% at 50% 0%,rgba(61,220,151,.18),transparent 60%),var(--card)}
-footer{color:var(--muted);font-size:13px;padding:30px 0 50px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:40px}.hero h1{font-size:38px}.grid,.steps,.safe{grid-template-columns:1fr}.h2{font-size:28px}.langs button{padding:0 8px}}
-@media (prefers-reduced-motion:no-preference){.card,.btn{transition:transform .15s,filter .15s}.card:hover{transform:translateY(-3px)}}
+.msg.me{align-self:flex-end;border-radius:18px 6px 18px 18px;background:rgba(201,246,107,.12);border-color:rgba(201,246,107,.25)}
+.btns{display:flex;gap:6px}.btns span{flex:1;text-align:center;font-size:12.5px;padding:8px;border-radius:10px;background:rgba(255,255,255,.06);color:var(--text)}
+.mapv{position:relative;flex:1;border-radius:18px;border:1px solid var(--line);overflow:hidden;background:radial-gradient(circle at 30% 40%,rgba(61,220,151,.08),transparent 40%),#0A101C}
+.mapv svg{position:absolute;inset:0;width:100%;height:100%}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:56px}
+.card{position:relative;border:1px solid var(--line);border-radius:24px;padding:26px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 70%),var(--card);overflow:hidden;transition:border-color .3s,transform .3s}
+.card:hover{border-color:var(--line2);transform:translateY(-3px)}
+.card:before{content:"";position:absolute;inset:0;background:radial-gradient(400px circle at var(--mx,50%) var(--my,0%),rgba(201,246,107,.08),transparent 40%);opacity:0;transition:opacity .3s}
+.card:hover:before{opacity:1}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}
+.card .ic{font-size:24px;margin-bottom:18px}
+.card h3{font-size:21px;margin-bottom:8px}.card p{margin:0;color:var(--sub);font-size:15px}
+/* pricing */
+.price{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;margin-top:56px}
+.pbig{border-radius:28px;padding:34px;border:1px solid rgba(201,246,107,.35);background:radial-gradient(120% 90% at 100% 0%,rgba(201,246,107,.16),transparent 55%),var(--card)}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#0A1405;background:var(--lime);padding:6px 12px;border-radius:999px}
+.count{display:flex;gap:10px;margin:22px 0 26px}
+.count div{min-width:74px;padding:12px 10px;border-radius:16px;border:1px solid var(--line2);text-align:center;background:rgba(0,0,0,.25)}
+.count b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600;line-height:1}.count span{font-size:11.5px;color:var(--muted)}
+.rows{display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.02)}
+.prow span{color:var(--sub);font-size:14.5px}
+.prow .pp{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.prow s{color:var(--muted);font-size:16px}.prow b{font-family:'Space Grotesk',Inter,sans-serif;font-size:26px;font-weight:600;color:var(--lime)}.prow i{font-style:normal;color:var(--muted);font-size:13px}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.plist{display:flex;flex-direction:column;gap:14px}
+.plist .card p b{color:var(--text)}
+/* faq + final */
+.faq{max-width:820px;margin-top:40px}
+.faq details{border-bottom:1px solid var(--line);padding:22px 0}
+.faq summary{cursor:pointer;font-size:19px;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:20px}
+.faq summary::-webkit-details-marker{display:none}.faq summary:after{content:"+";color:var(--lime);font-size:24px;line-height:1;transition:transform .3s}
+.faq details[open] summary:after{transform:rotate(45deg)}
+.faq details p{color:var(--sub);margin:12px 0 0;font-size:16px}
+.final{position:relative;text-align:center;border-radius:36px;padding:90px 22px;overflow:hidden;border:1px solid var(--line2);background:radial-gradient(70% 120% at 50% 110%,rgba(201,246,107,.25),transparent 60%),var(--card)}
+.final .h2{margin:0 auto}.final .sub{margin:18px auto 32px}
+footer{color:var(--muted);font-size:13px;padding:36px 0 60px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}.rv.in{opacity:1;transform:none}
+@media (max-width:900px){.promo{font-size:12.5px;padding:8px 12px}.links{display:none}.story{grid-template-columns:1fr;gap:0}.stick{position:sticky;top:76px;height:360px;z-index:1;order:-1;margin-bottom:10px}.chap{min-height:52vh}
+  .bento{grid-template-columns:1fr}.c2,.c3,.c4{grid-column:auto}.price{grid-template-columns:1fr}#globe{right:-40vw;top:34%;width:120vw;height:120vw;opacity:.55}section{padding:80px 0}.nav .pill.sm{display:none}.prow{flex-direction:column;align-items:flex-start}}
+@media (prefers-reduced-motion:reduce){.w,.lead,.cta,.stats{animation:none;opacity:1;transform:none;filter:none}.mtrack,.promo{animation:none}.rv{opacity:1;transform:none}}
 </style>
 </head>
 <body>
-<header><div class="wrap nav">
-  <a class="logo" href="#top" aria-label="Modenzo AI"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#101A2D"/><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="4"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Modenzo AI</a>
-  <div class="langs" role="group" aria-label="Язык"><button data-l="ru" class="on">RU</button><button data-l="uz">UZ</button><button data-l="en">EN</button></div>
+<div class="promo" id="promo">🎄 <span data-i="pr1"><b>Новогодняя скидка до 31 декабря</b> — подписка дешевле до 33%.</span> <a href="#price" data-i="pr2">Посмотреть цены</a></div>
+<header id="hdr"><div class="wrap nav">
+  <a class="logo" href="#top" aria-label="Modenzo AI"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#101A2D"/><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="4"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Modenzo AI</a>
+  <nav class="links"><a href="#how" data-i="n1">Как работает</a><a href="#features" data-i="n2">Возможности</a><a href="#price" data-i="n3">Цены</a><a href="#faq" data-i="n4">Вопросы</a></nav>
+  <div class="right"><div class="langs" role="group" aria-label="Язык"><button data-l="ru" class="on">RU</button><button data-l="uz">UZ</button><button data-l="en">EN</button></div>
+  <a class="pill sm" href="https://t.me/modenzoaibot"><span data-i="go">Начать</span><span class="ar">→</span></a></div>
 </div></header>
-<main id="top" class="wrap">
-  <div class="hero">
-    <div>
-      <h1 data-i="h1">ИИ-помощник <span>диспетчера и апдейтера</span> траков — прямо в Telegram</h1>
-      <p class="lead" data-i="lead">Новости Amazon Relay как в LoadFetcher, апдейты водителям по расписанию, ИИ-агенты, которые следят за чатами 24/7, и карта траков с погодой на дороге. Без лишних программ — всё в боте и одном окне.</p>
-      <div class="cta"><a class="btn primary" href="https://t.me/modenzoaibot" data-i="cta">Открыть бота в Telegram</a><a class="btn" href="#features" data-i="cta2">Что умеет</a></div>
-      <div class="chips"><span class="chip">Amazon Relay</span><span class="chip" data-i="c2">Street / брокеры</span><span class="chip">Samsara ELD</span><span class="chip">RU · UZ · EN</span></div>
-    </div>
-    <div class="phone" aria-label="Пример сообщений бота">
-      <div class="msg">📍 <b>Driver Checked In to Pick</b> — 116RLFZHP · MY TRUCKING LLC
-⏰ 13:10 PST (on time)
-LGB8 Rialto, CA ⬅️ → PDX9 Troutdale, OR<span class="t">13:11</span></div>
-      <div class="msg">⏱ <b>Detention 2h at Pick</b>
-⌛ At the facility: 2h 05m
-💵 After checkout file the detention claim in Relay<span class="t">15:15</span></div>
-      <div class="msg" data-i="m3">⏳ <b>Обещание не выполнено</b> · UNIT 214
-Ivan написал в 14:05: «скину BOL через 30 мин». Прошло 1 ч, больше ничего не писал.<span class="t">15:05</span></div>
-      <div class="msg" data-i="m4">💵 <b>Gross за сегодня: $3,430</b>
-Street: 1 груз · $2,450 · Amazon: 1 груз · $980<span class="t">21:00</span></div>
-    </div>
+
+<main id="top">
+  <div class="hero"><canvas id="globe" aria-hidden="true"></canvas>
+    <div class="wrap"><div class="hcopy">
+      <span class="eyebrow"><i></i><span data-i="eb">ИИ-диспетчер для траковых компаний США</span></span>
+      <h1 id="h1" data-i="h1">Ваши траки под контролем <em>24/7</em> — прямо в Telegram</h1>
+      <p class="lead" data-i="lead">Amazon Relay как в LoadFetcher, апдейты водителям по расписанию, ИИ-агенты, которые читают чаты, и карта с погодой на дороге. Одна программа вместо пяти.</p>
+      <div class="cta"><a class="pill" href="https://t.me/modenzoaibot"><span data-i="cta">7 дней бесплатно</span><span class="ar">→</span></a><a class="ghost" href="#how" data-i="cta2">Как это работает</a></div>
+      <div class="stats"><div><b>5 <span style="font-size:inherit;color:inherit" data-i="st1u">сек</span></b><span data-i="st1">новость Relay в Telegram</span></div><div><b>24/7</b><span data-i="st2">агенты следят за чатами</span></div><div><b>RU·UZ·EN</b><span data-i="st3">три языка</span></div></div>
+    </div></div>
   </div>
 
-  <section id="features">
-    <h2 class="h2" data-i="f_h">Что делает Modenzo AI</h2>
-    <p class="sub" data-i="f_s">Работает под ваш тип работы: только Amazon, только Street или оба — лишнего не показывает.</p>
-    <div class="grid">
-      <div class="card"><div class="ic">🟣</div><h3 data-i="f1">Amazon Relay как LoadFetcher</h3><p data-i="f1t">Новые грузы, отмены, назначения, check-in и check-out, опоздания, заметки Amazon, detention — сообщения в Telegram за секунды. Несколько компаний в одном окне.</p></div>
-      <div class="card"><div class="ic">📤</div><h3 data-i="f2">Апдейты водителям</h3><p data-i="f2t">Бот готовит апдейты по расписанию и ETA. Без вашего «Отправить» в группы водителей ничего не уходит.</p></div>
-      <div class="card"><div class="ic">🤖</div><h3 data-i="f3">ИИ-агенты 24/7</h3><p data-i="f3t">Водитель ждёт ответа, водитель молчит, тревожные слова, невыполненные обещания, долгая стоянка — пишут только вам.</p></div>
-      <div class="card"><div class="ic">🗺</div><h3 data-i="f4">Карта траков</h3><p data-i="f4t">Живые траки из ELD и телефонов водителей, дорога до точки, погода впереди: снег, ветер, гроза, туман.</p></div>
-      <div class="card"><div class="ic">🎙</div><h3 data-i="f5">Голос и переводы</h3><p data-i="f5t">Голосовое водителя — в текст и вежливое сообщение брокеру на английском. Перевод для водителя одной командой.</p></div>
-      <div class="card"><div class="ic">💵</div><h3 data-i="f6">Деньги и проверки</h3><p data-i="f6t">Gross каждый вечер, detention с готовым текстом брокеру, проверка брокера в FMCSA, сроки CDL и медкарт.</p></div>
+  <div class="marq" aria-hidden="true"><div class="mtrack" id="mtrack">
+    <span class="mi">📍 <b>Checked In to Pick</b> · LGB8 → PDX9</span><span class="mi">🆕 <b>New Trip</b> · 116RLFZHP · $1,240</span><span class="mi">⏱ <b>Detention 2h</b> · ONT8</span><span class="mi">❄️ <b>Snow ahead</b> · I-80 WY</span><span class="mi">💵 <b>Gross today</b> · $3,430</span><span class="mi">🤖 <b>Driver waiting</b> · UNIT 214</span><span class="mi">✅ <b>Delivered</b> · SBD1</span><span class="mi">🚫 <b>Trip cancelled</b> · T-9KQ2</span>
+  </div></div>
+
+  <section id="how"><div class="wrap">
+    <div class="rv"><div class="kick" data-i="k1">Как это работает</div><h2 class="h2" data-i="how_h">Один день апдейтера — без пропущенных сообщений</h2></div>
+    <div class="story">
+      <div>
+        <div class="chap" data-s="0"><div class="n">01</div><h3 data-i="s1">Relay сам пишет вам</h3><p data-i="s1t">Расширение для Chrome читает Amazon Relay и за секунды присылает в Telegram новые грузы, check-in, опоздания и detention. Несколько компаний — в одном боте.</p></div>
+        <div class="chap" data-s="1"><div class="n">02</div><h3 data-i="s2">Апдейты готовы — вы жмёте «Отправить»</h3><p data-i="s2t">Бот считает ETA и готовит апдейт по расписанию. В группы водителей ничего не уходит без вашего OK.</p></div>
+        <div class="chap" data-s="2"><div class="n">03</div><h3 data-i="s3">Агенты читают чаты за вас</h3><p data-i="s3t">Водитель ждёт ответа, молчит, пообещал BOL и забыл, долго стоит — агент пишет только вам и подсказывает, что ответить.</p></div>
+        <div class="chap" data-s="3"><div class="n">04</div><h3 data-i="s4">Карта видит дорогу и погоду</h3><p data-i="s4t">Траки из ELD или с телефона водителя, реальная дорога до точки и предупреждения: снег, ветер, гроза, туман.</p></div>
+      </div>
+      <div class="stick"><div class="device">
+        <div class="dtop"><span class="av"><svg width="22" height="22" viewBox="0 0 100 100"><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="5"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Modenzo AI</b><br><span>online</span></div></div>
+        <div class="scene on" data-v="0">
+          <div class="msg">🆕 <b>New Trip</b> — 116RLFZHP · MY TRUCKING LLC
+LGB8 Rialto, CA → PDX9 Troutdale, OR · $1,240<span class="t">12:02</span></div>
+          <div class="msg">📍 <b>Driver Checked In to Pick</b>
+⏰ 13:10 PST (on time)<span class="t">13:11</span></div>
+          <div class="msg">⏱ <b>Detention 2h at Pick</b>
+💵 After checkout file the claim in Relay<span class="t">15:15</span></div>
+        </div>
+        <div class="scene" data-v="1">
+          <div class="msg" data-i="v1a">📤 <b>Апдейт готов</b> · UNIT 214
+Пикап LGB8 → доставка PDX9. ETA 06:40, по графику ✅<span class="t">09:00</span></div>
+          <div class="btns"><span data-i="v1b">✅ Отправить</span><span data-i="v1c">✏️ Изменить</span></div>
+          <div class="msg me" data-i="v1d">Отправлено в группу UNIT 214<span class="t">09:01</span></div>
+        </div>
+        <div class="scene" data-v="2">
+          <div class="msg" data-i="v2a">⏳ <b>Обещание не выполнено</b> · UNIT 214
+Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span class="t">15:05</span></div>
+          <div class="msg" data-i="v2b">🙋 <b>Водитель ждёт ответа</b> · UNIT 118
+«Где следующий груз?» — 25 мин без ответа.<span class="t">15:20</span></div>
+          <div class="btns"><span data-i="v2c">💬 Подсказать ответ</span></div>
+        </div>
+        <div class="scene" data-v="3"><div class="mapv"><svg viewBox="0 0 300 320" preserveAspectRatio="xMidYMid slice">
+          <defs><pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="rgba(255,255,255,.08)"/></pattern></defs>
+          <rect width="300" height="320" fill="url(#dots)"/>
+          <path d="M40 270 C 90 230, 70 170, 130 150 S 210 110, 250 50" fill="none" stroke="rgba(201,246,107,.25)" stroke-width="8" stroke-linecap="round"/>
+          <path id="rt" d="M40 270 C 90 230, 70 170, 130 150 S 210 110, 250 50" fill="none" stroke="#C9F66B" stroke-width="2.5" stroke-dasharray="6 7" stroke-linecap="round"><animate attributeName="stroke-dashoffset" from="0" to="-26" dur="1.2s" repeatCount="indefinite"/></path>
+          <circle r="7" fill="#3DDC97" stroke="#05070D" stroke-width="3"><animateMotion dur="9s" repeatCount="indefinite"><mpath href="#rt"/></animateMotion></circle>
+          <circle cx="250" cy="50" r="6" fill="none" stroke="#fff" stroke-width="2"/>
+          <g transform="translate(150 96)"><rect x="-4" y="-16" width="96" height="30" rx="10" fill="#131B2C" stroke="rgba(255,255,255,.14)"/><text x="10" y="4" fill="#F2F5FB" font-size="12" font-family="Inter">❄️ Snow · I-84</text></g>
+        </svg></div></div>
+      </div></div>
     </div>
-  </section>
-
-  <section>
-    <h2 class="h2" data-i="s_h">Как начать</h2>
-    <p class="sub" data-i="s_s">Пять минут, без звонков и договоров на бумаге.</p>
-    <div class="steps">
-      <div class="card step"><h3 data-i="s1">Откройте бота</h3><p data-i="s1t">@modenzoaibot в Telegram, короткий опрос о вашей работе.</p></div>
-      <div class="card step"><h3 data-i="s2">Добавьте в группы</h3><p data-i="s2t">Бот читает группы водителей и сам туда не пишет без вашего OK.</p></div>
-      <div class="card step"><h3 data-i="s3">Подключите Relay</h3><p data-i="s3t">Личный файл расширения для Chrome из бота — только чтение.</p></div>
-      <div class="card step"><h3 data-i="s4">Работайте</h3><p data-i="s4t">Бесплатный пробный период, потом подписка по числу водителей.</p></div>
-    </div>
-  </section>
-
-  <section>
-    <h2 class="h2" data-i="b_h">Безопасность</h2>
-    <div class="safe">
-      <div class="card"><h3 data-i="b1">Relay — только чтение</h3><p data-i="b1t">Расширение не знает ваш пароль Amazon, не берёт токены, водительские права и ID. Ничего не нажимает в Relay.</p></div>
-      <div class="card"><h3 data-i="b2">Водителям — только с вашего OK</h3><p data-i="b2t">Агенты пишут вам в личку. В группы водителей бот пишет только после вашего «Отправить» или если вы сами включили автоответ.</p></div>
-    </div>
-  </section>
-
-  <section class="faq">
-    <h2 class="h2" data-i="q_h">Вопросы</h2>
-    <details><summary data-i="q1">Чем это лучше LoadFetcher?</summary><p data-i="q1t">Сообщения Relay в том же понятном формате, плюс апдейты водителям, ИИ-агенты по чатам, карта, Street-грузы и деньги — в одном боте и на трёх языках.</p></details>
-    <details><summary data-i="q2">Нужен ли компьютер?</summary><p data-i="q2t">Бот и окно работают на телефоне. Для чтения Amazon Relay нужен компьютер с Chrome, где открыт Relay.</p></details>
-    <details><summary data-i="q3">Какие ELD поддерживаются?</summary><p data-i="q3t">Сейчас Samsara. Другие ELD подключаем по запросу; траки также видны через локацию с телефона водителя.</p></details>
-  </section>
-
-  <section><div class="final">
-    <h2 class="h2" data-i="z_h">Попробуйте бесплатно</h2>
-    <p class="sub" data-i="z_s">Откройте бота — пробный период начнётся после короткого опроса.</p>
-    <a class="btn primary" href="https://t.me/modenzoaibot" data-i="cta">Открыть бота в Telegram</a>
   </div></section>
-  <footer><span>© Modenzo AI</span><span><a href="https://t.me/modenzoaibot">Telegram</a> · <a href="https://instagram.com/modenzo_ai">Instagram</a> · <a href="https://app.modenzo.app/offer.html" data-i="offer">Оферта</a></span></footer>
+
+  <section id="features" style="padding-top:40px"><div class="wrap">
+    <div class="rv"><div class="kick" data-i="k2">Возможности</div><h2 class="h2" data-i="f_h">Всё, что делает апдейтер, — быстрее и без ошибок</h2><p class="sub" data-i="f_s">Выберите тип работы: только Amazon, только Street или оба. Лишнего бот не покажет.</p></div>
+    <div class="bento">
+      <div class="card c4 rv"><div class="ic">🟣</div><h3 data-i="f1">Amazon Relay как LoadFetcher</h3><p data-i="f1t">Новые грузы, отмены, назначения, check-in и check-out, опоздания, заметки Amazon, detention — сообщения в Telegram за секунды. Только чтение: расширение ничего не нажимает в Relay.</p></div>
+      <div class="card c2 rv"><div class="ic">🤖</div><h3 data-i="f3">ИИ-агенты 24/7</h3><p data-i="f3t">Следят за чатами водителей и пишут только вам.</p></div>
+      <div class="card c2 rv"><div class="ic">📤</div><h3 data-i="f2">Апдейты водителям</h3><p data-i="f2t">По расписанию и ETA, только с вашего «Отправить».</p></div>
+      <div class="card c2 rv"><div class="ic">🎙</div><h3 data-i="f5">Голос и переводы</h3><p data-i="f5t">Голосовое водителя — в текст и вежливое сообщение брокеру.</p></div>
+      <div class="card c2 rv"><div class="ic">💵</div><h3 data-i="f6">Деньги и проверки</h3><p data-i="f6t">Gross каждый вечер, detention, брокер в FMCSA, сроки CDL.</p></div>
+      <div class="card c3 rv"><div class="ic">🗺</div><h3 data-i="f4">Карта траков</h3><p data-i="f4t">ELD Samsara или локация из Telegram прямо в группе водителя — без ссылок и приложений.</p></div>
+      <div class="card c3 rv"><div class="ic">🔒</div><h3 data-i="b1">Безопасно по умолчанию</h3><p data-i="b1t">Расширение не знает ваш пароль Amazon. Ключи ELD хранятся зашифрованными. В группы водителей бот пишет только с вашего OK.</p></div>
+    </div>
+  </div></section>
+
+  <section id="price"><div class="wrap">
+    <div class="rv"><div class="kick" data-i="k3">Цены</div><h2 class="h2" data-i="p_h">Платите только за своих водителей</h2><p class="sub" data-i="p_s">Цена считается под вашу работу: число водителей, апдейтов в день и нужные функции. Сначала 7 дней бесплатно.</p></div>
+    <div class="price">
+      <div class="pbig rv" id="pbig">
+        <span class="tag" data-i="p_tag">🎄 Новогодняя скидка до 31 декабря</span>
+        <div class="count" id="count"><div><b id="cd">0</b><span data-i="cdd">дней</span></div><div><b id="ch">0</b><span data-i="cdh">часов</span></div><div><b id="cm">0</b><span data-i="cdm">минут</span></div></div>
+        <div class="rows">
+          <div class="prow"><span data-i="e1">20 водителей · 6 апдейтов в день · 24/7</span><span class="pp"><s>$39</s><b>$29</b><i data-i="mo">/мес</i></span></div>
+          <div class="prow"><span data-i="e2">60 водителей · 8 апдейтов в день · 24/7</span><span class="pp"><s>$119</s><b>$79</b><i data-i="mo">/мес</i></span></div>
+          <div class="prow"><span data-i="e3">100 водителей · 8 апдейтов в день · 24/7</span><span class="pp"><s>$179</s><b>$129</b><i data-i="mo">/мес</i></span></div>
+        </div>
+        <p class="note" data-i="p_note">Примеры со всеми функциями. Точную цену бот посчитает под вас. По скидке можно оплатить до 3 месяцев вперёд. С 1 января — обычные цены.</p>
+      </div>
+      <div class="plist">
+        <div class="card rv"><h3 data-i="p1">7 дней бесплатно</h3><p data-i="p1t">Без карты. Пробный период начинается после короткого опроса в боте.</p></div>
+        <div class="card rv"><h3 data-i="p2">Честный счёт</h3><p data-i="p2t">Стало меньше водителей — разница уйдёт скидкой в следующий месяц.</p></div>
+        <div class="card rv"><h3 data-i="p3">Удобная оплата</h3><p data-i="p3t">Click, карта или <b>Telegram Stars</b> — прямо в боте.</p></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section id="faq" style="padding-top:20px"><div class="wrap">
+    <div class="rv"><div class="kick" data-i="k4">Вопросы</div><h2 class="h2" data-i="q_h">Коротко о главном</h2></div>
+    <div class="faq">
+      <details><summary data-i="q1">Чем это лучше LoadFetcher?</summary><p data-i="q1t">Сообщения Relay в том же понятном формате, плюс апдейты водителям, ИИ-агенты по чатам, карта, Street-грузы и деньги — в одном боте и на трёх языках.</p></details>
+      <details><summary data-i="q2">Нужен ли компьютер?</summary><p data-i="q2t">Бот и окно работают на телефоне. Для чтения Amazon Relay нужен компьютер с Chrome, где открыт Relay.</p></details>
+      <details><summary data-i="q3">Какие ELD поддерживаются?</summary><p data-i="q3t">Сейчас Samsara. Другие ELD подключаем по запросу. Без ELD трак виден, пока водитель делится локацией в Telegram и телефон включён.</p></details>
+      <details><summary data-i="q4">Что будет после 31 декабря?</summary><p data-i="q4t">Новые подписки — по обычной цене. Если вы оплатили по скидке, она действует до конца оплаченного срока, а продление будет по обычной цене.</p></details>
+    </div>
+  </div></section>
+
+  <section style="padding-top:20px"><div class="wrap"><div class="final rv">
+    <h2 class="h2" data-i="z_h">Начните сегодня — первые 7 дней бесплатно</h2>
+    <p class="sub" data-i="z_s">Откройте бота, ответьте на пару вопросов и добавьте его в группы водителей.</p>
+    <a class="pill" href="https://t.me/modenzoaibot"><span data-i="cta3">Открыть @modenzoaibot</span><span class="ar">→</span></a>
+  </div>
+  <footer><span>© Modenzo AI</span><span><a href="https://t.me/modenzoaibot">Telegram</a> · <a href="https://instagram.com/modenzo_ai">Instagram</a> · <a href="https://app.modenzo.app/offer.html" data-i="offer">Оферта</a> · <a href="https://app.modenzo.app/privacy.html" data-i="priv">Конфиденциальность</a></span></footer>
+  </div></section>
 </main>
 <script>
 const T = {
-  uz: { c2: 'Street / brokerlar', h1: 'Trak dispecheri va apdeyterining <span>AI yordamchisi</span> — Telegramda', lead: 'Amazon Relay yangiliklari LoadFetcher kabi, haydovchilarga jadval boʻyicha apdeytlar, chatlarni 24/7 kuzatadigan AI agentlar va yoʻldagi ob-havo bilan traklar xaritasi. Ortiqcha dasturlarsiz — hammasi botda va bitta oynada.',
-    cta: 'Botni Telegramda ochish', cta2: 'Nimalar qila oladi', f_h: 'Modenzo AI nima qiladi', f_s: 'Ish turingizga moslashadi: faqat Amazon, faqat Street yoki ikkalasi — ortiqchasini koʻrsatmaydi.',
-    f1: 'Amazon Relay LoadFetcher kabi', f1t: 'Yangi yuklar, bekor qilish, biriktirish, check-in va check-out, kechikish, Amazon izohlari, detention — Telegramga soniyalarda. Bir nechta kompaniya bitta oynada.',
-    f2: 'Haydovchilarga apdeytlar', f2t: 'Bot jadval va ETA boʻyicha apdeyt tayyorlaydi. Sizning «Yuborish»ingizsiz guruhlarga hech narsa ketmaydi.',
-    f3: 'AI agentlar 24/7', f3t: 'Haydovchi javob kutyapti, haydovchi jim, xavotirli soʻzlar, bajarilmagan vaʼdalar, uzoq turish — faqat sizga yozadi.',
-    f4: 'Traklar xaritasi', f4t: 'ELD va haydovchi telefonlaridan jonli traklar, nuqtagacha yoʻl, oldindagi ob-havo: qor, shamol, momaqaldiroq, tuman.',
-    f5: 'Ovoz va tarjima', f5t: 'Haydovchining ovozli xabari — matnga va brokerga inglizcha xushmuomala xabarga. Haydovchi uchun tarjima bitta buyruq bilan.',
-    f6: 'Pul va tekshiruvlar', f6t: 'Har kechqurun gross, brokerga tayyor matnli detention, FMCSA da brokerni tekshirish, CDL va tibbiy karta muddatlari.',
-    s_h: 'Qanday boshlash', s_s: 'Besh daqiqa, qoʻngʻiroqlarsiz va qogʻoz shartnomalarsiz.', s1: 'Botni oching', s1t: 'Telegramda @modenzoaibot, ishingiz haqida qisqa soʻrovnoma.',
-    s2: 'Guruhlarga qoʻshing', s2t: 'Bot haydovchilar guruhlarini oʻqiydi va ruxsatingizsiz u yerga yozmaydi.', s3: 'Relayni ulang', s3t: 'Botdan Chrome uchun shaxsiy kengaytma fayli — faqat oʻqish.',
-    s4: 'Ishlang', s4t: 'Bepul sinov davri, keyin haydovchilar soniga qarab obuna.', b_h: 'Xavfsizlik', b1: 'Relay — faqat oʻqish', b1t: 'Kengaytma Amazon parolingizni bilmaydi, tokenlar, haydovchilik guvohnomasi va ID olmaydi. Relayda hech narsa bosmaydi.',
-    b2: 'Haydovchilarga — faqat ruxsatingiz bilan', b2t: 'Agentlar sizga shaxsiy yozadi. Haydovchilar guruhiga bot faqat sizning «Yuborish»ingizdan keyin yoki avtojavobni oʻzingiz yoqsangiz yozadi.',
-    q_h: 'Savollar', q1: 'LoadFetcherdan nimasi yaxshi?', q1t: 'Relay xabarlari xuddi shunday tushunarli formatda, ustiga haydovchilarga apdeytlar, chatlar boʻyicha AI agentlar, xarita, Street yuklar va pul — bitta botda va uch tilda.',
-    q2: 'Kompyuter kerakmi?', q2t: 'Bot va oyna telefonda ishlaydi. Amazon Relayni oʻqish uchun Relay ochiq turgan Chrome li kompyuter kerak.', q3: 'Qaysi ELD lar qoʻllab-quvvatlanadi?', q3t: 'Hozircha Samsara. Boshqa ELD larni soʻrov boʻyicha ulaymiz; traklar haydovchi telefonidagi lokatsiya orqali ham koʻrinadi.',
-    z_h: 'Bepul sinab koʻring', z_s: 'Botni oching — sinov davri qisqa soʻrovnomadan keyin boshlanadi.', offer: 'Oferta',
-    m3: '⏳ <b>Vaʼda bajarilmadi</b> · UNIT 214\nIvan 14:05 da yozgan: «BOL ni 30 daqiqada tashlayman». 1 soat oʻtdi, boshqa yozmadi.<span class="t">15:05</span>', m4: '💵 <b>Bugungi gross: $3,430</b>\nStreet: 1 yuk · $2,450 · Amazon: 1 yuk · $980<span class="t">21:00</span>' },
-  en: { c2: 'Street / brokers', h1: 'The AI assistant for <span>truck dispatchers and updaters</span> — right in Telegram', lead: 'Amazon Relay news like LoadFetcher, scheduled updates to drivers, AI agents that watch your chats 24/7 and a truck map with the weather on the road. No extra software — everything in the bot and one window.',
-    cta: 'Open the bot in Telegram', cta2: 'What it does', f_h: 'What Modenzo AI does', f_s: 'Fits your work: Amazon only, Street only or both — shows nothing extra.',
-    f1: 'Amazon Relay like LoadFetcher', f1t: 'New trips, cancellations, assignments, check-in and check-out, delays, Amazon notes, detention — in Telegram within seconds. Several companies in one window.',
-    f2: 'Updates to drivers', f2t: 'The bot prepares updates by schedule and ETA. Nothing goes to driver groups without your “Send”.',
-    f3: 'AI agents 24/7', f3t: 'Driver waiting for an answer, silent driver, alarm words, broken promises, long stops — they write only to you.',
-    f4: 'Truck map', f4t: 'Live trucks from ELD and drivers’ phones, the road to the stop, weather ahead: snow, wind, storms, fog.',
-    f5: 'Voice and translation', f5t: 'A driver’s voice message — to text and a polite English message for the broker. Translation for the driver with one command.',
-    f6: 'Money and checks', f6t: 'Gross every evening, detention with a ready text for the broker, broker check in FMCSA, CDL and medical card expiry.',
-    s_h: 'How to start', s_s: 'Five minutes, no calls, no paper contracts.', s1: 'Open the bot', s1t: '@modenzoaibot in Telegram, a short survey about your work.',
-    s2: 'Add it to groups', s2t: 'The bot reads driver groups and never writes there without your OK.', s3: 'Connect Relay', s3t: 'A personal Chrome extension file from the bot — read-only.',
-    s4: 'Work', s4t: 'A free trial, then a subscription by the number of drivers.', b_h: 'Safety', b1: 'Relay — read-only', b1t: 'The extension does not know your Amazon password, takes no tokens, driver licences or IDs. It clicks nothing in Relay.',
-    b2: 'Drivers — only with your OK', b2t: 'Agents write to you in private. The bot writes to driver groups only after your “Send” or when you turn auto-reply on yourself.',
-    q_h: 'Questions', q1: 'Why is it better than LoadFetcher?', q1t: 'Relay messages in the same clear format, plus driver updates, AI agents for the chats, the map, Street loads and money — in one bot and in three languages.',
-    q2: 'Do I need a computer?', q2t: 'The bot and the window work on the phone. Reading Amazon Relay needs a computer with Chrome where Relay is open.', q3: 'Which ELDs are supported?', q3t: 'Samsara now. Other ELDs are connected on request; trucks are also visible through the driver’s phone location.',
-    z_h: 'Try it free', z_s: 'Open the bot — the trial starts after a short survey.', offer: 'Terms',
-    m3: '⏳ <b>Promise not kept</b> · UNIT 214\nIvan wrote at 14:05: “will send the BOL in 30 min”. 1 h passed, nothing since.<span class="t">15:05</span>', m4: '💵 <b>Gross today: $3,430</b>\nStreet: 1 load · $2,450 · Amazon: 1 load · $980<span class="t">21:00</span>' }
+  uz: { pr1: '<b>31-dekabrgacha yangi yil chegirmasi</b> — obuna 33% gacha arzon.', pr2: 'Narxlarni koʻrish', n1: 'Qanday ishlaydi', n2: 'Imkoniyatlar', n3: 'Narxlar', n4: 'Savollar', go: 'Boshlash',
+    eb: 'AQSh trak kompaniyalari uchun AI dispetcher', h1: 'Traklaringiz <em>24/7</em> nazoratda — toʻgʻridan-toʻgʻri Telegramda', lead: 'Amazon Relay LoadFetcher kabi, haydovchilarga jadval boʻyicha apdeytlar, chatlarni oʻqiydigan AI agentlar va yoʻldagi ob-havo bilan xarita. Beshta dastur oʻrniga bitta.',
+    cta: '7 kun bepul', cta2: 'Qanday ishlaydi', st1u: 'son', st1: 'Relay yangiligi Telegramda', st2: 'agentlar chatlarni kuzatadi', st3: 'uch til',
+    k1: 'Qanday ishlaydi', how_h: 'Apdeyterning bir kuni — oʻtkazib yuborilgan xabarlarsiz',
+    s1: 'Relay oʻzi sizga yozadi', s1t: 'Chrome kengaytmasi Amazon Relayni oʻqiydi va yangi yuklar, check-in, kechikish va detentionni soniyalarda Telegramga yuboradi. Bir nechta kompaniya — bitta botda.',
+    s2: 'Apdeyt tayyor — siz «Yuborish»ni bosasiz', s2t: 'Bot ETA ni hisoblaydi va jadval boʻyicha apdeyt tayyorlaydi. Ruxsatingizsiz haydovchilar guruhiga hech narsa ketmaydi.',
+    s3: 'Agentlar chatlarni siz uchun oʻqiydi', s3t: 'Haydovchi javob kutyapti, jim, BOL vaʼda qilib unutdi, uzoq turibdi — agent faqat sizga yozadi va nima javob berishni maslahat beradi.',
+    s4: 'Xarita yoʻl va ob-havoni koʻradi', s4t: 'ELD yoki haydovchi telefonidan traklar, nuqtagacha haqiqiy yoʻl va ogohlantirishlar: qor, shamol, momaqaldiroq, tuman.',
+    v1a: '📤 <b>Apdeyt tayyor</b> · UNIT 214\nPikap LGB8 → yetkazish PDX9. ETA 06:40, jadval boʻyicha ✅<span class="t">09:00</span>', v1b: '✅ Yuborish', v1c: '✏️ Oʻzgartirish', v1d: 'UNIT 214 guruhiga yuborildi<span class="t">09:01</span>',
+    v2a: '⏳ <b>Vaʼda bajarilmadi</b> · UNIT 214\nIvan 14:05 da: «BOL ni 30 daqiqada tashlayman». 1 soat oʻtdi.<span class="t">15:05</span>', v2b: '🙋 <b>Haydovchi javob kutyapti</b> · UNIT 118\n«Keyingi yuk qayerda?» — 25 daqiqa javobsiz.<span class="t">15:20</span>', v2c: '💬 Javob maslahati',
+    k2: 'Imkoniyatlar', f_h: 'Apdeyter qiladigan hamma narsa — tezroq va xatosiz', f_s: 'Ish turini tanlang: faqat Amazon, faqat Street yoki ikkalasi. Bot ortiqchasini koʻrsatmaydi.',
+    f1: 'Amazon Relay LoadFetcher kabi', f1t: 'Yangi yuklar, bekor qilish, biriktirish, check-in va check-out, kechikish, Amazon izohlari, detention — Telegramga soniyalarda. Faqat oʻqish: kengaytma Relayda hech narsa bosmaydi.',
+    f3: 'AI agentlar 24/7', f3t: 'Haydovchilar chatlarini kuzatadi va faqat sizga yozadi.', f2: 'Haydovchilarga apdeytlar', f2t: 'Jadval va ETA boʻyicha, faqat sizning «Yuborish»ingiz bilan.',
+    f5: 'Ovoz va tarjima', f5t: 'Haydovchining ovozli xabari — matnga va brokerga xushmuomala xabarga.', f6: 'Pul va tekshiruvlar', f6t: 'Har kechqurun gross, detention, FMCSA da broker, CDL muddatlari.',
+    f4: 'Traklar xaritasi', f4t: 'ELD Samsara yoki haydovchi guruhida Telegram lokatsiyasi — havolalar va ilovalarsiz.', b1: 'Standart boʻyicha xavfsiz', b1t: 'Kengaytma Amazon parolingizni bilmaydi. ELD kalitlari shifrlangan holda saqlanadi. Haydovchilar guruhiga bot faqat ruxsatingiz bilan yozadi.',
+    k3: 'Narxlar', p_h: 'Faqat oʻz haydovchilaringiz uchun toʻlang', p_s: 'Narx ishingizga qarab hisoblanadi: haydovchilar soni, kuniga apdeytlar va kerakli funksiyalar. Avval 7 kun bepul.',
+    p_tag: '🎄 31-dekabrgacha yangi yil chegirmasi', cdd: 'kun', cdh: 'soat', cdm: 'daqiqa',
+    e1: '20 haydovchi · kuniga 6 apdeyt · 24/7', e2: '60 haydovchi · kuniga 8 apdeyt · 24/7', e3: '100 haydovchi · kuniga 8 apdeyt · 24/7', mo: '/oy',
+    p_note: 'Barcha funksiyalar bilan misollar. Aniq narxni bot siz uchun hisoblaydi. Chegirma bilan 3 oygacha oldindan toʻlash mumkin. 1-yanvardan — oddiy narxlar.',
+    p1: '7 kun bepul', p1t: 'Kartasiz. Sinov davri botdagi qisqa soʻrovnomadan keyin boshlanadi.', p2: 'Halol hisob', p2t: 'Haydovchilar kamaysa — farq keyingi oyga chegirma boʻlib oʻtadi.', p3: 'Qulay toʻlov', p3t: 'Click, karta yoki <b>Telegram Stars</b> — toʻgʻridan-toʻgʻri botda.',
+    k4: 'Savollar', q_h: 'Asosiysi haqida qisqacha', q1: 'LoadFetcherdan nimasi yaxshi?', q1t: 'Relay xabarlari xuddi shunday tushunarli formatda, ustiga haydovchilarga apdeytlar, chatlar boʻyicha AI agentlar, xarita, Street yuklar va pul — bitta botda va uch tilda.',
+    q2: 'Kompyuter kerakmi?', q2t: 'Bot va oyna telefonda ishlaydi. Amazon Relayni oʻqish uchun Relay ochiq turgan Chrome li kompyuter kerak.', q3: 'Qaysi ELD lar qoʻllab-quvvatlanadi?', q3t: 'Hozircha Samsara. Boshqa ELD larni soʻrov boʻyicha ulaymiz. ELD siz trak haydovchi Telegramda lokatsiya ulashib, telefoni yoqiq turganda koʻrinadi.',
+    q4: '31-dekabrdan keyin nima boʻladi?', q4t: 'Yangi obunalar — oddiy narxda. Chegirma bilan toʻlagan boʻlsangiz, u toʻlangan muddat oxirigacha amal qiladi, uzaytirish esa oddiy narxda.',
+    z_h: 'Bugun boshlang — birinchi 7 kun bepul', z_s: 'Botni oching, bir-ikki savolga javob bering va uni haydovchilar guruhlariga qoʻshing.', cta3: '@modenzoaibot ni ochish', offer: 'Oferta', priv: 'Maxfiylik' },
+  en: { pr1: '<b>New Year discount until Dec 31</b> — subscriptions up to 33% cheaper.', pr2: 'See prices', n1: 'How it works', n2: 'Features', n3: 'Pricing', n4: 'FAQ', go: 'Start',
+    eb: 'AI dispatcher for US trucking companies', h1: 'Your trucks under control <em>24/7</em> — right in Telegram', lead: 'Amazon Relay like LoadFetcher, scheduled updates to drivers, AI agents that read your chats and a map with the weather on the road. One tool instead of five.',
+    cta: '7 days free', cta2: 'How it works', st1u: 'sec', st1: 'Relay news to Telegram', st2: 'agents watch the chats', st3: 'three languages',
+    k1: 'How it works', how_h: 'An updater’s day — without a missed message',
+    s1: 'Relay writes to you by itself', s1t: 'A Chrome extension reads Amazon Relay and sends new trips, check-ins, delays and detention to Telegram within seconds. Several companies — one bot.',
+    s2: 'Updates are ready — you tap “Send”', s2t: 'The bot calculates ETA and prepares updates by schedule. Nothing goes to driver groups without your OK.',
+    s3: 'Agents read the chats for you', s3t: 'A driver waiting for an answer, a silent driver, a promised BOL that never came, a long stop — the agent writes only to you and suggests a reply.',
+    s4: 'The map sees the road and the weather', s4t: 'Trucks from ELD or the driver’s phone, the real road to the stop and alerts: snow, wind, storms, fog.',
+    v1a: '📤 <b>Update ready</b> · UNIT 214\nPick LGB8 → drop PDX9. ETA 06:40, on schedule ✅<span class="t">09:00</span>', v1b: '✅ Send', v1c: '✏️ Edit', v1d: 'Sent to group UNIT 214<span class="t">09:01</span>',
+    v2a: '⏳ <b>Promise not kept</b> · UNIT 214\nIvan at 14:05: “will send the BOL in 30 min”. 1 h passed.<span class="t">15:05</span>', v2b: '🙋 <b>Driver waiting</b> · UNIT 118\n“Where is the next load?” — 25 min without an answer.<span class="t">15:20</span>', v2c: '💬 Suggest a reply',
+    k2: 'Features', f_h: 'Everything an updater does — faster and without mistakes', f_s: 'Pick your work type: Amazon only, Street only or both. The bot shows nothing extra.',
+    f1: 'Amazon Relay like LoadFetcher', f1t: 'New trips, cancellations, assignments, check-in and check-out, delays, Amazon notes, detention — in Telegram within seconds. Read-only: the extension clicks nothing in Relay.',
+    f3: 'AI agents 24/7', f3t: 'They watch driver chats and write only to you.', f2: 'Updates to drivers', f2t: 'By schedule and ETA, only after your “Send”.',
+    f5: 'Voice and translation', f5t: 'A driver’s voice message — to text and a polite note for the broker.', f6: 'Money and checks', f6t: 'Gross every evening, detention, broker check in FMCSA, CDL expiry.',
+    f4: 'Truck map', f4t: 'Samsara ELD or Telegram live location right in the driver’s group — no links, no apps.', b1: 'Safe by default', b1t: 'The extension does not know your Amazon password. ELD keys are stored encrypted. The bot writes to driver groups only with your OK.',
+    k3: 'Pricing', p_h: 'Pay only for your own drivers', p_s: 'The price fits your work: number of drivers, updates a day and the features you need. 7 days free first.',
+    p_tag: '🎄 New Year discount until Dec 31', cdd: 'days', cdh: 'hours', cdm: 'minutes',
+    e1: '20 drivers · 6 updates a day · 24/7', e2: '60 drivers · 8 updates a day · 24/7', e3: '100 drivers · 8 updates a day · 24/7', mo: '/mo',
+    p_note: 'Examples with all features. The bot calculates your exact price. At the discount you can pay up to 3 months ahead. From Jan 1 — regular prices.',
+    p1: '7 days free', p1t: 'No card. The trial starts after a short survey in the bot.', p2: 'Fair bill', p2t: 'Fewer drivers — the difference becomes a discount next month.', p3: 'Easy payment', p3t: 'Click, card or <b>Telegram Stars</b> — right in the bot.',
+    k4: 'FAQ', q_h: 'The short version', q1: 'Why is it better than LoadFetcher?', q1t: 'Relay messages in the same clear format, plus driver updates, AI agents for the chats, the map, Street loads and money — in one bot and in three languages.',
+    q2: 'Do I need a computer?', q2t: 'The bot and the window work on the phone. Reading Amazon Relay needs a computer with Chrome where Relay is open.', q3: 'Which ELDs are supported?', q3t: 'Samsara now. Other ELDs on request. Without an ELD a truck is visible while the driver shares live location in Telegram and the phone is on.',
+    q4: 'What happens after Dec 31?', q4t: 'New subscriptions are at the regular price. If you paid at the discount, it lasts until the end of the paid period; renewal is at the regular price.',
+    z_h: 'Start today — the first 7 days are free', z_s: 'Open the bot, answer a couple of questions and add it to your driver groups.', cta3: 'Open @modenzoaibot', offer: 'Terms', priv: 'Privacy' }
 };
 const RU = {}; document.querySelectorAll('[data-i]').forEach((el) => { RU[el.dataset.i] = el.innerHTML; });
+function words(el) {  // headline: each word appears in turn
+  let i = 0;
+  const walk = (n) => { [...n.childNodes].forEach((c) => {
+    if (c.nodeType === 3) { const f = document.createDocumentFragment(); c.textContent.split(/(\s+)/).forEach((p) => { if (!p) return; if (/^\s+$/.test(p)) f.appendChild(document.createTextNode(p)); else { const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--d', i++); s.textContent = p; f.appendChild(s); } }); c.replaceWith(f); }
+    else walk(c); }); };
+  walk(el);
+}
 function setLang(l) {
   const d = l === 'ru' ? RU : Object.assign({}, RU, T[l]);
   document.querySelectorAll('[data-i]').forEach((el) => { if (d[el.dataset.i] !== undefined) el.innerHTML = d[el.dataset.i]; });
+  words(document.getElementById('h1'));
   document.documentElement.lang = l;
   document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
   try { localStorage.setItem('mz_site_lang', l); } catch (e) {}
 }
 document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l)));
-try { const s = localStorage.getItem('mz_site_lang') || ((navigator.language || '').slice(0, 2) === 'uz' ? 'uz' : ((navigator.language || '').slice(0, 2) === 'en' ? 'en' : 'ru')); if (s !== 'ru') setLang(s); } catch (e) {}
+let L0 = 'ru'; try { L0 = localStorage.getItem('mz_site_lang') || ((navigator.language || '').slice(0, 2) === 'uz' ? 'uz' : ((navigator.language || '').slice(0, 2) === 'en' ? 'en' : 'ru')); } catch (e) {}
+setLang(L0);
+
+/* the discount ends at midnight Dec 31 (US Central) — after that the banner and crossed-out prices disappear by themselves */
+const PROMO_END = Date.UTC(2027, 0, 1, 6, 0, 0);
+function tick() {
+  const ms = PROMO_END - Date.now();
+  if (ms <= 0) {
+    document.getElementById('promo').remove();
+    document.querySelectorAll('.tag,#count,.prow s').forEach((e) => e.remove());
+    const reg = ['$39', '$119', '$179']; document.querySelectorAll('.prow b').forEach((b, i) => { b.textContent = reg[i]; });
+    const n = document.querySelector('[data-i=p_note]'); if (n) n.textContent = ({ ru: 'Примеры со всеми функциями. Точную цену бот посчитает под вас.', uz: 'Barcha funksiyalar bilan misollar. Aniq narxni bot hisoblaydi.', en: 'Examples with all features. The bot calculates your exact price.' })[document.documentElement.lang] || '';
+    document.querySelectorAll('[data-i=q4]').forEach((e) => e.closest('details').remove());
+    return false;
+  }
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+  document.getElementById('cd').textContent = d; document.getElementById('ch').textContent = h; document.getElementById('cm').textContent = m;
+  return true;
+}
+if (tick()) setInterval(tick, 30000);
+
+/* header, reveal on scroll, scroll story, card glow, marquee */
+const hdr = document.getElementById('hdr'); addEventListener('scroll', () => hdr.classList.toggle('scr', scrollY > 20), { passive: true });
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll('.rv').forEach((el, i) => { el.style.transitionDelay = (el.classList.contains('card') ? (i % 3) * 80 : 0) + 'ms'; io.observe(el); });
+const chaps = document.querySelectorAll('.chap'), scenes = document.querySelectorAll('.scene');
+const so = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const k = e.target.dataset.s;
+  chaps.forEach((c) => c.classList.toggle('on', c.dataset.s === k)); scenes.forEach((s) => s.classList.toggle('on', s.dataset.v === k)); }), { rootMargin: '-45% 0px -45% 0px' });
+chaps.forEach((c) => so.observe(c)); chaps[0].classList.add('on');
+document.querySelectorAll('.card').forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }));
+const mt = document.getElementById('mtrack'); mt.innerHTML += mt.innerHTML;
+
+/* dotted globe with truck routes across the US */
+(function () {
+  const cv = document.getElementById('globe'), cx = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, R, dpr;
+  function size() { dpr = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; cv.width = cv.height = W * dpr; R = W * .42; }
+  size(); addEventListener('resize', size);
+  const N = 1400, P = [];
+  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), t = i * 2.39996; P.push([Math.cos(t) * r, y, Math.sin(t) * r]); }
+  const rad = Math.PI / 180, ll = (la, lo) => [Math.cos(la * rad) * Math.cos(lo * rad), Math.sin(la * rad), Math.cos(la * rad) * Math.sin(lo * rad)];
+  const C = [[34.05, -118.24], [45.52, -122.68], [41.88, -87.63], [32.78, -96.8], [40.71, -74.0], [33.75, -84.39], [39.74, -104.99], [47.61, -122.33], [29.76, -95.37], [36.17, -115.14], [25.76, -80.19], [44.98, -93.27]];
+  const RT = [[0, 1], [0, 2], [3, 4], [2, 4], [5, 3], [6, 2], [7, 6], [8, 5], [9, 0], [10, 5], [11, 2], [3, 6]].map(([a, b], i) => ({ a: ll(...C[a]), b: ll(...C[b]), o: i * .37 }));
+  function slerp(a, b, t) { const d = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))), s = Math.sin(d) || 1, k1 = Math.sin((1 - t) * d) / s, k2 = Math.sin(t * d) / s, h = 1 + Math.sin(Math.PI * t) * .12;
+    return [(a[0] * k1 + b[0] * k2) * h, (a[1] * k1 + b[1] * k2) * h, (a[2] * k1 + b[2] * k2) * h]; }
+  let rot = 172 * rad; const tilt = 36 * rad;
+  function proj(p) { const c = Math.cos(rot), s = Math.sin(rot); let x = p[0] * c - p[2] * s, z = p[0] * s + p[2] * c, y = p[1];
+    const ct = Math.cos(tilt), st = Math.sin(tilt); const y2 = y * ct - z * st, z2 = y * st + z * ct; return [W / 2 - x * R, W / 2 - y2 * R, z2]; }  // mirrored so the west coast is on the left
+  function frame(ts) {
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, W);
+    const g = cx.createRadialGradient(W / 2, W / 2, R * .2, W / 2, W / 2, R * 1.25); g.addColorStop(0, 'rgba(201,246,107,.07)'); g.addColorStop(1, 'rgba(201,246,107,0)'); cx.fillStyle = g; cx.fillRect(0, 0, W, W);
+    for (const p of P) { const [x, y, z] = proj(p); if (z < -.15) continue; const a = .14 + (z + .15) * .62; cx.fillStyle = 'rgba(205,220,245,' + a.toFixed(3) + ')'; cx.fillRect(x, y, 1.8, 1.8); }
+    const t = still ? .5 : ts / 1000;
+    for (const r of RT) {
+      cx.beginPath(); let vis = false;
+      for (let k = 0; k <= 40; k++) { const [x, y, z] = proj(slerp(r.a, r.b, k / 40)); if (z > 0) { vis = true; k === 0 ? cx.moveTo(x, y) : cx.lineTo(x, y); } else cx.moveTo(x, y); }
+      if (!vis) continue;
+      cx.strokeStyle = 'rgba(201,246,107,.32)'; cx.lineWidth = 1.2; cx.stroke();
+      const f = ((t * .18 + r.o) % 1), [x, y, z] = proj(slerp(r.a, r.b, f));
+      if (z > 0) { cx.fillStyle = '#C9F66B'; cx.shadowColor = '#C9F66B'; cx.shadowBlur = 12; cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fill(); cx.shadowBlur = 0; }
+    }
+    for (const c of C) { const [x, y, z] = proj(ll(...c)); if (z > 0) { cx.fillStyle = 'rgba(61,220,151,.9)'; cx.beginPath(); cx.arc(x, y, 2.2, 0, 7); cx.fill(); } }
+    if (!still) { rot = (172 + Math.sin(ts / 9000) * 38) * rad; requestAnimationFrame(frame); }
+  }
+  requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
