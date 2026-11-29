@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modenzo AI — ИИ-помощник диспетчера и апдейтера траков в Telegram</title>
+<meta name="description" content="Telegram-бот для траковых компаний США: новости Amazon Relay как LoadFetcher, апдейты водителям по расписанию, ИИ-агенты 24/7, карта траков с погодой, detention, gross. Русский, узбекский, английский.">
+<meta name="keywords" content="Modenzo AI, modenzoaibot, Amazon Relay бот, LoadFetcher, апдейтер, диспетчер траков, trucking dispatch bot, Telegram бот для траков, detention, ELD Samsara">
+<link rel="canonical" href="https://app.modenzo.app/welcome/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Modenzo AI — ИИ-помощник диспетчера в Telegram">
+<meta property="og:description" content="Amazon Relay, апдейты водителям, ИИ-агенты 24/7, карта траков с погодой. RU · UZ · EN.">
+<meta property="og:url" content="https://app.modenzo.app/welcome/">
+<meta name="theme-color" content="#060A14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23101A2D'/%3E%3Ccircle cx='26' cy='67' r='5.4' fill='none' stroke='%233DDC97' stroke-width='4'/%3E%3Cpath d='M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6' fill='none' stroke='%233DDC97' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Modenzo AI","applicationCategory":"BusinessApplication","operatingSystem":"Telegram, Web",
+ "description":"ИИ-помощник диспетчера и апдейтера траковых компаний США: Amazon Relay, апдейты водителям, ИИ-агенты, карта траков.",
+ "url":"https://app.modenzo.app/welcome/","inLanguage":["ru","uz","en"],"offers":{"@type":"Offer","description":"Бесплатный пробный период"}}
+</script>
+<style>
+:root{--bg:#060A14;--card:#0E1526;--raised:#162036;--line:#1D2741;--text:#EEF2FB;--sub:#CAD3E6;--muted:#8F9BB5;--mint:#3DDC97;--mint2:#2CC7B5;--violet:#9C8CFF;--amber:#F5B83D}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.55;
+  background:radial-gradient(1100px 620px at 92% -12%,rgba(61,220,151,.14),transparent 62%),radial-gradient(900px 700px at -12% 70%,rgba(124,108,255,.16),transparent 62%),var(--bg)}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(6,10,20,.72);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:19px}
+.langs{display:flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.langs button{border:0;background:transparent;color:var(--muted);font:600 13px Inter,sans-serif;height:30px;padding:0 10px;border-radius:9px;cursor:pointer}
+.langs button.on{background:var(--raised);color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 22px;border-radius:15px;font-weight:700;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.btn.primary{background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;border:0;box-shadow:0 14px 34px -12px rgba(61,220,151,.6)}
+.btn:hover{filter:brightness(1.06)}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-.02em;margin:0}
+.hero{padding:72px 0 40px;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center}
+.hero h1{font-size:52px;line-height:1.05}
+.hero h1 span{background:linear-gradient(135deg,#5BE3A8,#7FD8FF 60%,#B3A6FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--sub);margin:18px 0 26px;max-width:560px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.chip{font-size:13px;color:var(--sub);padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:rgba(14,21,38,.6)}
+.phone{border:1px solid var(--line);border-radius:30px;padding:16px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,0)),var(--card);box-shadow:0 40px 80px -40px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.02)}
+.msg{background:var(--raised);border:1px solid var(--line);border-radius:6px 16px 16px 16px;padding:11px 13px;font-size:13.5px;margin-bottom:10px;white-space:pre-line}
+.msg b{color:#fff}.msg .t{display:block;color:var(--muted);font-size:11px;margin-top:4px;text-align:right}
+section{padding:46px 0}
+.h2{font-size:34px;margin-bottom:8px}.sub{color:var(--muted);margin:0 0 26px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:20px;padding:20px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--card)}
+.card .ic{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:12px;background:rgba(61,220,151,.12)}
+.card h3{font-size:18px;margin-bottom:6px}.card p{margin:0;color:var(--sub);font-size:14.5px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.step{counter-increment:s}.step::before{content:counter(s);display:inline-flex;width:34px;height:34px;border-radius:11px;align-items:center;justify-content:center;font-weight:700;background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;margin-bottom:10px}
+.safe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.faq details{border:1px solid var(--line);border-radius:16px;padding:14px 18px;background:var(--card);margin-bottom:10px}
+.faq summary{cursor:pointer;font-weight:600;list-style:none}.faq summary::-webkit-details-marker{display:none}
+.faq details p{color:var(--sub);margin:10px 0 2px}
+.final{text-align:center;border:1px solid rgba(61,220,151,.35);border-radius:28px;padding:44px 20px;background:radial-gradient(100% 120% at 50% 0%,rgba(61,220,151,.18),transparent 60%),var(--card)}
+footer{color:var(--muted);font-size:13px;padding:30px 0 50px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:40px}.hero h1{font-size:38px}.grid,.steps,.safe{grid-template-columns:1fr}.h2{font-size:28px}.langs button{padding:0 8px}}
+@media (prefers-reduced-motion:no-preference){.card,.btn{transition:transform .15s,filter .15s}.card:hover{transform:translateY(-3px)}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="logo" href="#top" aria-label="Modenzo AI"><svg width="32" height="32" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#101A2D"/><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="4"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Modenzo AI</a>
+  <div class="langs" role="group" aria-label="Язык"><button data-l="ru" class="on">RU</button><button data-l="uz">UZ</button><button data-l="en">EN</button></div>
+</div></header>
+<main id="top" class="wrap">
+  <div class="hero">
+    <div>
+      <h1 data-i="h1">ИИ-помощник <span>диспетчера и апдейтера</span> траков — прямо в Telegram</h1>
+      <p class="lead" data-i="lead">Новости Amazon Relay как в LoadFetcher, апдейты водителям по расписанию, ИИ-агенты, которые следят за чатами 24/7, и карта траков с погодой на дороге. Без лишних программ — всё в боте и одном окне.</p>
+      <div class="cta"><a class="btn primary" href="https://t.me/modenzoaibot" data-i="cta">Открыть бота в Telegram</a><a class="btn" href="#features" data-i="cta2">Что умеет</a></div>
+      <div class="chips"><span class="chip">Amazon Relay</span><span class="chip" data-i="c2">Street / брокеры</span><span class="chip">Samsara ELD</span><span class="chip">RU · UZ · EN</span></div>
+    </div>
+    <div class="phone" aria-label="Пример сообщений бота">
+      <div class="msg">📍 <b>Driver Checked In to Pick</b> — 116RLFZHP · MY TRUCKING LLC
+⏰ 13:10 PST (on time)
+LGB8 Rialto, CA ⬅️ → PDX9 Troutdale, OR<span class="t">13:11</span></div>
+      <div class="msg">⏱ <b>Detention 2h at Pick</b>
+⌛ At the facility: 2h 05m
+💵 After checkout file the detention claim in Relay<span class="t">15:15</span></div>
+      <div class="msg" data-i="m3">⏳ <b>Обещание не выполнено</b> · UNIT 214
+Ivan написал в 14:05: «скину BOL через 30 мин». Прошло 1 ч, больше ничего не писал.<span class="t">15:05</span></div>
+      <div class="msg" data-i="m4">💵 <b>Gross за сегодня: $3,430</b>
+Street: 1 груз · $2,450 · Amazon: 1 груз · $980<span class="t">21:00</span></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <h2 class="h2" data-i="f_h">Что делает Modenzo AI</h2>
+    <p class="sub" data-i="f_s">Работает под ваш тип работы: только Amazon, только Street или оба — лишнего не показывает.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🟣</div><h3 data-i="f1">Amazon Relay как LoadFetcher</h3><p data-i="f1t">Новые грузы, отмены, назначения, check-in и check-out, опоздания, заметки Amazon, detention — сообщения в Telegram за секунды. Несколько компаний в одном окне.</p></div>
+      <div class="card"><div class="ic">📤</div><h3 data-i="f2">Апдейты водителям</h3><p data-i="f2t">Бот готовит апдейты по расписанию и ETA. Без вашего «Отправить» в группы водителей ничего не уходит.</p></div>
+      <div class="card"><div class="ic">🤖</div><h3 data-i="f3">ИИ-агенты 24/7</h3><p data-i="f3t">Водитель ждёт ответа, водитель молчит, тревожные слова, невыполненные обещания, долгая стоянка — пишут только вам.</p></div>
+      <div class="card"><div class="ic">🗺</div><h3 data-i="f4">Карта траков</h3><p data-i="f4t">Живые траки из ELD и телефонов водителей, дорога до точки, погода впереди: снег, ветер, гроза, туман.</p></div>
+      <div class="card"><div class="ic">🎙</div><h3 data-i="f5">Голос и переводы</h3><p data-i="f5t">Голосовое водителя — в текст и вежливое сообщение брокеру на английском. Перевод для водителя одной командой.</p></div>
+      <div class="card"><div class="ic">💵</div><h3 data-i="f6">Деньги и проверки</h3><p data-i="f6t">Gross каждый вечер, detention с готовым текстом брокеру, проверка брокера в FMCSA, сроки CDL и медкарт.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h2" data-i="s_h">Как начать</h2>
+    <p class="sub" data-i="s_s">Пять минут, без звонков и договоров на бумаге.</p>
+    <div class="steps">
+      <div class="card step"><h3 data-i="s1">Откройте бота</h3><p data-i="s1t">@modenzoaibot в Telegram, короткий опрос о вашей работе.</p></div>
+      <div class="card step"><h3 data-i="s2">Добавьте в группы</h3><p data-i="s2t">Бот читает группы водителей и сам туда не пишет без вашего OK.</p></div>
+      <div class="card step"><h3 data-i="s3">Подключите Relay</h3><p data-i="s3t">Личный файл расширения для Chrome из бота — только чтение.</p></div>
+      <div class="card step"><h3 data-i="s4">Работайте</h3><p data-i="s4t">Бесплатный пробный период, потом подписка по числу водителей.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="h2" data-i="b_h">Безопасность</h2>
+    <div class="safe">
+      <div class="card"><h3 data-i="b1">Relay — только чтение</h3><p data-i="b1t">Расширение не знает ваш пароль Amazon, не берёт токены, водительские права и ID. Ничего не нажимает в Relay.</p></div>
+      <div class="card"><h3 data-i="b2">Водителям — только с вашего OK</h3><p data-i="b2t">Агенты пишут вам в личку. В группы водителей бот пишет только после вашего «Отправить» или если вы сами включили автоответ.</p></div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2 class="h2" data-i="q_h">Вопросы</h2>
+    <details><summary data-i="q1">Чем это лучше LoadFetcher?</summary><p data-i="q1t">Сообщения Relay в том же понятном формате, плюс апдейты водителям, ИИ-агенты по чатам, карта, Street-грузы и деньги — в одном боте и на трёх языках.</p></details>
+    <details><summary data-i="q2">Нужен ли компьютер?</summary><p data-i="q2t">Бот и окно работают на телефоне. Для чтения Amazon Relay нужен компьютер с Chrome, где открыт Relay.</p></details>
+    <details><summary data-i="q3">Какие ELD поддерживаются?</summary><p data-i="q3t">Сейчас Samsara. Другие ELD подключаем по запросу; траки также видны через локацию с телефона водителя.</p></details>
+  </section>
+
+  <section><div class="final">
+    <h2 class="h2" data-i="z_h">Попробуйте бесплатно</h2>
+    <p class="sub" data-i="z_s">Откройте бота — пробный период начнётся после короткого опроса.</p>
+    <a class="btn primary" href="https://t.me/modenzoaibot" data-i="cta">Открыть бота в Telegram</a>
+  </div></section>
+  <footer><span>© Modenzo AI</span><span><a href="https://t.me/modenzoaibot">Telegram</a> · <a href="https://instagram.com/modenzo_ai">Instagram</a> · <a href="https://app.modenzo.app/offer.html" data-i="offer">Оферта</a></span></footer>
+</main>
+<script>
+const T = {
+  uz: { c2: 'Street / brokerlar', h1: 'Trak dispecheri va apdeyterining <span>AI yordamchisi</span> — Telegramda', lead: 'Amazon Relay yangiliklari LoadFetcher kabi, haydovchilarga jadval boʻyicha apdeytlar, chatlarni 24/7 kuzatadigan AI agentlar va yoʻldagi ob-havo bilan traklar xaritasi. Ortiqcha dasturlarsiz — hammasi botda va bitta oynada.',
+    cta: 'Botni Telegramda ochish', cta2: 'Nimalar qila oladi', f_h: 'Modenzo AI nima qiladi', f_s: 'Ish turingizga moslashadi: faqat Amazon, faqat Street yoki ikkalasi — ortiqchasini koʻrsatmaydi.',
+    f1: 'Amazon Relay LoadFetcher kabi', f1t: 'Yangi yuklar, bekor qilish, biriktirish, check-in va check-out, kechikish, Amazon izohlari, detention — Telegramga soniyalarda. Bir nechta kompaniya bitta oynada.',
+    f2: 'Haydovchilarga apdeytlar', f2t: 'Bot jadval va ETA boʻyicha apdeyt tayyorlaydi. Sizning «Yuborish»ingizsiz guruhlarga hech narsa ketmaydi.',
+    f3: 'AI agentlar 24/7', f3t: 'Haydovchi javob kutyapti, haydovchi jim, xavotirli soʻzlar, bajarilmagan vaʼdalar, uzoq turish — faqat sizga yozadi.',
+    f4: 'Traklar xaritasi', f4t: 'ELD va haydovchi telefonlaridan jonli traklar, nuqtagacha yoʻl, oldindagi ob-havo: qor, shamol, momaqaldiroq, tuman.',
+    f5: 'Ovoz va tarjima', f5t: 'Haydovchining ovozli xabari — matnga va brokerga inglizcha xushmuomala xabarga. Haydovchi uchun tarjima bitta buyruq bilan.',
+    f6: 'Pul va tekshiruvlar', f6t: 'Har kechqurun gross, brokerga tayyor matnli detention, FMCSA da brokerni tekshirish, CDL va tibbiy karta muddatlari.',
+    s_h: 'Qanday boshlash', s_s: 'Besh daqiqa, qoʻngʻiroqlarsiz va qogʻoz shartnomalarsiz.', s1: 'Botni oching', s1t: 'Telegramda @modenzoaibot, ishingiz haqida qisqa soʻrovnoma.',
+    s2: 'Guruhlarga qoʻshing', s2t: 'Bot haydovchilar guruhlarini oʻqiydi va ruxsatingizsiz u yerga yozmaydi.', s3: 'Relayni ulang', s3t: 'Botdan Chrome uchun shaxsiy kengaytma fayli — faqat oʻqish.',
+    s4: 'Ishlang', s4t: 'Bepul sinov davri, keyin haydovchilar soniga qarab obuna.', b_h: 'Xavfsizlik', b1: 'Relay — faqat oʻqish', b1t: 'Kengaytma Amazon parolingizni bilmaydi, tokenlar, haydovchilik guvohnomasi va ID olmaydi. Relayda hech narsa bosmaydi.',
+    b2: 'Haydovchilarga — faqat ruxsatingiz bilan', b2t: 'Agentlar sizga shaxsiy yozadi. Haydovchilar guruhiga bot faqat sizning «Yuborish»ingizdan keyin yoki avtojavobni oʻzingiz yoqsangiz yozadi.',
+    q_h: 'Savollar', q1: 'LoadFetcherdan nimasi yaxshi?', q1t: 'Relay xabarlari xuddi shunday tushunarli formatda, ustiga haydovchilarga apdeytlar, chatlar boʻyicha AI agentlar, xarita, Street yuklar va pul — bitta botda va uch tilda.',
+    q2: 'Kompyuter kerakmi?', q2t: 'Bot va oyna telefonda ishlaydi. Amazon Relayni oʻqish uchun Relay ochiq turgan Chrome li kompyuter kerak.', q3: 'Qaysi ELD lar qoʻllab-quvvatlanadi?', q3t: 'Hozircha Samsara. Boshqa ELD larni soʻrov boʻyicha ulaymiz; traklar haydovchi telefonidagi lokatsiya orqali ham koʻrinadi.',
+    z_h: 'Bepul sinab koʻring', z_s: 'Botni oching — sinov davri qisqa soʻrovnomadan keyin boshlanadi.', offer: 'Oferta',
+    m3: '⏳ <b>Vaʼda bajarilmadi</b> · UNIT 214\nIvan 14:05 da yozgan: «BOL ni 30 daqiqada tashlayman». 1 soat oʻtdi, boshqa yozmadi.<span class="t">15:05</span>', m4: '💵 <b>Bugungi gross: $3,430</b>\nStreet: 1 yuk · $2,450 · Amazon: 1 yuk · $980<span class="t">21:00</span>' },
+  en: { c2: 'Street / brokers', h1: 'The AI assistant for <span>truck dispatchers and updaters</span> — right in Telegram', lead: 'Amazon Relay news like LoadFetcher, scheduled updates to drivers, AI agents that watch your chats 24/7 and a truck map with the weather on the road. No extra software — everything in the bot and one window.',
+    cta: 'Open the bot in Telegram', cta2: 'What it does', f_h: 'What Modenzo AI does', f_s: 'Fits your work: Amazon only, Street only or both — shows nothing extra.',
+    f1: 'Amazon Relay like LoadFetcher', f1t: 'New trips, cancellations, assignments, check-in and check-out, delays, Amazon notes, detention — in Telegram within seconds. Several companies in one window.',
+    f2: 'Updates to drivers', f2t: 'The bot prepares updates by schedule and ETA. Nothing goes to driver groups without your “Send”.',
+    f3: 'AI agents 24/7', f3t: 'Driver waiting for an answer, silent driver, alarm words, broken promises, long stops — they write only to you.',
+    f4: 'Truck map', f4t: 'Live trucks from ELD and drivers’ phones, the road to the stop, weather ahead: snow, wind, storms, fog.',
+    f5: 'Voice and translation', f5t: 'A driver’s voice message — to text and a polite English message for the broker. Translation for the driver with one command.',
+    f6: 'Money and checks', f6t: 'Gross every evening, detention with a ready text for the broker, broker check in FMCSA, CDL and medical card expiry.',
+    s_h: 'How to start', s_s: 'Five minutes, no calls, no paper contracts.', s1: 'Open the bot', s1t: '@modenzoaibot in Telegram, a short survey about your work.',
+    s2: 'Add it to groups', s2t: 'The bot reads driver groups and never writes there without your OK.', s3: 'Connect Relay', s3t: 'A personal Chrome extension file from the bot — read-only.',
+    s4: 'Work', s4t: 'A free trial, then a subscription by the number of drivers.', b_h: 'Safety', b1: 'Relay — read-only', b1t: 'The extension does not know your Amazon password, takes no tokens, driver licences or IDs. It clicks nothing in Relay.',
+    b2: 'Drivers — only with your OK', b2t: 'Agents write to you in private. The bot writes to driver groups only after your “Send” or when you turn auto-reply on yourself.',
+    q_h: 'Questions', q1: 'Why is it better than LoadFetcher?', q1t: 'Relay messages in the same clear format, plus driver updates, AI agents for the chats, the map, Street loads and money — in one bot and in three languages.',
+    q2: 'Do I need a computer?', q2t: 'The bot and the window work on the phone. Reading Amazon Relay needs a computer with Chrome where Relay is open.', q3: 'Which ELDs are supported?', q3t: 'Samsara now. Other ELDs are connected on request; trucks are also visible through the driver’s phone location.',
+    z_h: 'Try it free', z_s: 'Open the bot — the trial starts after a short survey.', offer: 'Terms',
+    m3: '⏳ <b>Promise not kept</b> · UNIT 214\nIvan wrote at 14:05: “will send the BOL in 30 min”. 1 h passed, nothing since.<span class="t">15:05</span>', m4: '💵 <b>Gross today: $3,430</b>\nStreet: 1 load · $2,450 · Amazon: 1 load · $980<span class="t">21:00</span>' }
+};
+const RU = {}; document.querySelectorAll('[data-i]').forEach((el) => { RU[el.dataset.i] = el.innerHTML; });
+function setLang(l) {
+  const d = l === 'ru' ? RU : Object.assign({}, RU, T[l]);
+  document.querySelectorAll('[data-i]').forEach((el) => { if (d[el.dataset.i] !== undefined) el.innerHTML = d[el.dataset.i]; });
+  document.documentElement.lang = l;
+  document.querySelectorAll('.langs button').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
+  try { localStorage.setItem('mz_site_lang', l); } catch (e) {}
+}
+document.querySelectorAll('.langs button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.l)));
+try { const s = localStorage.getItem('mz_site_lang') || ((navigator.language || '').slice(0, 2) === 'uz' ? 'uz' : ((navigator.language || '').slice(0, 2) === 'en' ? 'en' : 'ru')); if (s !== 'ru') setLang(s); } catch (e) {}
+</script>
+</body>
+</html>
