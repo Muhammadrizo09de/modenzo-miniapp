@@ -39,6 +39,9 @@ h1,h2,h3{margin:0;font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-0
 .side{display:none}
 .main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100vh}
 .content{flex:1;padding:18px 20px 96px;display:flex;flex-direction:column;gap:20px;max-width:560px;width:100%;margin:0 auto}
+.mzDarkTiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.92) saturate(.6)}
+.mzLowZ .mzTk .mzLbl{display:none}
+.mzLowZ .mzTk [data-rot] svg{width:22px;height:22px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;height:calc(72px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--side);border-top:1px solid var(--line2);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:5}
 .tab{background:none;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:500;color:var(--muted)}
 .tab.on{color:var(--mint);font-weight:600}
@@ -1762,7 +1765,7 @@ function mpIcon(k, hd) {
   return window.L.divIcon({ className: 'mzTk', iconSize: [48, 48], iconAnchor: [24, 24], html:
     (sel ? '<div class="mzPulse" style="position:absolute;left:4px;top:4px;width:40px;height:40px;border-radius:20px;border:2px solid ' + mpRing(k) + ';opacity:.6"></div>' : '') +
     '<div data-rot="1" style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;transform:rotate(' + Math.round(hd) + 'deg)">' + glyph + '</div>' +
-    '<div style="position:absolute;left:50%;top:44px;transform:translateX(-50%);font:600 10px Inter,system-ui;color:var(--text);background:#0B1220e6;border:1px solid ' + mpRing(k) + '66;padding:1px 6px;border-radius:7px;white-space:nowrap">' + k.u + (st.st === 'roll' ? ' · ' + k.mph : '') + '</div>' });
+    '<div class="mzLbl" style="position:absolute;left:50%;top:44px;transform:translateX(-50%);font:600 10px Inter,system-ui;color:var(--text);background:#0B1220e6;border:1px solid ' + mpRing(k) + '66;padding:1px 6px;border-radius:7px;white-space:nowrap">' + k.u + (st.st === 'roll' ? ' · ' + k.mph : '') + '</div>' });
 }
 function mpStopIcon(n, state) {
   const bg = state === 'done' ? '#3DDC97' : (state === 'next' ? '#F5B83D' : '#33415C');
@@ -1824,6 +1827,7 @@ function mpClick(d) {
   return false;
 }
 
+let LMAP_FIT = false;  // fit the trucks once more after the map gets its real size (it was drawn tiny before)
 function mpMount() {
   const slot = document.getElementById('mapSlot'); if (!slot) return;
   if (S.mp.fail) { mpLoadStates(); mpDrawFallback(slot); return; }
@@ -1836,7 +1840,9 @@ function mpMount() {
         LMAP_EL = document.createElement('div'); LMAP_EL.style.cssText = 'position:absolute;inset:0;background:var(--input)';
         sl.innerHTML = ''; sl.appendChild(LMAP_EL);
         LMAP = L.map(LMAP_EL, { zoomControl: true, attributionControl: true, worldCopyJump: true }).setView([38.5, -97], 4);
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', { maxZoom: 18, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO' }).addTo(LMAP);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'mzDarkTiles', attribution: '&copy; OpenStreetMap' }).addTo(LMAP);  // free, no key (Carto now asks for a key)
+        const mzLowZ = () => { try { LMAP_EL.classList.toggle('mzLowZ', LMAP.getZoom() < 5); } catch (x) {} }; LMAP.on('zoomend', mzLowZ); mzLowZ();
+        LMAP_FIT = true;
         MP.forEach((k) => {
           LLINES.push(L.polyline(k.pts, { color: '#5B9DFF', weight: 2, opacity: 0.25 }).addTo(LMAP));
           const st = mpState(k);
@@ -1846,7 +1852,7 @@ function mpMount() {
         if (LMAP.on) LMAP.on('zoomend', mpStatesLayer);
         mpLoadStates(mpStatesLayer);
       } else { sl.innerHTML = ''; sl.appendChild(LMAP_EL); }
-      setTimeout(() => { try { LMAP.invalidateSize(); } catch (x) {} }, 30);
+      setTimeout(() => { try { LMAP.invalidateSize(); if (LMAP_FIT) { LMAP_FIT = false; LMAP.fitBounds(L.latLngBounds(MP.map((k) => k.pts).flat()), { padding: [40, 40] }); } } catch (x) {} }, 60);
       mpDecor(); liveDraw();
     } catch (err) { console.error('map', err); S.mp.fail = true; mpDrawFallback(sl); }
   });
