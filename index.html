@@ -7372,6 +7372,83 @@ Object.assign(UZ, { 'Смотрит погоду по дороге каждог�
   'Снег и гололёд': 'Qor va muz', 'Торнадо': 'Tornado', 'Гроза': 'Momaqaldiroq', 'Наводнение': 'Suv toshqini', 'Сильный ветер': 'Kuchli shamol', 'Туман': 'Tuman', 'Пыльная буря': 'Chang boʻroni', 'Пожар или дым': 'Yongʻin yoki tutun', 'Жара': 'Issiq', 'Сильный мороз': 'Qattiq sovuq', 'Предупреждение': 'Ogohlantirish' });
 
 
+/* ---------- ops22: the window shows only the client's work (Amazon only / Street only / both); every agent is live (in the bot);
+   map fixes: the map never covers the bottom bar or the tabs, normal map colours in the light theme ---------- */
+const AG_BOT = {  // what each agent really does now and where
+  detention: 'Amazon: видит в Relay check-in без check-out дольше 2 ч и пишет вам каждый час. Street: водитель написал «checked in» — через 2 ч бот считает время и даёт текст брокеру.',
+  promises: 'Находит в чатах «скину через час», «перезвоню в 3», «15 daqiqada yuboraman» и напоминает вам, если человек так и не написал.',
+  voice: 'Пришлите боту голосовое (своё или пересланное от водителя): вернёт текст, перевод и короткое сообщение брокеру на английском.',
+  score: 'Скоркард из Relay: пишет вам, когда on-time падает, reject растёт или меняется уровень.',
+  handoff: 'Сводка смены командой /report: что было, что открыто, кому ответить.',
+  grossai: 'Каждый вечер в 21:00 по вашему времени: gross за день и за 7 дней (Street и Amazon).',
+  translate: '/tr и текст — переведёт для водителя или брокера; английский чистый и вежливый.',
+  papers: 'Фото CDL или медкарты с подписью «cdl Ivan» — бот запомнит только дату окончания и напомнит за 30, 7 и 1 день. Список: /docs.',
+  brokerchk: '/mc и номер — проверит брокера в FMCSA: активен ли, есть ли лицензия, не снят ли с работы.'
+};
+AG_SOON.length = 0;  // nothing is "coming soon" any more
+AG_ALL.concat(OPS_AG2).forEach((a) => { if (AG_BOT[a[0]]) a[2] = AG_BOT[a[0]]; });
+const _vAgents22 = VIEWS.agents;
+VIEWS.agents = function () {
+  return _vAgents22().replace(/«Сохранить» отправляет в бота настройки агентов «Следят за водителями» и автоответа\.?/, '«Сохранить» отправляет в бота настройки «Следят за водителями» и автоответа. Остальные агенты работают в боте сами; включить или выключить любого: /agent.');
+};
+
+/* work type: Amazon only -> no brokers, rate cons, broker texts, Street numbers; Street only -> nothing from Amazon */
+MODE_HIDE.a = Array.from(new Set((MODE_HIDE.a || []).concat(['broker'])));
+MODE_HIDE.s = Array.from(new Set((MODE_HIDE.s || []).concat(['scorecard', 'relayext'])));
+MODE_HIDE_AG.a = Array.from(new Set((MODE_HIDE_AG.a || []).concat(['brokerchk', 'translate', 'dispatcher'])));
+MODE_HIDE_AG.s = Array.from(new Set((MODE_HIDE_AG.s || []).concat(['relay', 'score'])));
+applyMode();
+function modePrep() {
+  const m = workMode();
+  if (m === 'a') { S.src = 'amazon'; OPS.d.src = 'amazon'; if (!OPS.d.broker) OPS.d.broker = 'Amazon Relay'; }
+  else if (m === 's') { S.src = 'street'; if (OPS.d.src === 'amazon') { OPS.d.src = 'broker'; if (OPS.d.broker === 'Amazon Relay') OPS.d.broker = ''; } }
+}
+function modeTidy() {
+  const m = workMode(), app = document.getElementById('app'); if (!app || m === 'b') return;
+  const kill = (sel) => app.querySelectorAll(sel).forEach((el) => el.remove());
+  kill('[data-src]');  // Amazon / Street switch on the board: one kind of work, no switch
+  app.querySelectorAll('[data-opsrc]').forEach((el) => { const seg = el.closest('.mz-seg'); if (seg) seg.remove(); else el.remove(); });
+  if (m === 'a') {
+    kill('[data-ltt]'); kill('[data-act="ltfrom"]'); kill('[data-rcopen]');
+    app.querySelectorAll('.card, button').forEach((el) => { if (/Street, ставки|Street, rates|Street, stavkalar/.test(el.textContent) && el.textContent.length < 60) el.remove(); });
+  }
+  if (m === 's') kill('button[data-go="relayext"]');
+}
+const _render22 = render;
+render = function () { modePrep(); _render22(); try { modeTidy(); } catch (e) {} };
+
+/* map: its own layer, so it never draws over the bottom bar or the section tabs; dark tiles only in the dark theme */
+try {
+  document.head.insertAdjacentHTML('beforeend', '<style id="mz22">#mapSlot{isolation:isolate;z-index:0}#mapSlot .leaflet-container{z-index:0}' +
+    'html[data-theme="light"] .mzDarkTiles{filter:none}</style>');
+} catch (e) {}
+const _vMap22 = vMap;
+vMap = function () { return _vMap22().replace('<div style="position:relative;width:100%;height:', '<div style="position:relative;isolation:isolate;z-index:0;width:100%;height:'); };
+
+Object.assign(EN, {
+  'Amazon: видит в Relay check-in без check-out дольше 2 ч и пишет вам каждый час. Street: водитель написал «checked in» — через 2 ч бот считает время и даёт текст брокеру.': 'Amazon: sees a check-in without check-out in Relay for 2 h+ and tells you every hour. Street: the driver wrote “checked in” — after 2 h the bot counts the time and gives you a text for the broker.',
+  'Находит в чатах «скину через час», «перезвоню в 3», «15 daqiqada yuboraman» и напоминает вам, если человек так и не написал.': 'Finds “will send in an hour”, “will call at 3” in the chats and reminds you if the person never wrote back.',
+  'Пришлите боту голосовое (своё или пересланное от водителя): вернёт текст, перевод и короткое сообщение брокеру на английском.': 'Send the bot a voice message (yours or a forwarded driver’s): you get the text, a translation and a short English message for the broker.',
+  'Скоркард из Relay: пишет вам, когда on-time падает, reject растёт или меняется уровень.': 'Relay scorecard: tells you when on-time drops, rejects grow or the tier changes.',
+  'Сводка смены командой /report: что было, что открыто, кому ответить.': 'Shift summary with /report: what happened, what is open, whom to answer.',
+  'Каждый вечер в 21:00 по вашему времени: gross за день и за 7 дней (Street и Amazon).': 'Every evening at 21:00 your time: gross of the day and of 7 days (Street and Amazon).',
+  '/tr и текст — переведёт для водителя или брокера; английский чистый и вежливый.': '/tr and the text — translates for the driver or the broker; clean, polite English.',
+  'Фото CDL или медкарты с подписью «cdl Ivan» — бот запомнит только дату окончания и напомнит за 30, 7 и 1 день. Список: /docs.': 'A photo of a CDL or medical card with the caption “cdl Ivan” — the bot keeps only the expiry date and reminds 30, 7 and 1 day before. List: /docs.',
+  '/mc и номер — проверит брокера в FMCSA: активен ли, есть ли лицензия, не снят ли с работы.': '/mc and the number — checks the broker in FMCSA: active, authorized, not out of service.'
+});
+Object.assign(UZ, {
+  'Amazon: видит в Relay check-in без check-out дольше 2 ч и пишет вам каждый час. Street: водитель написал «checked in» — через 2 ч бот считает время и даёт текст брокеру.': 'Amazon: Relayda 2 soatdan ortiq check-in bor, check-out yoʻq boʻlsa, har soat yozadi. Street: haydovchi «checked in» yozsa — 2 soatdan keyin vaqtni hisoblab, brokerga matn beradi.',
+  'Находит в чатах «скину через час», «перезвоню в 3», «15 daqiqada yuboraman» и напоминает вам, если человек так и не написал.': 'Chatlarda «bir soatda yuboraman», «15 daqiqada yuboraman» kabi vaʼdalarni topadi va odam yozmasa, sizga eslatadi.',
+  'Пришлите боту голосовое (своё или пересланное от водителя): вернёт текст, перевод и короткое сообщение брокеру на английском.': 'Botga ovozli xabar yuboring (oʻzingizniki yoki haydovchinikini): matn, tarjima va brokerga qisqa inglizcha xabar qaytaradi.',
+  'Скоркард из Relay: пишет вам, когда on-time падает, reject растёт или меняется уровень.': 'Relay skorkardi: on-time tushsa, reject oshsa yoki daraja oʻzgarsa, sizga yozadi.',
+  'Сводка смены командой /report: что было, что открыто, кому ответить.': '/report bilan smena xulosasi: nima boʻldi, nima ochiq, kimga javob berish kerak.',
+  'Каждый вечер в 21:00 по вашему времени: gross за день и за 7 дней (Street и Amazon).': 'Har kuni kechqurun 21:00 da: kunlik va 7 kunlik gross (Street va Amazon).',
+  '/tr и текст — переведёт для водителя или брокера; английский чистый и вежливый.': '/tr va matn — haydovchi yoki broker uchun tarjima qiladi; inglizchasi toza va xushmuomala.',
+  'Фото CDL или медкарты с подписью «cdl Ivan» — бот запомнит только дату окончания и напомнит за 30, 7 и 1 день. Список: /docs.': '«cdl Ivan» izohli CDL yoki tibbiy karta rasmi — bot faqat tugash sanasini saqlaydi va 30, 7, 1 kun oldin eslatadi. Roʻyxat: /docs.',
+  '/mc и номер — проверит брокера в FMCSA: активен ли, есть ли лицензия, не снят ли с работы.': '/mc va raqam — brokerni FMCSA da tekshiradi: faolmi, litsenziyasi bormi, ishdan chetlatilmaganmi.'
+});
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
