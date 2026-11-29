@@ -7449,6 +7449,45 @@ Object.assign(UZ, {
 });
 
 
+/* ---------- ops23: several Relay companies (one dispatcher, 3-4 accounts): each load knows its company; Upcoming and the board
+   get "All companies · A · B" chips when there is more than one, and every Upcoming row says whose load it is ---------- */
+S.rlCo = '';
+function rlCos() { const c = {}; (OPS.rl || []).forEach((x) => { if (x && x.co) c[x.co] = (c[x.co] || 0) + 1; }); return Object.keys(c).sort().map((k) => [k, c[k]]); }
+function rlMulti() { return rlCos().length > 1; }
+function rlCoChips() {
+  const c = rlCos(); if (c.length < 2) return '';
+  if (S.rlCo && !c.some((x) => x[0] === S.rlCo)) S.rlCo = '';
+  return '<div class="wrap" style="gap:6px;margin:2px 0 10px" role="group" aria-label="' + tr3('Компании', 'Companies', 'Kompaniyalar') + '">' +
+    [['', tr3('Все компании', 'All companies', 'Barcha kompaniyalar'), (OPS.rl || []).length]].concat(c.map((x) => [x[0], x[0], x[1]])).map((x) => '<button class="chip ' + (S.rlCo === x[0] ? 'c-done' : 'c-gray') + '" data-rlco="' + esc(x[0]) + '" style="height:32px;cursor:pointer">' + esc(x[1]) + ' · ' + x[2] + '</button>').join('') + '</div>';
+}
+const _rlApply23 = rlApply;
+rlApply = function () {
+  _rlApply23();
+  const by = {}; (OPS.rl || []).forEach((x) => { if (x && x.id) by[x.id] = x.co || ''; });
+  OPS_RELAY.forEach((r) => { r.co = by[r.id] || ''; });
+  LOADS.forEach((l) => { if (l.relay) { l.co = by[l.id] || ''; if (l.co && rlMulti() && String(l.truckSub || '').indexOf(l.co) !== 0) l.truckSub = l.co + (l.truckSub ? ' · ' + l.truckSub : ''); } });
+  if (S.rlCo) {
+    for (let i = OPS_RELAY.length - 1; i >= 0; i--) if (OPS_RELAY[i].co !== S.rlCo) OPS_RELAY.splice(i, 1);
+    for (let i = LOADS.length - 1; i >= 0; i--) if (LOADS[i].relay && LOADS[i].co !== S.rlCo) LOADS.splice(i, 1);
+  }
+};
+const _relayPanel23 = opsRelayPanel;
+opsRelayPanel = function () {
+  let h = _relayPanel23();
+  if (!rlLive() || !rlMulti()) return h;
+  OPS_RELAY.forEach((r) => { if (r.co) { const k = esc(r.id) + ' · '; const i = h.indexOf(k); if (i >= 0) h = h.slice(0, i) + esc(r.id) + ' · <b style="color:var(--violet)">' + esc(r.co) + '</b> · ' + h.slice(i + k.length); } });
+  return rlCoChips() + h;
+};
+const _board23 = VIEWS.board;
+VIEWS.board = function () { const h = _board23(); return rlMulti() && rlLive() ? rlCoChips() + h : h; };
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-rlco]'); if (!b) return;
+  e.stopPropagation(); S.rlCo = b.dataset.rlco || ''; rlApply(); render();
+}, true);
+Object.assign(EN, { 'Все компании': 'All companies', 'Компании': 'Companies' });
+Object.assign(UZ, { 'Все компании': 'Barcha kompaniyalar', 'Компании': 'Kompaniyalar' });
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
