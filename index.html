@@ -7831,6 +7831,127 @@ Object.assign(EN, { 'Новогодняя скидка до 31 декабря': 
 Object.assign(UZ, { 'Новогодняя скидка до 31 декабря': '31-dekabrgacha yangi yil chegirmasi' });
 
 
+/* ---------- ops28: Tracking → ELD key: a clear panel (your ELDs + connect another one); trial locks with an upsell; modest motion ---------- */
+S.e28 = S.e28 || { eld: 'samsara', co: null, busy: false, err: '', ok: '' };
+const E28_AUTO = ELD_CAT.filter((e) => ELD_AUTO.indexOf(e[0]) >= 0);
+const E28_REQ = ELD_CAT.filter((e) => ELD_AUTO.indexOf(e[0]) < 0);
+function e28Cos() {
+  const cs = (S.cos || []).slice();
+  if (cs.length) return cs;
+  const so = S.so || {}, e = so.e && so.e !== 'none' && so.e !== 'no' ? so.e : '';
+  return [{ id: 0, name: S.coName || tr3('Моя компания', 'My company', 'Mening kompaniyam'), eld: e, st: e ? (so.es === 'ok' ? 'ok' : so.es ? 'pending' : '') : '' }];
+}
+function e28Panel() {
+  const f = S.e28, cos = e28Cos();
+  if (f.co == null || !cos.some((c) => String(c.id) === String(f.co))) f.co = cos[0].id;
+  const auto = ELD_AUTO.indexOf(f.eld) >= 0;
+  const mine = '<div class="card col" style="padding:16px;border-radius:18px;gap:10px"><b style="font-size:16px">' + tr3('Ваши ELD', 'Your ELDs', 'Sizning ELD lar') + '</b>' +
+    cos.map((c) => { const st = c.st || c.status || ''; return '<div class="row" style="gap:12px;padding:10px 0;border-top:1px solid var(--line2)"><span style="font-size:20px">' + (st === 'ok' ? '🟢' : st === 'manual' || st === 'pending' ? '🟡' : '⚪') + '</span><span class="col" style="flex:1;min-width:0;gap:1px"><b style="font-size:14.5px">' + esc(c.name || '—') + '</b><span class="xs muted">' + (c.eld ? esc(ELDN[c.eld] || c.eld) + ' · ' : '') +
+      (st === 'ok' ? tr3('работает, траки на карте', 'works, trucks on the map', 'ishlaydi, traklar xaritada') : st === 'manual' || st === 'pending' ? tr3('ключ получен, проверяем (до 1 дня)', 'key received, checking (up to 1 day)', 'kalit olindi, tekshirilmoqda (1 kungacha)') : tr3('ELD не подключён', 'no ELD yet', 'ELD ulanmagan')) + '</span></span>' +
+      '<button class="btn" data-e28co="' + c.id + '" style="height:36px;padding:0 12px;font-size:13px">' + (st ? tr3('Сменить ключ', 'Change key', 'Kalitni almashtirish') : tr3('Подключить', 'Connect', 'Ulash')) + '</button></div>'; }).join('') + '</div>';
+  const chip = (e) => '<button class="chip" data-e28eld="' + e[0] + '" style="height:34px;padding:0 12px;cursor:pointer;' + (f.eld === e[0] ? 'background:var(--mint-bg);border-color:var(--mint);color:var(--mint-t);font-weight:700' : '') + '">' + esc(e[1]) + '</button>';
+  const coSel = cos.length > 1 ? '<select id="e28co" style="height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit">' + cos.map((c) => '<option value="' + c.id + '"' + (String(c.id) === String(f.co) ? ' selected' : '') + '>' + esc(c.name || '—') + '</option>').join('') + '</select>' : '';
+  const add = '<div class="card col" id="e28add" style="padding:16px;border-radius:18px;gap:12px"><b style="font-size:16px">' + tr3('Подключить ELD', 'Connect an ELD', 'ELD ulash') + '</b>' +
+    '<span class="label">⚡ ' + tr3('Сразу, автоматически', 'Right away, automatically', 'Darhol, avtomatik') + '</span><div class="row" style="gap:6px;flex-wrap:wrap">' + E28_AUTO.map(chip).join('') + '</div>' +
+    '<span class="label">🕐 ' + tr3('По запросу — проверим и включим в течение дня', 'On request — we check and turn it on within a day', 'Soʻrov boʻyicha — bir kun ichida tekshirib yoqamiz') + '</span><div class="row" style="gap:6px;flex-wrap:wrap">' + E28_REQ.map(chip).join('') + '</div>' +
+    coSel +
+    '<input id="e28key" type="password" autocomplete="off" placeholder="' + tr3('API ключ (токен) ', 'API key (token) ', 'API kalit (token) ') + esc(ELDN[f.eld] || '') + '" style="height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit">' +
+    '<span class="xs muted" style="line-height:1.5">' + (auto ? tr3('Где взять: кабинет ELD → Settings → API → создать ключ (доступ: Vehicles, Locations). Проверим сразу — траки появятся на карте.', 'Where: ELD web portal → Settings → API → create a key (access: Vehicles, Locations). Checked right away — trucks appear on the map.', 'Qayerdan: ELD kabineti → Settings → API → kalit yarating (Vehicles, Locations). Darhol tekshiramiz — traklar xaritada chiqadi.')
+      : tr3('Пришлите ключ или токен из кабинета ELD. Мы проверим и включим в течение дня, ответ придёт в бот.', 'Send the key or token from the ELD portal. We check and turn it on within a day; the answer comes to the bot.', 'ELD kabinetidan kalit yoki tokenni yuboring. Bir kun ichida tekshirib yoqamiz, javob botga keladi.')) +
+      ' ' + tr3('Ключ хранится зашифрованным.', 'The key is stored encrypted.', 'Kalit shifrlangan holda saqlanadi.') + '</span>' +
+    (f.err ? '<span class="small" style="color:var(--red)">' + esc(f.err) + '</span>' : '') + (f.ok ? '<span class="small" style="color:var(--mint-t)">' + esc(f.ok) + '</span>' : '') +
+    '<button class="btn primary" data-e28="send" style="height:50px;font-size:15px"' + (f.busy ? ' disabled' : '') + '>' + (f.busy ? '<span class="mzSpin" style="width:16px;height:16px"></span>' : '🔑 ' + tr3('Подключить ', 'Connect ', 'Ulash: ') + esc(ELDN[f.eld] || 'ELD')) + '</button></div>';
+  const noeld = '<button class="card row" data-trk="group" style="padding:14px 16px;border-radius:18px;gap:12px;text-align:left"><span style="font-size:22px">👥</span><span class="col" style="flex:1;gap:2px"><b style="font-size:14.5px">' + tr3('Нет ELD?', 'No ELD?', 'ELD yoʻqmi?') + '</b><span class="xs muted">' + tr3('Водитель включает локацию прямо в своей группе — без ключей и ссылок', 'The driver shares location right in his group — no keys, no links', 'Haydovchi joylashuvni oʻz guruhida yoqadi — kalit va havolasiz') + '</span></span><span class="muted">›</span></button>';
+  return mine + add + noeld;
+}
+const _vTrack28 = VIEWS.track;
+VIEWS.track = function () {
+  const h = _vTrack28();
+  if (S.trk !== 'eld' || !apiOn()) return h;
+  const k = '</div></div>';  // the end of the tabs row
+  const i = h.indexOf('data-trk="eld"'); const j = i > 0 ? h.indexOf('</button></div>', i) : -1;
+  return j > 0 ? h.slice(0, j + 15) + e28Panel() + '</div>' : h;
+};
+function e28Send() {
+  const f = S.e28, el = document.getElementById('e28key'), sel = document.getElementById('e28co');
+  const key = (el ? el.value : '').trim(); if (sel) f.co = sel.value;
+  f.err = ''; f.ok = '';
+  if (key.length < 8) { f.err = tr3('Вставьте ключ целиком', 'Paste the whole key', 'Kalitni toʻliq qoʻying'); render(); return; }
+  f.busy = true; render();
+  const cid = +f.co || 0, done = (j) => { f.busy = false;
+    if (j && j.ok) { f.ok = ELD_AUTO.indexOf(f.eld) >= 0 ? tr3('Готово: ключ проверен. Траки появятся на карте за минуту.', 'Done: the key works. Trucks appear on the map within a minute.', 'Tayyor: kalit ishlaydi. Traklar bir daqiqada xaritada.') : tr3('Заявка отправлена. Ответ придёт в бот в течение дня.', 'Request sent. The answer comes to the bot within a day.', 'Soʻrov yuborildi. Javob bir kun ichida botga keladi.'); if (j.texts && j.texts.length) S.coMsg = j.texts.join('\n\n'); }
+    else f.err = j && j.error === 'key' ? tr3('Ключ не подошёл. Проверьте, что выбран нужный ELD и ключ скопирован целиком.', 'The key did not work. Check the ELD and copy the whole key.', 'Kalit mos kelmadi. ELD toʻgʻri tanlanganini va kalit toʻliq nusxalanganini tekshiring.') : j && j.error === 'owner' ? tr3('Ключ может добавить только владелец аккаунта', 'Only the account owner can add a key', 'Kalitni faqat akkaunt egasi qoʻsha oladi') : tr3('Не получилось, попробуйте ещё раз', 'Did not work, try again', 'Boʻlmadi, yana urinib koʻring'); };
+  const p = ELD_AUTO.indexOf(f.eld) >= 0 ? tmCall('/api/co/rekey', { id: cid, key: key }, done) : tmCall('/api/eld/request', { co: cid, eld: f.eld, token: key, eld_name: ELDN[f.eld] || f.eld }, done);
+  p.then((j) => { if (!j) { f.busy = false; render(); } });
+}
+/* trial: the expensive functions show a lock before tapping; a tap opens the subscription offer */
+const LOCK28 = [['[data-agar="s"],[data-agar="a"]', 'auto'], ['[data-act="ltfrom"]', 'broker'], ['[data-opact="mic"]', 'voice']];
+const LOCK28_NAME = { auto: tr3('Автоответ водителям', 'Auto-reply to drivers', 'Haydovchilarga avtojavob'), broker: tr3('Тексты брокеру (ИИ)', 'Broker texts (AI)', 'Brokerga matnlar (AI)'), voice: tr3('Голос и переводы голосовых', 'Voice and voice translation', 'Ovoz va tarjima') };
+function lock28Apply(root) {
+  if (typeof inTrial !== 'function' || !inTrial()) return;
+  LOCK28.forEach(([sel, k]) => root.querySelectorAll(sel).forEach((b) => {
+    if (b.classList.contains('mz-lock')) return;
+    b.classList.add('mz-lock'); b.dataset.lock = k; b.style.position = b.style.position || 'relative';
+    const t = document.createElement('span'); t.className = 'mz-lockt'; t.textContent = '🔒 ' + tr3('после подписки', 'after subscribing', 'obunadan keyin'); b.appendChild(t);
+  }));
+}
+function lock28Sheet(k) {
+  const old = document.getElementById('mzLock'); if (old) old.remove();
+  const promo = typeof promoOn === 'function' && promoOn();
+  const d = document.createElement('div'); d.id = 'mzLock';
+  d.innerHTML = '<div class="mzl-bg" data-lockx="1"></div><div class="mzl-card card col"><span style="font-size:34px">🔓</span><b style="font-size:19px">' + esc(LOCK28_NAME[k] || '') + '</b><span class="small sub" style="line-height:1.55">' +
+    tr3('Эта функция включается с подпиской: в пробные дни мы держим её выключенной, потому что она самая дорогая (ИИ работает за вас без остановки).', 'This turns on with a subscription: we keep it off in the free days because it is the most expensive part (AI works for you non-stop).', 'Bu obuna bilan yoqiladi: sinov kunlarida oʻchiq, chunki eng qimmat qismi (AI siz uchun toʻxtovsiz ishlaydi).') + '</span>' +
+    (promo ? '<span class="chip" style="align-self:flex-start;height:26px;background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;border:0;font-weight:700">🎄 ' + tr3('До 31 декабря — дешевле', 'Cheaper until Dec 31', '31-dekabrgacha arzonroq') + '</span>' : '') +
+    '<button class="btn primary" data-lockgo="1" style="height:50px;font-size:15px">' + tr3('Посмотреть цену подписки', 'See the subscription price', 'Obuna narxini koʻrish') + '</button><button class="btn" data-lockx="1" style="height:44px">' + tr3('Позже', 'Later', 'Keyinroq') + '</button></div>';
+  document.body.appendChild(d);
+}
+document.addEventListener('click', (e) => {
+  const t = e.target; if (!t || !t.closest) return;
+  const lk = t.closest('.mz-lock');
+  if (lk && typeof inTrial === 'function' && inTrial()) { e.preventDefault(); e.stopPropagation(); lock28Sheet(lk.dataset.lock); return; }
+  if (t.closest('[data-lockx]')) { e.preventDefault(); e.stopPropagation(); const m = document.getElementById('mzLock'); if (m) m.remove(); return; }
+  if (t.closest('[data-lockgo]')) { e.preventDefault(); e.stopPropagation(); const m = document.getElementById('mzLock'); if (m) m.remove(); go('pick'); return; }
+  const a = t.closest('[data-e28eld],[data-e28co],[data-e28]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation();
+  const f = S.e28, keyEl = document.getElementById('e28key'), kv = keyEl ? keyEl.value : '';
+  if (a.dataset.e28eld) { f.eld = a.dataset.e28eld; f.err = ''; f.ok = ''; render(); const k2 = document.getElementById('e28key'); if (k2) k2.value = kv; return; }
+  if (a.dataset.e28co !== undefined) { f.co = a.dataset.e28co; const c = e28Cos().filter((x) => String(x.id) === String(f.co))[0]; if (c && c.eld && ELDN[c.eld] && c.eld !== 'other') f.eld = c.eld; f.err = ''; f.ok = ''; render();
+    setTimeout(() => { const box = document.getElementById('e28add'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' }); const k2 = document.getElementById('e28key'); if (k2) k2.focus(); }, 30); return; }
+  if (a.dataset.e28 === 'send') e28Send();
+}, true);
+/* modest motion: pages animate only when you open them (not on every tap), big numbers count up once, soft press on buttons */
+let MO28_VIEW = '';
+const _render28 = render;
+render = function () {
+  const same = MO28_VIEW === S.view; MO28_VIEW = S.view;
+  const app = document.getElementById('app'); if (app) app.classList.toggle('mz-same', same);
+  const r = _render28.apply(this, arguments);
+  const root = document.getElementById('app') || document.body;
+  lock28Apply(root);
+  if (!same && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.querySelectorAll('.mz-big').forEach((el) => {
+    const m = /^(\D*)(\d{1,6})(\D*)$/.exec(el.textContent.trim()); if (!m || +m[2] < 2) return;
+    const to = +m[2], t0 = performance.now(), dur = 700;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = m[1] + v + m[3]; if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+  return r;
+};
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '#app.mz-same .mz-in>*{animation:none!important}' +
+    '.btn,.mzm-tile,.chip,.seg{transition:transform .12s ease,filter .15s,background .2s,border-color .2s}.btn:active,.mzm-tile:active,.seg:active{transform:scale(.97)}' +
+    '.mzm-tile:hover,.card[data-go]:hover{transform:translateY(-2px)}' +
+    '.mz-lock{opacity:.78}.mz-lockt{position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--raised);border:1px solid var(--line);color:var(--muted);pointer-events:none}' +
+    '#mzLock{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;justify-content:center}#mzLock .mzl-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:mzlF .2s both}' +
+    '#mzLock .mzl-card{position:relative;width:min(440px,100%);margin:12px;padding:22px;border-radius:24px;gap:12px;animation:mzlU .32s cubic-bezier(.2,.8,.2,1) both}' +
+    '@keyframes mzlF{from{opacity:0}}@keyframes mzlU{from{opacity:0;transform:translateY(30px)}}' +
+    '@media (min-width:900px){#mzLock{align-items:center}}' +
+    '@media (prefers-reduced-motion:reduce){.btn,.mzm-tile{transition:none}#mzLock .mzl-card,#mzLock .mzl-bg{animation:none}}';
+  document.head.appendChild(st);
+})();
+try { window.mzE28 = { panel: e28Panel, lock: lock28Apply }; } catch (e) {}  // for tests only
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
