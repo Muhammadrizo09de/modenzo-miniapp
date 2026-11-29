@@ -7491,7 +7491,17 @@ Object.assign(UZ, { 'Все компании': 'Barcha kompaniyalar', 'Комп�
 /* ---------- ops24: one work type everywhere. The bot's saved answer (Amazon / Street / both) decides; changing it in Settings or in
    "My answers" changes the window at once AND saves it in the bot (its agents use it too). Switching back to "both" shows everything again. ---------- */
 const SO_BOT = (function () { try { return /^[seo][asb]-/.test(new URLSearchParams(location.search).get('so') || ''); } catch (e) { return false; } })();
+function modePick() { try { const p = JSON.parse(localStorage.getItem('mz_mode_pick') || 'null'); return p && /^[asb]$/.test(p.m) && Date.now() - p.t < 7 * 864e5 ? p : null; } catch (e) { return null; } }
+let MODE_RESYNC = false;
 workMode = function () {
+  const pick = modePick();  // what the client chose here wins over an older answer still cached in the bot or the button link
+  if (pick) {
+    let last = 0; try { last = +localStorage.getItem('mz_mode_sync') || 0; } catch (e) {}
+    if (SO_BOT && S.so && /^[asb]$/.test(S.so.a) && S.so.a !== pick.m && !MODE_RESYNC && S.act && S.act.s && Date.now() - last > 10 * 60000 && Date.now() - pick.t > 60000) {
+      MODE_RESYNC = true; try { localStorage.setItem('mz_mode_sync', Date.now()); } catch (e) {} setTimeout(() => sendToBot('pa-' + ((S.so && S.so.b) || 'o') + pick.m, '/start pa-' + ((S.so && S.so.b) || 'o') + pick.m), 0);
+    }
+    return pick.m;
+  }
   if (SO_BOT && S.so && /^[asb]$/.test(S.so.a)) return S.so.a;  // what the bot has saved
   try { const bd = new URLSearchParams(location.search).get('bd'); if (bd === 'a' || bd === 's' || bd === 'b') return bd; } catch (e) {}
   try { const v = localStorage.getItem('mz_mode'); if (v === 'a' || v === 's' || v === 'b') return v; } catch (e) {}
@@ -7506,7 +7516,7 @@ modePrep = function () {
 };
 function setWorkMode(m) {
   if (!/^[asb]$/.test(m)) return;
-  try { localStorage.setItem('mz_mode', m); } catch (e) {}
+  try { localStorage.setItem('mz_mode', m); localStorage.setItem('mz_mode_pick', JSON.stringify({ m: m, t: Date.now() })); } catch (e) {}
   if (!S.so) S.so = { b: 'o', a: m, e: '', es: '' };
   S.so.a = m; S.ans = { b: '', a: '' };
   applyMode();
@@ -8113,6 +8123,92 @@ document.addEventListener('click', (e) => {
 })();
 Object.assign(EN, { 'Придут сами из Relay (расширение, позже)': 'From your Relay: take or skip' });
 try { window.mzRl = { open: rlOpen, picker: amzPicker, apply: () => rlApply(), relay: () => OPS_RELAY.map((x) => x.id) }; } catch (e) {}  // for tests only
+
+
+/* ---------- ops31: "Спросить ИИ" as a clean chat: one panel, messages scroll inside it, the input stays at the bottom,
+   quick questions as chips (nothing to hunt for up and down). Plus a "Расширенный экран" button on the small window. ---------- */
+S.aiTool = '';
+function vAi31() {
+  const a = S.ai, trial = S.access !== 'active', wide = isWide();
+  const head = mzHead(tr3('Спросить ИИ', 'Ask AI', 'AI dan soʻrash'), tr3('Пишите своими словами — ИИ видит ваши группы водителей и дела.', 'Ask in your own words — the AI sees your driver groups and tasks.', 'Oʻz soʻzlaringiz bilan yozing — AI haydovchi guruhlaringiz va ishlaringizni koʻradi.') +
+    (trial ? ' <span class="chip c-dev" style="height:20px">' + tr3('до оплаты 5 вопросов в день', '5 questions a day before payment', 'toʻlovgacha kuniga 5 savol') + '</span>' : ''), wide ? '' : 'home');
+  const hours = '<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><span class="xs muted">' + tr3('Смотреть за', 'Look back', 'Davr') + '</span>' +
+    [4, 8, 12, 24].map((h) => '<button class="chip' + (a.h === h ? ' c-done' : '') + '" data-aih="' + h + '" style="height:28px;padding:0 10px;cursor:pointer">' + h + tr3(' ч', 'h', ' s') + '</button>').join('') + '</div>';
+  const quick = '<div class="mzq31">' + AI_P.map((p) => '<button class="chip" data-aip="' + p[0] + '" style="height:32px;padding:0 12px;cursor:pointer;white-space:nowrap;flex:none">' + ic(p[3], 14, 'var(--mint-t)', 2) + '&nbsp;' + tr3(p[1], p[1], p[1]) + '</button>').join('') +
+    '<button class="chip" data-aitool="late" style="height:32px;padding:0 12px;cursor:pointer;white-space:nowrap;flex:none;' + (S.aiTool === 'late' ? 'border-color:var(--amber);color:var(--amber)' : '') + '">✉️&nbsp;' + tr3('Опоздание: текст брокеру', 'Late: text for the broker', 'Kechikish: brokerga matn') + '</button></div>';
+  let body;
+  if (S.aiTool === 'late') body = '<button class="btn" data-aitool="" style="height:34px;padding:0 12px;font-size:13px;align-self:flex-start">← ' + tr3('К чату', 'Back to chat', 'Chatga') + '</button>' + lateCard();
+  else if (!S.aiLog.length && S.busy !== 'ai') body = '<div class="col" style="gap:14px;align-items:center;text-align:center;margin:auto 0;padding:18px 6px">' +
+      '<span class="icon" style="width:52px;height:52px;border-radius:16px;background:var(--mint-bg);color:var(--mint-t)">' + ic('spark', 26, 'currentColor', 2) + '</span>' +
+      '<b style="font-size:17px">' + tr3('Что спросить?', 'What to ask?', 'Nima soʻrash mumkin?') + '</b>' +
+      '<span class="small sub" style="max-width:420px;line-height:1.5">' + tr3('Нажмите готовый вопрос сверху или напишите свой внизу.', 'Tap a ready question above or type your own below.', 'Yuqoridagi tayyor savolni bosing yoki pastda oʻzingiznikini yozing.') + '</span>' +
+      '<div class="col" style="gap:6px;width:100%;max-width:460px">' + AI_EX.map((x, i) => '<button class="card" data-aiex="' + i + '" style="padding:10px 12px;border-radius:12px;text-align:left;font-size:13.5px">' + x + '</button>').join('') + '</div></div>';
+  else body = aiLogHtml();
+  const input = S.aiTool === 'late' ? '' : '<div class="row mzin31"><textarea id="aiText" rows="1" maxlength="1500" placeholder="' + tr3('Например: какие траки сегодня могут опоздать?', 'E.g. which trucks may be late today?', 'Masalan: bugun qaysi traklar kechikishi mumkin?') + '">' + esc(a.q) + '</textarea>' +
+    '<button class="btn primary mzsend31" data-act="aisend" aria-label="' + tr3('Отправить', 'Send', 'Yuborish') + '"' + (a.q.trim().length > 1 ? '' : ' style="opacity:.45"') + '>' + ic('send', 18, 'currentColor', 2.2) + '</button></div>' +
+    '<span class="xs muted" style="padding:0 4px">' + (apiOn() ? tr3('Enter — отправить, Shift+Enter — новая строка. Можно писать и боту в чат.', 'Enter sends, Shift+Enter is a new line. You can also write to the bot in the chat.', 'Enter — yuborish, Shift+Enter — yangi qator. Botga chatda ham yozish mumkin.') : canSendData() ? tr3('Вопрос уйдёт боту, ответ придёт в чат.', 'The question goes to the bot, the answer comes to the chat.', 'Savol botga ketadi, javob chatga keladi.') : tr3('Откроется чат с готовым вопросом.', 'A chat opens with the question ready.', 'Tayyor savol bilan chat ochiladi.')) + '</span>';
+  return '<div class="col" style="gap:12px">' + head + (apiOn() ? '' : apiBadge()) +
+    '<div class="card col mzai31"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap">' + hours + '</div>' + quick +
+    '<div class="col mzmsg31" id="aiMsgs">' + body + '<div id="aiLogEnd"></div></div>' + input + '</div></div>';
+}
+VIEWS.ai = vAi31;
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('[data-aitool]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); S.aiTool = t.dataset.aitool || ''; render();
+}, true);
+/* the "Расширенный экран" button on the small window (Telegram on a computer, or a narrow window) */
+const _topStrip31 = topStrip;
+topStrip = function () {
+  const h = _topStrip31(); if (isWide() || S.view === 'setup') return h;
+  const b = '<button data-act31="big" class="row" style="gap:6px;height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px;font-weight:600;cursor:pointer">' + ic('monitor', 15, 'currentColor', 2) + tr3('Расширенный экран', 'Expanded view', 'Kengaytirilgan ekran') + '</button>';
+  const i = h.indexOf('<button data-themeflip'); return i > 0 ? h.slice(0, i) + b + h.slice(i) : h;
+};
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('[data-act31="big"]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); bigScreen();
+}, true);
+/* the chat panel fills the screen exactly: from its top to the bottom bar, so the input is always visible */
+function ai31Fit() {
+  const p = document.querySelector('.mzai31'); if (!p) return;
+  const tb = document.querySelector('.tabbar'), tr = tb ? tb.getBoundingClientRect() : null, bottom = tr && tr.height && getComputedStyle(tb).display !== 'none' ? Math.max(0, innerHeight - tr.top) : 0;
+  const top = p.getBoundingClientRect().top + (window.scrollY || 0);
+  p.style.height = Math.max(340, innerHeight - top - bottom - 16) + 'px';
+}
+addEventListener('resize', () => { if (S.view === 'ai') ai31Fit(); });
+/* after each draw: messages scroll to the end, the input grows with the text, Enter sends */
+let AI31_N = -1;
+const _render31 = render;
+render = function () {
+  const r = _render31.apply(this, arguments);
+  if (S.view === 'ai') {
+    ai31Fit();
+    const m = document.getElementById('aiMsgs'); const n = S.aiLog.length + (S.busy === 'ai' ? .5 : 0);
+    if (m && n !== AI31_N) { m.scrollTop = m.scrollHeight; AI31_N = n; }
+    const t = document.getElementById('aiText');
+    if (t && !t.dataset.k31) {
+      t.dataset.k31 = '1';
+      const grow = () => { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
+      grow(); t.addEventListener('input', grow);
+      t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); S.ai.q = t.value; aiSend('ask'); } });
+      if (S.ai.q) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    }
+  }
+  return r;
+};
+(function () {
+  const st = document.createElement('style');
+  st.textContent =
+    '.mzai31{padding:14px;border-radius:22px;gap:10px;height:calc(100dvh - 300px);min-height:340px;overflow:hidden}' +
+    '.app.wide .mzai31{max-width:980px}' +
+    '.mzq31{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;flex:none}.mzq31::-webkit-scrollbar{display:none}' +
+    '.mzmsg31{flex:1;min-height:0;overflow-y:auto;gap:10px;padding:4px 2px;overscroll-behavior:contain}' +
+    '.mzin31{gap:8px;align-items:flex-end;flex:none}.mzin31 textarea{flex:1;min-width:0;resize:none;max-height:140px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit;font-size:15px;line-height:1.4}' +
+    '.mzin31 textarea:focus{outline:none;border-color:var(--mint-bd)}' +
+    '.mzsend31{width:48px;height:48px;padding:0;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center}';
+  document.head.appendChild(st);
+})();
+/* modest motion safety: cards waiting to rise are shown after 3 s anyway */
+setInterval(() => { document.querySelectorAll('.mz-rise:not(.in)').forEach((c) => { if (!c.dataset.r31) c.dataset.r31 = Date.now(); else if (Date.now() - c.dataset.r31 > 10000) c.classList.add('in'); }); }, 1000);
 
 
 render();
