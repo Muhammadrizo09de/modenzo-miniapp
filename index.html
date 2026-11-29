@@ -8017,6 +8017,104 @@ document.addEventListener('click', (e) => {
 }, true);
 
 
+/* ---------- ops30: Add load → Amazon works: pick from your Relay Upcoming — "Принять" opens the dispatch with it filled,
+   "Не брать" hides it; taken and hidden loads leave the list. Cancelled / vanished Relay trips are hidden. Modest motion. ---------- */
+OPS.rlHide = (function () { try { return JSON.parse(localStorage.getItem('mz_rl_hide') || '[]'); } catch (e) { return []; } })();
+function rlTaken(id) { return OPS.extra.some((l) => l.no === id) || (OPS.d && OPS.d.relay === id); }
+function rlOpen() { return OPS_RELAY.filter((r) => !rlTaken(r.id) && OPS.rlHide.indexOf(r.id) < 0); }
+function rlHideSave() { try { localStorage.setItem('mz_rl_hide', JSON.stringify(OPS.rlHide.slice(-300))); } catch (e) {} }
+/* cancelled or gone from Relay: wider check + trips Relay stopped returning for 3 h while the extension keeps sending */
+const _rlApply30 = rlApply;
+rlApply = function () {
+  const all = OPS.rl || [], newest = all.reduce((m, x) => Math.max(m, +x.seen || 0), 0);
+  const gone = (x) => /cancel|reject|retract|remov|void/i.test((x.state || '') + ' ' + (x.status || '')) || x.cancelled ||
+    (newest && x.seen && newest - x.seen > 3 * 3600 && !/transit|progress|complet/i.test(x.state || ''));
+  if (all.length) OPS.rl = all.filter((x) => !gone(x));
+  try { _rlApply30(); } finally { OPS.rl = all; }
+};
+function amzPicker() {
+  const list = rlOpen(), demo = OPS.rlEmpty || !apiOn();
+  const row = (r) => '<div class="row" style="gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--raised);align-items:flex-start">' +
+    '<span class="col" style="flex:1;min-width:0;gap:3px"><b style="font-size:14px">' + esc(r.id) + (r.pay ? ' · $' + Number(r.pay).toLocaleString('en-US') : '') + '</b>' +
+    '<span class="xs muted" style="line-height:1.45">' + r.stops.map((s) => esc((s[1] ? s[1] + ' ' : '') + (s[2] || ''))).join(' → ') + '</span>' +
+    '<span class="xs muted">' + esc((r.stops[0] || [])[3] || '') + (r.eq ? ' · ' + esc(r.eq) : '') + (r.co ? ' · ' + esc(r.co) : '') + '</span>' +
+    (r.unaccepted ? '<span class="chip c-dev" style="height:22px;align-self:flex-start">' + tr3('Сначала примите в Relay', 'Accept it in Relay first', 'Avval Relayda qabul qiling') + '</span>' : '') + '</span>' +
+    '<span class="col" style="gap:6px;flex:none"><button class="btn primary" data-rlpick="' + esc(r.id) + '" style="height:36px;padding:0 14px;font-size:13px">' + tr3('Принять', 'Take', 'Olish') + '</button>' +
+    '<button class="btn" data-rlhide="' + esc(r.id) + '" style="height:32px;padding:0 12px;font-size:12px">' + tr3('Не брать', 'Skip', 'Olmaslik') + '</button></span></div>';
+  return '<div class="col" style="gap:8px">' + (demo ? '<span class="xs" style="color:var(--amber)">' + tr3('Пример: ваши грузы появятся, когда подключите расширение Relay.', 'Sample: your loads appear once the Relay extension is connected.', 'Namuna: Relay kengaytmasini ulasangiz, yuklaringiz chiqadi.') + '</span>' : '') +
+    (list.length ? list.slice(0, 30).map(row).join('') : '<div class="card col" style="padding:16px;border-radius:14px;gap:4px;text-align:center"><b>' + tr3('Все грузы Relay разобраны', 'All Relay loads are handled', 'Relaydagi barcha yuklar koʻrib chiqildi') + '</b><span class="xs muted">' + tr3('Новые появятся здесь сами.', 'New ones appear here by themselves.', 'Yangilari shu yerda oʻzi chiqadi.') + '</span></div>') +
+    (OPS.rlHide.length ? '<button class="btn" data-rlunhide="1" style="height:36px;font-size:13px;align-self:flex-start">' + tr3('Показать скрытые: ', 'Show skipped: ', 'Yashirilganlar: ') + OPS.rlHide.length + '</button>' : '') +
+    '<span class="xs muted" style="line-height:1.45">' + tr3('«Принять» — откроется диспеч: Trip ID, склады, время и payout уже заполнены, останется выбрать водителя. Принятые и скрытые грузы уходят из списка.', '“Take” opens the dispatch with Trip ID, facilities, times and payout filled in — pick the driver. Taken and skipped loads leave the list.', '«Olish» — dispech ochiladi: Trip ID, omborlar, vaqt va payout toʻldirilgan, haydovchini tanlang. Olingan va yashirilgan yuklar roʻyxatdan ketadi.') + '</span></div>';
+}
+const _addLoadSheet30 = addLoadSheet;
+addLoadSheet = function () {
+  let h = _addLoadSheet30(); const a = S.addL; if (!h || !a) return h;
+  const amz = a.src === 'amazon', n = rlOpen().length;
+  const street = '<button class="card col" data-alsrc="street" style="padding:12px;border-radius:14px;gap:2px;text-align:left;' + (amz ? '' : 'border-color:var(--mint)') + '"><b style="font-size:14px">Street</b><span class="xs muted">' + tr3('Вы добавляете, бот следит', 'You add, the bot watches', 'Siz qoʻshasiz, bot kuzatadi') + '</span></button>';
+  const amazon = '<button class="card col" data-alsrc="amazon" style="padding:12px;border-radius:14px;gap:2px;text-align:left;' + (amz ? 'border-color:var(--violet)' : '') + '"><b style="font-size:14px">Amazon' + (n ? ' <span class="chip c-disp" style="height:20px">' + n + '</span>' : '') + '</b><span class="xs muted">' + tr3('Из вашего Relay: принять или нет', 'From your Relay: take or skip', 'Relaydan: olish yoki yoʻq') + '</span></button>';
+  const i = h.indexOf('<div class="grid2"><button class="card col"'); if (i < 0) return h;
+  const j = h.indexOf('</div>', h.indexOf('Придут', i) > 0 ? h.indexOf('Придут', i) : i) ; const k = h.indexOf('</div>', j + 6);
+  let out = h.slice(0, i) + '<div class="grid2">' + street + amazon + '</div>' + h.slice(k + 6);
+  if (amz) {  // replace the Street parts (file/text/manual + send) with the Relay list
+    const s = out.indexOf('<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">');
+    const e = out.lastIndexOf('</div></div>');
+    if (s > 0 && e > s) out = out.slice(0, s) + amzPicker() + out.slice(e);
+  }
+  return out;
+};
+const _opsRelayPanel30 = opsRelayPanel;
+opsRelayPanel = function () {  // the dispatch list: skipped loads are not offered
+  const keep = OPS_RELAY.slice(); const hide = OPS.rlHide;
+  for (let x = OPS_RELAY.length - 1; x >= 0; x--) if (hide.indexOf(OPS_RELAY[x].id) >= 0 && !(OPS.d && OPS.d.relay === OPS_RELAY[x].id)) OPS_RELAY.splice(x, 1);
+  try { return _opsRelayPanel30(); } finally { OPS_RELAY.length = 0; keep.forEach((r) => OPS_RELAY.push(r)); }
+};
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('[data-alsrc],[data-rlpick],[data-rlhide],[data-rlunhide]'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.alsrc) { if (S.addL) S.addL.src = t.dataset.alsrc; render(); return; }
+  if (t.dataset.rlpick) { const id = t.dataset.rlpick; S.addL = null; opsTakeRelay(id); go('dispatch');
+    toast(tr3('Груз ' + id + ' в диспече — выберите водителя', 'Load ' + id + ' is in the dispatch — pick the driver', id + ' yuk dispechda — haydovchini tanlang')); return; }
+  if (t.dataset.rlhide) { OPS.rlHide.push(t.dataset.rlhide); rlHideSave(); render(); return; }
+  if (t.dataset.rlunhide) { OPS.rlHide = []; rlHideSave(); render(); }
+}, true);
+
+/* modest motion you can see: soft moving light behind the window, cards rise in as you scroll, a light sweep on main buttons,
+   a glow that follows the pointer on cards (computer), counting numbers on stats. All off with "reduce motion". */
+(function () {
+  const st = document.createElement('style');
+  st.textContent =
+    '#mzAura{position:fixed;inset:-20%;z-index:-1;pointer-events:none;background:radial-gradient(40% 35% at 20% 25%,rgba(61,220,151,.10),transparent 70%),radial-gradient(35% 30% at 80% 70%,rgba(124,108,255,.10),transparent 70%);animation:mzAura 26s ease-in-out infinite alternate}' +
+    '@keyframes mzAura{0%{transform:translate(0,0) scale(1)}50%{transform:translate(4%,-3%) scale(1.06)}100%{transform:translate(-3%,3%) scale(1)}}' +
+    'html[data-theme="light"] #mzAura{opacity:.5}' +
+    '.mz-rise{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s cubic-bezier(.2,.8,.2,1)}.mz-rise.in{opacity:1;transform:none}' +
+    '.btn.primary{position:relative;overflow:hidden}.btn.primary::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.28),transparent);transform:skewX(-18deg);animation:mzSweep 7s ease-in-out infinite;pointer-events:none}' +
+    '@keyframes mzSweep{0%,78%{left:-60%}92%,100%{left:130%}}' +
+    '.card{--gx:50%;--gy:0%}.app.wide .card:hover{background-image:radial-gradient(320px circle at var(--gx) var(--gy),rgba(61,220,151,.07),transparent 45%)}' +
+    '@media (prefers-reduced-motion:reduce){#mzAura,.btn.primary::after{animation:none}.mz-rise{opacity:1;transform:none;transition:none}}';
+  document.head.appendChild(st);
+  if (!document.getElementById('mzAura')) { const a = document.createElement('div'); a.id = 'mzAura'; document.body.prepend(a); }
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('in'); io.unobserve(x.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const _render30 = render;
+  render = function () {
+    const r = _render30.apply(this, arguments);
+    if (io && !still && !document.getElementById('app').classList.contains('mz-same')) {
+      const vh = innerHeight;
+      document.querySelectorAll('#app .card, #app .mzm-tile').forEach((c) => { const top = c.getBoundingClientRect().top; if (top > vh * .92) { c.classList.add('mz-rise'); io.observe(c); } });
+      document.querySelectorAll('#app .kpis h2, #app .mz-kpi b').forEach((el) => {
+        const m = /^(\D*)([\d,]{1,9})(\D*)$/.exec(el.textContent.trim()); if (!m) return; const to = +m[2].replace(/,/g, ''); if (!(to > 1)) return;
+        const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / 650), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = m[1] + (m[2].indexOf(',') >= 0 ? v.toLocaleString('en-US') : v) + m[3]; if (k < 1) requestAnimationFrame(step); };
+        requestAnimationFrame(step);
+      });
+    }
+    return r;
+  };
+  document.addEventListener('pointermove', (e) => { const c = e.target && e.target.closest && e.target.closest('.app.wide .card'); if (!c) return; const b = c.getBoundingClientRect(); c.style.setProperty('--gx', (e.clientX - b.left) + 'px'); c.style.setProperty('--gy', (e.clientY - b.top) + 'px'); }, { passive: true });
+})();
+Object.assign(EN, { 'Придут сами из Relay (расширение, позже)': 'From your Relay: take or skip' });
+try { window.mzRl = { open: rlOpen, picker: amzPicker, apply: () => rlApply(), relay: () => OPS_RELAY.map((x) => x.id) }; } catch (e) {}  // for tests only
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
