@@ -6949,6 +6949,185 @@ setTimeout(() => rlLoad(true), 400);
 try { window.OPS_T = Object.assign(window.OPS_T || {}, { rlApply: rlApply, rlFmt: rlFmt, rlDbg: () => ({ n: (OPS.rl || []).length, empty: OPS.rlEmpty, relay: OPS_RELAY.map((r) => r.id), tried: OPS.rlTried, api: apiOn() }) }); } catch (e) {}
 
 
+/* ---------- ops20: simple menu (6 sections, tabs on top, nothing folds), fresh look, honest agents list, calmer home ---------- */
+const SECTIONS = [
+  ['home', 'Главная', 'home', ['home']],
+  ['loads', 'Грузы', 'truck', ['board', 'dispatch', 'eta', 'relayext', 'facilities']],
+  ['upd', 'Апдейты', 'send', ['ub', 'updates', 'templates', 'groups', 'promises', 'handoff', 'shift']],
+  ['fleet', 'Траки', 'wheel', ['map', 'drivers', 'papers', 'roads']],
+  ['money', 'Деньги', 'money', ['gross', 'detention', 'broker', 'scorecard']],
+  ['ai', 'ИИ', 'spark', ['ai', 'agents', 'voice']],
+  ['more', 'Ещё', 'menu', ['menu', 'people', 'team', 'settings', 'security', 'plans', 'pick', 'billing', 'legal', 'help', 'tour', 'features', 'botall', 'support', 'work', 'tz', 'answers', 'custom']]
+];
+const MORE_GROUPS = [
+  ['Команда', ['people', 'team']],
+  ['Подписка и оплата', ['plans', 'pick', 'billing', 'legal']],
+  ['Настройки и помощь', ['settings', 'security', 'help', 'tour', 'features', 'botall', 'support']]
+];
+const VIEW_NAME = { home:'Главная', board:'Доска', dispatch:'Диспеч', eta:'ETA', relayext:'Relay в Chrome', facilities:'Склады', ub:'Update Board', updates:'Расписание', templates:'Шаблоны', groups:'Группы', promises:'Обещания', handoff:'Сдача смены', shift:'Смена',
+  map:'Карта', drivers:'Водители', papers:'Документы', roads:'Дороги', gross:'Gross', detention:'Detention', broker:'Брокеры', scorecard:'Скоркард', ai:'Спросить ИИ', agents:'Агенты', voice:'Голос',
+  people:'Водители и диспетчеры', team:'Команда и доступы', settings:'Настройки', security:'Устройства', plans:'Моя подписка', pick:'Подобрать подписку', billing:'Оплата', legal:'Оферта и возвраты', help:'Инструкция', tour:'Обзор окна', features:'Все функции', botall:'Всё из бота', support:'Поддержка' };
+const VIEW_ICON = { board:'grid', dispatch:'truck', eta:'clock', relayext:'box', facilities:'pin', ub:'bell', updates:'send', templates:'doc', groups:'users', promises:'chat', handoff:'check', map:'pin', drivers:'wheel', papers:'doc', roads:'warn',
+  gross:'chart', detention:'clock', broker:'search', scorecard:'target', people:'users', team:'users', settings:'sliders', security:'lock', plans:'doc', pick:'spark', billing:'money', legal:'doc', help:'help', tour:'play', features:'grid', botall:'chat', support:'help' };
+const SEC_OF = {}; SECTIONS.forEach((s) => s[3].forEach((v) => { if (!SEC_OF[v]) SEC_OF[v] = s[0]; }));
+const SEC_LAST = {};  // last tab opened in each section (this session only)
+function navUniverse() { const u = {}; NAV_ALL.forEach((g) => (g[3] || [[g[0]]]).forEach((x) => { u[x[0]] = 1; })); return u; }
+const NAV_U = navUniverse();
+function navAllowed(v) {
+  if (!VIEWS[v]) return false;
+  if (v === 'home' || v === 'menu') return true;
+  if (!NAV_U[v]) return true;  // pages outside the old menu are never hidden by work mode or subscription
+  return NAVTREE.some((g) => (g[3] || [[g[0]]]).some((x) => x[0] === v));
+}
+function secItems(id) { const s = SECTIONS.filter((x) => x[0] === id)[0]; return s ? s[3].filter((v) => navAllowed(v) && v !== 'shift' && v !== 'work' && v !== 'tz' && v !== 'answers' && v !== 'custom') : []; }
+function secGo(id) { if (id === 'more') return 'menu'; const it = secItems(id); return SEC_LAST[id] && it.indexOf(SEC_LAST[id]) >= 0 ? SEC_LAST[id] : it[0]; }
+
+/* side menu of the big screen: 7 plain buttons, no folding, no descriptions */
+navTree = function (big) {
+  const cur = SEC_OF[S.view] || 'more';
+  return SECTIONS.filter((s) => s[0] === 'home' || s[0] === 'more' || secItems(s[0]).length).map((s) =>
+    '<button class="navbtn' + (cur === s[0] ? ' on' : '') + '" data-go="' + secGo(s[0]) + '"' + (big ? ' style="height:54px;font-size:16px"' : '') + '>' + ic(s[2], big ? 21 : 19) + '<span>' + s[1] + '</span></button>').join('');
+};
+/* side bottom: only what is really needed */
+sideExtra = function () {
+  return '<button class="btn" style="height:40px;font-size:13px" data-go="support">' + ic('help', 16, 'currentColor', 2) + '&nbsp;Поддержка</button>';
+};
+
+/* tabs on top of every section page */
+function secTabs() {
+  const v = S.view, sid = SEC_OF[v];
+  if (!sid || sid === 'home' || v === 'menu' || v === 'setup') return '';
+  if (sid !== 'more') SEC_LAST[sid] = v;
+  const it = sid === 'more' ? [] : secItems(sid);
+  if (sid === 'more') return '<div class="mzsec"><button data-go="menu">' + ic('back', 15, 'currentColor', 2.2) + '&nbsp;Ещё</button><button class="on" data-go="' + v + '">' + (VIEW_NAME[v] || '') + '</button></div>';
+  if (it.length < 2) return '';
+  return '<div class="mzsec" role="tablist">' + it.map((x) => '<button role="tab" class="' + (x === v ? 'on' : '') + '" data-go="' + x + '" aria-selected="' + (x === v) + '">' + (VIEW_NAME[x] || x) + '</button>').join('') + '</div>';
+}
+const _topStrip20 = topStrip;
+topStrip = function () { return _topStrip20() + secTabs(); };
+
+/* phone: 5 buttons at the bottom */
+TABS.length = 0;
+TABS.push(['home', 'Главная', 'home'], ['board', 'Грузы', 'truck'], ['ai', 'ИИ', 'spark'], ['ub', 'Апдейты', 'send'], ['menu', 'Ещё', 'menu']);
+Object.keys(TAB_OF).forEach((k) => { delete TAB_OF[k]; });
+SECTIONS.forEach((s) => s[3].forEach((v) => { TAB_OF[v] = { home:'home', loads:'board', upd:'ub', ai:'ai' }[s[0]] || 'menu'; }));
+document.addEventListener('click', (e) => {  // bottom buttons open the last tab of their section
+  const b = e.target && e.target.closest && e.target.closest('.tabbar [data-go]'); if (!b) return;
+  const map = { board:'loads', ub:'upd', ai:'ai' }, sid = map[b.dataset.go];
+  if (sid) { const t = secGo(sid); if (t && t !== b.dataset.go) b.dataset.go = t; }
+}, true);
+
+/* "Ещё": big clear tiles, Trucks and Money first on the phone */
+VIEWS.menu = function () {
+  const tile = (v, col) => '<button class="mzm-tile" data-go="' + v + '"><span class="mzm-ico" style="background:var(--' + col + '-bg);color:var(--' + col + ')">' + ic(VIEW_ICON[v] || 'grid', 20, 'currentColor', 2) + '</span><span>' + (VIEW_NAME[v] || v) + '</span></button>';
+  const block = (title, list, col) => { const it = list.filter(navAllowed); return it.length ? '<div class="col" style="gap:10px"><h3 class="mzm-h">' + title + '</h3><div class="mzm-grid">' + it.map((v) => tile(v, col)).join('') + '</div></div>' : ''; };
+  const wideNow = isWide();
+  return '<div class="col mz-in" style="gap:20px">' + mzHead('Ещё', 'Все остальные разделы') +
+    (wideNow ? '' : block('Траки', secItems('fleet'), 'blue') + block('Деньги', secItems('money'), 'mint')) +
+    MORE_GROUPS.map((g, i) => block(g[0], g[1], ['violet', 'amber', 'blue'][i])).join('') + '</div>';
+};
+
+/* agents: only real ones in the list; planned ones are marked "скоро" without switches; internal helpers are not agents */
+const AG_INTERNAL = ['saver', 'guide', 'legal', 'fairbill', 'pricing', 'trial', 'nonstop', 'security'];
+const AG_SOON = ['detention', 'promises', 'voice', 'weather', 'score', 'handoff', 'grossai', 'translate', 'papers', 'brokerchk'];
+const _applyMode20 = applyMode;
+applyMode = function () {
+  _applyMode20();
+  for (let i = OPS_AG2.length - 1; i >= 0; i--) if (AG_INTERNAL.indexOf(OPS_AG2[i][0]) >= 0) OPS_AG2.splice(i, 1);
+};
+applyMode();
+for (let i = OPS_FEED.length - 1; i >= 0; i--) if (AG_INTERNAL.indexOf(OPS_FEED[i][0]) >= 0) OPS_FEED.splice(i, 1);  // the AI feed shows only real agents
+function agWorkCount() { return AGENTS.filter((a) => S.ag.on[a[0]]).length + OPS_AG2.filter((a) => AG_SOON.indexOf(a[0]) < 0 && OPS.agOn[a[0]]).length; }
+const _vAgents20 = VIEWS.agents;
+VIEWS.agents = function () {
+  const keep = OPS_AG2.slice(), soon = keep.filter((a) => AG_SOON.indexOf(a[0]) >= 0);
+  OPS_AG2.length = 0; keep.filter((a) => AG_SOON.indexOf(a[0]) < 0).forEach((a) => OPS_AG2.push(a));
+  let h;
+  try { h = _vAgents20(); } finally { OPS_AG2.length = 0; keep.forEach((a) => OPS_AG2.push(a)); }
+  h = h.replace(/(<span class="mz-big" style="font-size:44px">)\d+(<\/span>)/, '$1' + agWorkCount() + '$2')
+    .replace('<b style="font-size:16px">агентов работают</b>', '<b style="font-size:16px">агентов работают сейчас</b>')
+    .split('новые · демо').join('в окне')
+    .replace(' Новые агенты пока работают в демо окна.', '');
+  const soonHtml = soon.length ? '<div class="mz-sec"><h3>Скоро</h3><span class="chip c-plan" style="height:22px">в разработке</span></div>' +
+    '<div class="mzm-soon">' + soon.map((a) => '<div class="row" style="gap:10px"><span class="mz-av" style="width:34px;height:34px;border-radius:11px;background:var(--raised);color:var(--muted);flex:none">' + ic(a[4], 17, 'currentColor', 2) + '</span><span class="col" style="gap:1px;min-width:0"><b style="font-size:14px">' + a[1] + '</b><span class="xs muted" style="line-height:1.35">' + a[2] + '</span></span></div>').join('') + '</div>' : '';
+  const i = h.lastIndexOf('</div>');
+  return h.slice(0, i) + soonHtml + h.slice(i);
+};
+
+/* home: calmer; the menu already has quick buttons, so no doubled tiles; no restart card; on the big screen two columns */
+const _home20 = VIEWS.home;
+VIEWS.home = function () {
+  const h = _home20();
+  try {
+    const t = document.createElement('template'); t.innerHTML = h;
+    const r = t.content;
+    r.querySelectorAll('.mz-acts').forEach((x) => x.remove());
+    r.querySelectorAll('[data-restart]').forEach((x) => { if (x.classList.contains('card')) x.remove(); });
+    if (isWide()) {
+      r.querySelectorAll('[data-act="big"]').forEach((x) => x.remove());
+      r.querySelectorAll('.mzw-row').forEach((row) => {
+        const tip = [...row.children].filter((c) => /Совет ИИ на неделю/.test(c.textContent))[0];
+        if (tip) { tip.remove(); row.style.gridTemplateColumns = 'minmax(0,1.15fr) minmax(0,1fr)'; }
+        const ch = [...row.children], hero = ch.filter((c) => c.classList.contains('mz-hero'))[0];
+        if (hero && ch.length === 3 && ch[0] !== hero) {  // trial card and number tiles on the left, AI summary on the right: no empty hole
+          const left = document.createElement('div'); left.className = 'col'; left.style.gap = '12px';
+          ch.filter((c) => c !== hero).forEach((c) => left.appendChild(c));
+          row.insertBefore(left, hero); row.style.gridTemplateColumns = 'minmax(0,1.15fr) minmax(0,1fr)';
+        }
+      });
+    }
+    r.querySelectorAll('button[data-go="agents"] b').forEach((b) => { if (/ИИ-команда/.test(b.textContent)) b.textContent = 'ИИ-команда: ' + agWorkCount() + ' агентов'; });
+    const d = document.createElement('div'); d.appendChild(r); return d.innerHTML;
+  } catch (e) { return h; }
+};
+
+/* fresh look: deep blue night instead of murky green-black, soft light, glass, clear tabs */
+try {
+  document.head.insertAdjacentHTML('beforeend', '<style id="mz20">' +
+    ':root{--bg:#060A14;--side:#09101E;--card:#0E1526;--raised:#162036;--input:#0A1121;--line:#1D2741;--line2:#151E34;--line3:#34426A;--text:#EEF2FB;--sub:#CAD3E6;--muted:#8F9BB5;--faint:#66728E;' +
+      '--mint-bg:#0D2826;--mint-bd:#1D5B4E;--amber-bg:#231C10;--red-bg:#25121B;--blue-bg:#111C35;--blue-bd:#2A3E70;--violet-bg:#1D1838;--violet-bd:#43397A;--shade:#000b}' +
+    'html:not([data-theme="light"]) body{background:radial-gradient(1100px 620px at 92% -12%,rgba(61,220,151,.13),transparent 62%),radial-gradient(900px 700px at -12% 108%,rgba(124,108,255,.16),transparent 62%),radial-gradient(700px 500px at 50% 50%,rgba(56,120,255,.05),transparent 70%),var(--bg);background-attachment:fixed}' +
+    'html[data-theme="light"] body{background:radial-gradient(1000px 560px at 92% -12%,rgba(20,148,95,.10),transparent 62%),radial-gradient(900px 600px at -12% 108%,rgba(106,75,196,.08),transparent 62%),var(--bg);background-attachment:fixed}' +
+    '.card,.mzw-tile{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--card);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 10px 30px -18px rgba(0,0,0,.7);transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}' +
+    'html[data-theme="light"] .card,html[data-theme="light"] .mzw-tile{background:var(--card);box-shadow:0 1px 2px rgba(17,23,20,.05),0 8px 24px -16px rgba(17,23,20,.18)}' +
+    'button.card:hover,.mzw-tile:hover,.mzm-tile:hover{transform:translateY(-2px);border-color:var(--line3)}' +
+    '.btn.primary{background:linear-gradient(135deg,#46E3A0 0%,#2CC7B5 100%);border:0;box-shadow:0 10px 26px -10px rgba(61,220,151,.55)}' +
+    '.btn.primary:hover{filter:brightness(1.06)}' +
+    '.title{letter-spacing:-0.025em}' +
+    '.mz-hero{border-color:rgba(61,220,151,.35)!important;background:radial-gradient(120% 100% at 100% 0%,rgba(61,220,151,.26) 0%,rgba(61,220,151,0) 55%),radial-gradient(100% 90% at 0% 100%,rgba(124,108,255,.24) 0%,rgba(124,108,255,0) 60%),linear-gradient(160deg,#101B30,#0B1222)!important;box-shadow:0 20px 50px -24px rgba(61,220,151,.35)}' +
+    'html[data-theme="light"] .mz-hero{background:radial-gradient(120% 100% at 100% 0%,rgba(20,148,95,.16) 0%,rgba(20,148,95,0) 55%),radial-gradient(100% 90% at 0% 100%,rgba(106,75,196,.12) 0%,rgba(106,75,196,0) 60%),#fff!important;box-shadow:0 16px 40px -24px rgba(20,148,95,.35)}' +
+    '.app.wide .side{background:rgba(9,16,30,.72);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);gap:16px}' +
+    'html[data-theme="light"] .app.wide .side{background:rgba(255,255,255,.8)}' +
+    '.navbtn{height:46px!important;font-size:15px!important;font-weight:500;border-radius:13px!important;transition:background .15s,color .15s}' +
+    '.navbtn:hover{background:var(--raised)}' +
+    '.navbtn.on{background:linear-gradient(90deg,rgba(61,220,151,.20),rgba(61,220,151,.04))!important;color:var(--text)!important;font-weight:650;box-shadow:inset 3px 0 0 var(--mint)}' +
+    '.navbtn.on svg{color:var(--mint)}' +
+    '.tabbar{background:rgba(8,13,25,.86)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}' +
+    'html[data-theme="light"] .tabbar{background:rgba(255,255,255,.9)!important}' +
+    '.mzsec{display:flex;gap:4px;overflow-x:auto;padding:4px;margin:0 0 16px;border:1px solid var(--line);border-radius:15px;background:var(--card);scrollbar-width:none;position:sticky;top:6px;z-index:4;box-shadow:0 10px 24px -16px rgba(0,0,0,.8)}' +
+    '.mzsec::-webkit-scrollbar{display:none}' +
+    '.mzsec button{flex:none;height:38px;padding:0 15px;border-radius:11px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;display:inline-flex;align-items:center;white-space:nowrap;transition:background .15s,color .15s}' +
+    '.mzsec button:hover{color:var(--text)}' +
+    '.mzsec button.on{background:linear-gradient(135deg,rgba(61,220,151,.22),rgba(44,199,181,.12));color:var(--text);box-shadow:inset 0 0 0 1px rgba(61,220,151,.35)}' +
+    '.mzm-h{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-family:Inter,sans-serif}' +
+    '.mzm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
+    '@media (min-width:900px){.mzm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+    '.mzm-tile{display:flex;align-items:center;gap:12px;text-align:left;min-height:64px;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0) 60%),var(--card);font-size:15px;font-weight:600;color:var(--text);transition:transform .15s,border-color .15s}' +
+    '.mzm-ico{width:40px;height:40px;border-radius:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}' +
+    '.mzm-soon{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;padding:14px 16px;border:1px dashed var(--line3);border-radius:18px;opacity:.85}' +
+    '.mz-in{animation:mz20in .28s ease both}@keyframes mz20in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}' +
+    '@media (prefers-reduced-motion:reduce){.mz-in{animation:none}.card,.mzm-tile{transition:none}}' +
+    '</style>');
+} catch (e) {}
+
+Object.assign(EN, { 'Ещё':'More', 'Траки':'Trucks', 'Деньги':'Money', 'ИИ':'AI', 'Апдейты':'Updates', 'Грузы':'Loads', 'Доска':'Board', 'Диспеч':'Dispatch', 'Склады':'Facilities', 'Расписание':'Schedule', 'Шаблоны':'Templates', 'Группы':'Groups', 'Обещания':'Promises', 'Сдача смены':'Shift handoff',
+  'Карта':'Map', 'Водители':'Drivers', 'Документы':'Documents', 'Дороги':'Roads', 'Брокеры':'Brokers', 'Скоркард':'Scorecard', 'Агенты':'Agents', 'Голос':'Voice', 'Устройства':'Devices', 'Оплата':'Payment', 'Все остальные разделы':'All other sections', 'Грузы и Relay':'Loads and Relay',
+  'Подписка и оплата':'Subscription and payment', 'Настройки и помощь':'Settings and help', 'Скоро':'Coming soon', 'в разработке':'in progress', 'в окне':'in the window', 'агентов работают сейчас':'agents working now' });
+Object.assign(UZ, { 'Ещё':'Yana', 'Траки':'Traklar', 'Деньги':'Pul', 'ИИ':'AI', 'Апдейты':'Apdeytlar', 'Грузы':'Yuklar', 'Доска':'Doska', 'Диспеч':'Dispech', 'Склады':'Omborlar', 'Расписание':'Jadval', 'Шаблоны':'Shablonlar', 'Группы':'Guruhlar', 'Обещания':'Vaʼdalar', 'Сдача смены':'Smena topshirish',
+  'Карта':'Xarita', 'Водители':'Haydovchilar', 'Документы':'Hujjatlar', 'Дороги':'Yoʻllar', 'Брокеры':'Brokerlar', 'Скоркард':'Skorkard', 'Агенты':'Agentlar', 'Голос':'Ovoz', 'Устройства':'Qurilmalar', 'Оплата':'Toʻlov', 'Все остальные разделы':'Qolgan barcha boʻlimlar', 'Грузы и Relay':'Yuklar va Relay',
+  'Подписка и оплата':'Obuna va toʻlov', 'Настройки и помощь':'Sozlamalar va yordam', 'Скоро':'Tez orada', 'в разработке':'ishlab chiqilmoqda', 'в окне':'oynada', 'агентов работают сейчас':'agent hozir ishlayapti' });
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
