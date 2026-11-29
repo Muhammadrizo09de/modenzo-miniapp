@@ -7488,6 +7488,49 @@ Object.assign(EN, { 'Все компании': 'All companies', 'Компани�
 Object.assign(UZ, { 'Все компании': 'Barcha kompaniyalar', 'Компании': 'Kompaniyalar' });
 
 
+/* ---------- ops24: one work type everywhere. The bot's saved answer (Amazon / Street / both) decides; changing it in Settings or in
+   "My answers" changes the window at once AND saves it in the bot (its agents use it too). Switching back to "both" shows everything again. ---------- */
+const SO_BOT = (function () { try { return /^[seo][asb]-/.test(new URLSearchParams(location.search).get('so') || ''); } catch (e) { return false; } })();
+workMode = function () {
+  if (SO_BOT && S.so && /^[asb]$/.test(S.so.a)) return S.so.a;  // what the bot has saved
+  try { const bd = new URLSearchParams(location.search).get('bd'); if (bd === 'a' || bd === 's' || bd === 'b') return bd; } catch (e) {}
+  try { const v = localStorage.getItem('mz_mode'); if (v === 'a' || v === 's' || v === 'b') return v; } catch (e) {}
+  return (S.so && S.so.a) || 'b';
+};
+let MODE_LAST = workMode();
+const _modePrep24 = modePrep;
+modePrep = function () {
+  const m = workMode();
+  if (m !== MODE_LAST) { if (m === 'b') { S.src = 'all'; } MODE_LAST = m; }  // from "Amazon only" back to "both": show all loads again
+  _modePrep24();
+};
+function setWorkMode(m) {
+  if (!/^[asb]$/.test(m)) return;
+  try { localStorage.setItem('mz_mode', m); } catch (e) {}
+  if (!S.so) S.so = { b: 'o', a: m, e: '', es: '' };
+  S.so.a = m; S.ans = { b: '', a: '' };
+  applyMode();
+}
+document.addEventListener('click', (e) => {
+  const w = e.target && e.target.closest && e.target.closest('[data-wmode]');
+  if (w) {
+    e.stopPropagation();
+    const m = w.dataset.wmode; setWorkMode(m); render();
+    toast(m === 'a' ? 'Окно для Amazon: уличные функции спрятаны' : m === 's' ? 'Окно для Street: функции Amazon спрятаны' : 'Показаны функции для Amazon и Street');
+    if (S.act && S.act.s) sendToBot('pa-' + ((S.so && S.so.b) || 'o') + m, '/start pa-' + ((S.so && S.so.b) || 'o') + m);  // the bot keeps the same answer
+    return;
+  }
+  const sv = e.target && e.target.closest && e.target.closest('[data-act="anssave"]');
+  if (sv) { const a = S.ans.a || S.so.a; setTimeout(() => { setWorkMode(a); render(); }, 0); }  // the window follows "My answers" right away
+}, true);
+
+/* the work type switch lives in Settings and at the top of "Ещё" (it was lost when the menu was rebuilt) */
+const _settings24 = VIEWS.settings;
+VIEWS.settings = function () { const h = _settings24(); if (h.indexOf('data-wmode') >= 0) return h; const i = h.indexOf('</h1>'); return i > 0 ? h.slice(0, i + 5) + '<div style="margin:12px 0">' + modeCard() + '</div>' + h.slice(i + 5) : modeCard() + h; };
+const _menu24 = VIEWS.menu;
+VIEWS.menu = function () { const h = _menu24(); if (h.indexOf('data-wmode') >= 0) return h; return h.replace(/^(<div class="col mz-in"[^>]*>)([\s\S]*?<\/h1>[\s\S]*?<\/div><\/div>)/, '$1$2' + modeCard()); };
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
