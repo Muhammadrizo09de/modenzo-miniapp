@@ -7531,6 +7531,75 @@ const _menu24 = VIEWS.menu;
 VIEWS.menu = function () { const h = _menu24(); if (h.indexOf('data-wmode') >= 0) return h; return h.replace(/^(<div class="col mz-in"[^>]*>)([\s\S]*?<\/h1>[\s\S]*?<\/div><\/div>)/, '$1$2' + modeCard()); };
 
 
+/* ---------- ops25: "Слежение" — a main menu item with only what is needed to see trucks: an ELD key, a link for the driver,
+   or (no link at all) live location in the driver group ---------- */
+const TRK_HOW = {
+  ru: '📍 Как показать диспетчеру, где вы (1 раз, 10 секунд):\nв нашей группе нажмите 📎 → Геопозиция → «Транслировать геопозицию» → «Пока не выключу».\nТелефон с интернетом, Telegram — доступ к геопозиции «Всегда».',
+  uz: '📍 Dispecherga qayerdaligingizni koʻrsatish (1 marta, 10 soniya):\nguruhimizda 📎 → Geolokatsiya → «Jonli geolokatsiyani ulashish» → «Oʻchirmagunimcha».\nTelefonda internet, Telegramga geolokatsiya «Har doim» ruxsat.',
+  en: '📍 Show the dispatcher where you are (once, 10 seconds):\nin our group tap 📎 → Location → “Share My Live Location” → “Until I turn it off”.\nKeep the phone online, Telegram location “Always”.',
+  tr: '📍 Dispeçere nerede olduğunuzu gösterin (bir kez, 10 saniye):\ngrubumuzda 📎 → Konum → “Canlı Konumu Paylaş” → “Ben kapatana kadar”.\nTelefon internete bağlı, Telegram konum izni “Her zaman”.'
+};
+S.trk = '';
+function trkPart(h) {  // the companies + driver part of the team page (ELD keys and driver links), without the team itself
+  const i = h.indexOf('<span class="label">Компании</span>'); if (i < 0) return '';
+  const s = h.lastIndexOf('<div class="col" style="gap:10px">', i), e = h.lastIndexOf('</div>');
+  return s >= 0 && e > s ? h.slice(s, e) : '';
+}
+function vTrack() {
+  const live = (S.live || []).filter(liveShown), phones = (S.drv || []).filter((d) => d.state === 'live').length;
+  const okEld = (S.cos || []).some((c) => c.st === 'ok' || c.status === 'ok');
+  if (!S.trk) S.trk = okEld ? 'eld' : 'group';
+  const tab = (k, ico, t, sub) => '<button class="mzm-tile" data-trk="' + k + '" style="flex-direction:column;align-items:flex-start;gap:6px;min-height:96px;' + (S.trk === k ? 'border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)' : '') + '"><span style="font-size:22px">' + ico + '</span><b style="font-size:15px">' + t + '</b><span class="xs muted" style="line-height:1.35;font-weight:500">' + sub + '</span></button>';
+  const head = mzHead(tr3('Слежение за траками', 'Truck tracking', 'Traklarni kuzatish'), tr3('Выберите, что у вас есть. Достаточно одного способа.', 'Pick what you have. One way is enough.', 'Sizda borini tanlang. Bitta usul yetarli.'));
+  const stat = '<div class="card row" style="padding:14px 16px;border-radius:18px;gap:14px;' + (live.length ? 'border-color:var(--mint-bd)' : '') + '"><span style="font-size:26px">' + (live.length ? '🟢' : '⚪') + '</span><span class="col" style="flex:1;gap:2px"><b style="font-size:16px">' +
+    (live.length ? tr3('На карте траков: ', 'Trucks on the map: ', 'Xaritada traklar: ') + live.length : tr3('Пока ни один трак не виден', 'No truck is visible yet', 'Hali birorta trak koʻrinmaydi')) + '</b><span class="xs muted">' +
+    tr3('С телефонов водителей: ', 'From drivers’ phones: ', 'Haydovchi telefonlaridan: ') + phones + '</span></span>' + (live.length ? '<button class="btn" data-go="map" style="height:40px;padding:0 14px">' + tr3('Карта', 'Map', 'Xarita') + '</button>' : '') + '</div>';
+  const tabs = '<div class="mzm-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+    tab('group', '👥', tr3('Без ссылок', 'No link', 'Havolasiz'), tr3('Водитель включает локацию в своей группе', 'The driver shares location in his group', 'Haydovchi guruhida joylashuvni yoqadi')) +
+    tab('link', '📱', tr3('Ссылка водителю', 'Driver link', 'Haydovchiga havola'), tr3('Одна ссылка — бот сам объяснит', 'One link — the bot explains', 'Bitta havola — bot tushuntiradi')) +
+    tab('eld', '🔑', tr3('Ключ ELD', 'ELD key', 'ELD kaliti'), tr3('Samsara, Motive и другие', 'Samsara, Motive and others', 'Samsara, Motive va boshqalar')) + '</div>';
+  let body;
+  if (S.trk === 'group') {
+    body = '<div class="card col" style="padding:16px;border-radius:18px;gap:12px"><b style="font-size:16px">' + tr3('Самый простой способ: без ссылок и без ELD', 'The easiest way: no links, no ELD', 'Eng oson usul: havolasiz va ELDsiz') + '</b>' +
+      '<span class="small sub" style="line-height:1.55">' + tr3('Бот уже в группе водителя. Водитель один раз включает там живую локацию — и трак сразу на карте: где он, скорость, стоит или едет. Номер трака бот берёт из названия группы (например «UNIT 2080»). В группу бот ничего не пишет, вам придёт сообщение, что трак появился.', 'The bot is already in the driver group. The driver turns live location on there once — and the truck is on the map: where, speed, moving or standing. The truck number comes from the group name (e.g. “UNIT 2080”). The bot writes nothing to the group; you get a message that the truck appeared.', 'Bot haydovchi guruhida bor. Haydovchi bir marta jonli joylashuvni yoqadi — trak darhol xaritada. Trak raqami guruh nomidan olinadi (masalan «UNIT 2080»). Bot guruhga yozmaydi, sizga xabar keladi.') + '</span>' +
+      '<div class="card" style="padding:12px 14px;border-radius:14px;background:var(--raised);white-space:pre-line;font-size:14px;line-height:1.5">' + esc(TRK_HOW[S.lang] || TRK_HOW.ru) + '</div>' +
+      '<div class="grid2"><button class="btn primary" data-trk="copy" style="height:46px">' + tr3('Скопировать для водителя', 'Copy for the driver', 'Haydovchi uchun nusxalash') + '</button><button class="btn" data-trk="share" style="height:46px">' + tr3('Переслать в Telegram', 'Share in Telegram', 'Telegramda ulashish') + '</button></div>' +
+      '<span class="xs muted" style="line-height:1.45">' + tr3('Текст на 4 языках (RU, UZ, EN, TR). Закрепите его в группе — новый водитель сразу увидит. Работает, пока телефон водителя включён и в сети.', 'The text is in 4 languages (RU, UZ, EN, TR). Pin it in the group so a new driver sees it. Works while the driver’s phone is on and online.', 'Matn 4 tilda (RU, UZ, EN, TR). Guruhda mahkamlang. Haydovchi telefoni yoniq va internetda boʻlsa ishlaydi.') + '</span></div>';
+  } else if (!apiOn()) {
+    body = '<div class="card col" style="padding:16px;border-radius:18px;gap:10px">' + apiBadge() + '<span class="small sub">' + tr3('Ссылки и ключи ELD доступны, когда окно связано с ботом. Откройте окно кнопкой в боте.', 'Links and ELD keys work when the window is linked to the bot. Open the window with the bot button.', 'Havola va ELD kalitlari oyna bot bilan bogʻlanganda ishlaydi.') + '</span></div>';
+  } else {
+    const part = trkPart(vTeam());
+    const i = part.indexOf('<div class="col" style="gap:10px;margin-top:6px"><span class="label">');  // where the driver links start
+    body = S.trk === 'link' ? (i >= 0 ? part.slice(i) : drvSection()) : (i >= 0 ? part.slice(0, i) : part);
+    if (S.trk === 'link') body = '<span class="small sub" style="line-height:1.5">' + tr3('Создайте ссылку для трака и отправьте водителю. Он откроет её в Telegram, бот на его языке покажет, как включить локацию.', 'Create a link for a truck and send it to the driver. He opens it in Telegram, the bot shows in his language how to turn location on.', 'Trak uchun havola yarating va haydovchiga yuboring. Bot uning tilida tushuntiradi.') + '</span>' + body;
+  }
+  return '<div class="col mz-in" style="gap:16px;max-width:820px">' + head + stat + tabs + body + '</div>';
+}
+VIEWS.track = vTrack;
+SECTIONS.splice(1, 0, ['track', 'Слежение', 'pin', ['track']]);
+SEC_OF.track = 'track'; VIEW_NAME.track = 'Слежение'; VIEW_ICON.track = 'pin'; TAB_OF.track = 'menu';
+const _menu25 = VIEWS.menu;
+VIEWS.menu = function () {
+  const h = _menu25(), tile = '<button class="mzm-tile" data-go="track" style="border-color:var(--mint-bd)"><span class="mzm-ico" style="background:var(--mint-bg);color:var(--mint)">' + ic('pin', 20, 'currentColor', 2) + '</span><span>' + tr3('Слежение за траками', 'Truck tracking', 'Traklarni kuzatish') + '</span></button>';
+  const i = h.indexOf('<h3 class="mzm-h">'); return i > 0 ? h.slice(0, i) + '<div class="mzm-grid" style="grid-template-columns:1fr">' + tile + '</div>' + h.slice(i) : h;
+};
+const _home25 = VIEWS.home;
+VIEWS.home = function () {
+  const h = _home25();
+  if (!apiOn() || (S.live && S.live.length)) return h;
+  const card = '<button class="card row" data-go="track" style="text-align:left;padding:14px 16px;border-radius:18px;gap:12px;border-color:var(--mint-bd)"><span style="font-size:24px">📍</span><span class="col" style="flex:1;gap:2px"><b style="font-size:15px">' + tr3('Подключите слежение за траками', 'Connect truck tracking', 'Traklarni kuzatishni ulang') + '</b><span class="xs muted">' + tr3('Без ELD: водитель включает локацию в своей группе — 10 секунд', 'No ELD: the driver shares location in his group — 10 seconds', 'ELDsiz: haydovchi guruhida joylashuvni yoqadi — 10 soniya') + '</span></span>' + ic('chev', 18, 'var(--muted)', 2) + '</button>';
+  return h.replace(/^(<div class="col mz-in"[^>]*>)/, '$1' + card);
+};
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-trk]'); if (!b) return;
+  e.stopPropagation();
+  const k = b.dataset.trk, all = ['ru', 'uz', 'en', 'tr'].map((l) => TRK_HOW[l]).join('\n\n');
+  if (k === 'copy') { copyText(all); toast(tr3('Скопировано: вставьте в группу водителя и закрепите', 'Copied: paste it in the driver group and pin it', 'Nusxalandi: haydovchi guruhiga qoʻying')); return; }
+  if (k === 'share') { const u = 'https://t.me/share/url?url=' + encodeURIComponent('https://t.me/' + (S.bot || 'modenzoaibot')) + '&text=' + encodeURIComponent(all); try { if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); } catch (x) { window.open(u, '_blank'); } return; }
+  S.trk = k; render();
+}, true);
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
