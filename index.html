@@ -7954,6 +7954,69 @@ render = function () {
 try { window.mzE28 = { panel: e28Panel, lock: lock28Apply }; } catch (e) {}  // for tests only
 
 
+/* ---------- ops29: "💡 Важно знать" — short tips on the main pages, so clients know the limits before they hit them.
+   A card under the page title; "Понятно" folds it to a small 💡 button (remembered per page). ---------- */
+const TIP_BG = { ru: '\n💡 Экран можно выключать, Telegram — сворачивать: локация идёт дальше. Не смахивайте Telegram из открытых приложений. Android: отключите для Telegram экономию батареи.',
+  uz: '\n💡 Ekranni oʻchirish, Telegramni yigʻish mumkin: joylashuv davom etadi. Telegramni ochiq ilovalardan surib yopmang. Android: Telegram uchun batareya tejashni oʻchiring.',
+  en: '\n💡 You can turn the screen off and minimise Telegram: location keeps going. Don’t swipe Telegram away from recent apps. Android: turn off battery saving for Telegram.',
+  tr: '\n💡 Ekranı kapatabilir, Telegram’ı küçültebilirsiniz: konum devam eder. Telegram’ı son uygulamalardan kaydırıp kapatmayın. Android: Telegram için pil tasarrufunu kapatın.' };
+Object.keys(TIP_BG).forEach((k) => { if (TRK_HOW[k] && TRK_HOW[k].indexOf('💡') < 0) TRK_HOW[k] += TIP_BG[k]; });
+const TIPS29 = {
+  track: () => [
+    tr3('Экран можно выключать и Telegram можно сворачивать — локация идёт дальше.', 'The driver can turn the screen off and minimise Telegram — location keeps going.', 'Ekranni oʻchirish va Telegramni yigʻish mumkin — joylashuv davom etadi.'),
+    tr3('Нельзя смахивать Telegram из списка открытых приложений: на iPhone локация обычно останавливается.', 'Don’t swipe Telegram away from recent apps: on iPhone location usually stops.', 'Telegramni ochiq ilovalardan surib yopmang: iPhone’da joylashuv odatda toʻxtaydi.'),
+    tr3('iPhone: Настройки → Telegram → Геопозиция → «Всегда». Android: отключить экономию батареи для Telegram.', 'iPhone: Settings → Telegram → Location → “Always”. Android: turn off battery saving for Telegram.', 'iPhone: Sozlamalar → Telegram → Joylashuv → «Doim». Android: Telegram uchun batareya tejashni oʻchiring.'),
+    tr3('Телефон выключен или без интернета — на карте останется последняя точка. Трак виден всегда только через ELD.', 'Phone off or offline — the map keeps the last point. Only an ELD shows the truck all the time.', 'Telefon oʻchiq yoki internetsiz — xaritada oxirgi nuqta qoladi. Trak doim faqat ELD orqali koʻrinadi.'),
+    tr3('Агент «Нет данных GPS» напишет вам, если точка не обновлялась больше 60 минут.', 'The “No GPS data” agent writes to you if the point has not updated for over 60 minutes.', '«GPS maʼlumot yoʻq» agenti nuqta 60 daqiqadan ortiq yangilanmasa sizga yozadi.')],
+  map: () => [
+    tr3('Траки приходят из ELD (сами) или с телефона водителя (пока включена трансляция в Telegram).', 'Trucks come from the ELD (by themselves) or the driver’s phone (while Telegram live location is on).', 'Traklar ELD dan (oʻzi) yoki haydovchi telefonidan (Telegram jonli joylashuvi yoniq paytda) keladi.'),
+    tr3('Точка давно не двигается? Проверьте трансляцию у водителя или ключ ELD в «Слежение».', 'Point not moving for long? Check the driver’s live location or the ELD key in Tracking.', 'Nuqta uzoq qimirlamayaptimi? Haydovchi joylashuvini yoki «Kuzatish»dagi ELD kalitini tekshiring.'),
+    tr3('Погода и дорога — по маршруту до следующей точки груза.', 'Weather and road — along the route to the next stop.', 'Ob-havo va yoʻl — keyingi nuqtagacha marshrut boʻyicha.')],
+  relayext: () => [
+    tr3('Новости Relay приходят, пока компьютер включён и в Chrome открыт Relay (вкладка может быть в фоне).', 'Relay news arrives while the computer is on and Relay is open in Chrome (the tab can be in the background).', 'Relay yangiliklari kompyuter yoniq va Chrome’da Relay ochiq paytda keladi (vkladka orqada boʻlishi mumkin).'),
+    tr3('Компьютер уснул, Chrome закрыт или вы вышли из Relay — новости не приходят. Отключите сон компьютера на смену.', 'Computer asleep, Chrome closed or signed out of Relay — no news. Turn off computer sleep for the shift.', 'Kompyuter uxlab qolsa, Chrome yopilsa yoki Relaydan chiqsangiz — yangilik kelmaydi. Smena davomida uyqu rejimini oʻchiring.'),
+    tr3('Расширение только читает: ничего не нажимает в Relay, не знает пароль.', 'The extension only reads: it clicks nothing in Relay and does not know your password.', 'Kengaytma faqat oʻqiydi: Relayda hech narsa bosmaydi, parolni bilmaydi.'),
+    tr3('Несколько компаний в Relay — бот разделит новости по компаниям сам.', 'Several Relay companies — the bot splits the news by company by itself.', 'Relayda bir nechta kompaniya — bot yangiliklarni kompaniyalar boʻyicha oʻzi ajratadi.')],
+  updates: () => [
+    tr3('В выбранное время бот готовит апдейт и присылает вам. В группу водителя он уходит только после «Отправить» (или если вы сами включили авто).', 'At the chosen times the bot prepares the update and sends it to you. It goes to the driver group only after “Send” (or if you turned auto on).', 'Tanlangan vaqtda bot apdeyt tayyorlab sizga yuboradi. Haydovchi guruhiga faqat «Yuborish»dan keyin ketadi (yoki avtoni oʻzingiz yoqsangiz).'),
+    tr3('ETA точнее, когда трак виден на карте (ELD или локация водителя).', 'ETA is more exact when the truck is on the map (ELD or driver location).', 'Trak xaritada koʻrinsa ETA aniqroq (ELD yoki haydovchi joylashuvi).')],
+  agents: () => [
+    tr3('Агенты читают только группы, куда добавлен бот, и пишут только вам в личку.', 'Agents read only the groups the bot is in and write only to you in private.', 'Agentlar faqat bot qoʻshilgan guruhlarni oʻqiydi va faqat sizga shaxsiy yozadi.'),
+    tr3('Сделайте бота админом группы — так он видит все сообщения водителя, а не только команды.', 'Make the bot a group admin — then it sees all driver messages, not only commands.', 'Botni guruh admini qiling — shunda u haydovchining barcha xabarlarini koʻradi.'),
+    tr3('В группы водителей бот сам не пишет без вашего OK.', 'The bot never writes to driver groups by itself without your OK.', 'Bot ruxsatingizsiz haydovchilar guruhiga oʻzi yozmaydi.')],
+  groups: () => [
+    tr3('Добавьте бота в группу каждого трака: группа → Добавить участника → @modenzoaibot.', 'Add the bot to each truck group: group → Add member → @modenzoaibot.', 'Botni har bir trak guruhiga qoʻshing: guruh → Aʼzo qoʻshish → @modenzoaibot.'),
+    tr3('Лучше сделать бота админом — тогда агенты видят все сообщения.', 'Better make the bot an admin — then agents see all messages.', 'Botni admin qilgan maʼqul — shunda agentlar barcha xabarlarni koʻradi.'),
+    tr3('Название группы с номером трака (например, «UNIT 214») — бот сам поймёт, какой это трак.', 'A group name with the truck number (e.g. “UNIT 214”) — the bot understands which truck it is.', 'Guruh nomida trak raqami boʻlsa (masalan, «UNIT 214») — bot qaysi trakligini oʻzi tushunadi.')]
+};
+TIPS29.drivers = TIPS29.track;
+S.tip29 = (function () { try { return JSON.parse(localStorage.getItem('mz_tips') || '{}'); } catch (e) { return {}; } })();
+function tips29Card(v) {
+  const list = TIPS29[v] ? TIPS29[v]() : null; if (!list) return '';
+  if (S.tip29[v]) return '<button class="chip" data-tip29="open" data-tipv="' + v + '" style="align-self:flex-start;height:30px;padding:0 12px;cursor:pointer">💡 ' + tr3('Важно знать', 'Good to know', 'Bilish muhim') + '</button>';
+  return '<div class="card col" style="padding:14px 16px;border-radius:18px;gap:8px;border-color:rgba(245,184,61,.35);background:linear-gradient(180deg,rgba(245,184,61,.08),transparent 70%),var(--card)"><b style="font-size:14.5px">💡 ' + tr3('Важно знать', 'Good to know', 'Bilish muhim') + '</b>' +
+    list.map((t) => '<span class="row small sub" style="gap:8px;align-items:flex-start;line-height:1.5"><span style="color:var(--amber)">•</span><span>' + t + '</span></span>').join('') +
+    '<button class="btn" data-tip29="hide" data-tipv="' + v + '" style="height:36px;align-self:flex-start;padding:0 14px;font-size:13px">' + tr3('Понятно', 'Got it', 'Tushunarli') + '</button></div>';
+}
+Object.keys(TIPS29).forEach((v) => {
+  const o = VIEWS[v]; if (!o) return;
+  VIEWS[v] = function () {
+    const h = o.apply(this, arguments), card = tips29Card(v); if (!card || typeof h !== 'string') return h;
+    const i = h.indexOf('</h1>'); if (i < 0) return h;
+    let j = i + 5, n = h.slice(j, j + 40).indexOf('<div class="small muted"') === 0 ? 3 : 2;  // mzHead: row > div > (h1, sub?)
+    while (n-- > 0) { j = h.indexOf('</div>', j); if (j < 0) return h; j += 6; }
+    return h.slice(0, j) + card + h.slice(j);
+  };
+});
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-tip29]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  S.tip29[b.dataset.tipv] = b.dataset.tip29 === 'hide' ? 1 : 0;
+  try { localStorage.setItem('mz_tips', JSON.stringify(S.tip29)); } catch (x) {}
+  render();
+}, true);
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
