@@ -9129,6 +9129,314 @@ document.addEventListener('click', (e) => { if (S.view === 'dboard' && S.db.tplO
 })();
 
 
+/* ---------- ops37: Gross Board (drivers x days, filled by the bot), colour marks on Update Board cells, a name for a new sheet ---------- */
+VIEW_NAME.gboard = tr3('Гросс-борд', 'Gross Board', 'Gross bord'); VIEW_ICON.gboard = 'chart';
+(function () { const m = SECTIONS.find((s) => s[0] === 'money'); if (m && m[3].indexOf('gboard') < 0) m[3].unshift('gboard'); SEC_OF.gboard = 'money'; })();
+S.gb = { data: null, at: 0, q: '', co: 'all', ed: null, set: false, drv: null, found: null, busy: '', wk: '' };
+const GB_ST = { ready: 'ready', enroute: 'loaded', 'at pu': 'atpu', 'at del': 'atdel', rest: 'rest', home: 'home', shop: 'shop', bobtail: 'bobtail', deadhead: 'deadhead', reserved: 'reserved', covered: 'covered', dispatched: 'dispatched' };
+function gbMoney(v, cents) { const n = Math.abs(+v || 0); return '$' + n.toLocaleString('en-US', { minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }); }
+function gbDay(d) { const x = new Date(d + 'T12:00:00'); return String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0'); }
+function gbDow(d) { return [tr3('Вс', 'Sun', 'Ya'), tr3('Пн', 'Mon', 'Du'), tr3('Вт', 'Tue', 'Se'), tr3('Ср', 'Wed', 'Ch'), tr3('Чт', 'Thu', 'Pa'), tr3('Пт', 'Fri', 'Ju'), tr3('Сб', 'Sat', 'Sh')][new Date(d + 'T12:00:00').getDay()]; }
+function gbShift(d, n) { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
+function gbWeekOf(day, ws) { const x = new Date(day + 'T12:00:00'), back = ws ? (x.getDay() + 6) % 7 : x.getDay(); return gbShift(day, -back); }
+function gbDemo(wk) {
+  const today = new Date().toISOString().slice(0, 10), cfg = Object.assign({ plan_solo: 10000, plan_team: 0, kpi: 0, bonus: 0, bonus_pct: 10, dh: 1, ws: 0 }, (S.gb.data && S.gb.data.cfg) || {});
+  wk = wk || gbWeekOf(today, cfg.ws); const days = Array.from({ length: 7 }, (_, i) => gbShift(wk, i));
+  const rows = (S.db.rows && S.db.rows.length ? S.db.rows : dbDemo()).slice(0, 9).map((r, i) => {
+    const cells = {}; let seed = (+String(r.unit).replace(/\D/g, '').slice(-3) || 7) + i * 13;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    days.forEach((d) => { if (d > today) return; const x = rnd(); const st = x < .12 ? 'home' : x < .22 ? 'rest' : x < .27 ? 'shop' : 'enroute';
+      const hasLoad = st === 'enroute' && rnd() < .7, g = hasLoad ? Math.round((800 + rnd() * 3400) * 100) / 100 : 0;
+      cells[d] = { a: { l: hasLoad ? ('11' + Math.floor(rnd() * 9e6).toString(36).toUpperCase()).slice(0, 9) : '', g: g, s: st, m: hasLoad ? Math.round(g / (2.4 + rnd())) : 0 }, m: {} }; });
+    return { unit: r.unit, driver: r.driver, co: r.co || '', disp: r.disp || '', cells: cells, wk: {}, drv: {} };
+  });
+  return { ok: true, demo: true, wk: wk, days: days, cfg: cfg, rows: rows, today: today, edit: true };
+}
+async function gbLoad(wk, force) {
+  if (!apiOn()) { S.gb.data = gbDemo(wk); if (S.view === 'gboard') render(); return; }
+  if (!force && S.gb.data && !wk && Date.now() - S.gb.at < 60000) return;
+  S.gb.at = Date.now(); S.gb.busy = 'load';
+  try { const j = await apiCall('/api/gross' + (wk ? '?w=' + wk : '')); if (j && j.ok) S.gb.data = j; } catch (e) { if (!S.gb.data) S.gb.data = gbDemo(wk); }
+  S.gb.busy = ''; if (S.view === 'gboard') render();
+}
+async function gbPost(pl, msg) {
+  const d = S.gb.data; if (!d) return;
+  pl.wk = d.wk;
+  if (!apiOn() || d.demo) { gbLocal(pl); render(); if (msg) toast(msg); return; }
+  try { const j = await apiCall('/api/gross/set', pl); if (j && j.error === 'perm') { toast(tr3('Нет прав менять борд', 'No rights to edit the board', 'Bordni oʻzgartirishga ruxsat yoʻq')); return; } if (j && j.days) S.gb.data = j; render(); if (msg) toast(msg); } catch (e) { apiFail(e); }
+}
+function gbLocal(pl) {  /* the example works without the bot too */
+  const d = S.gb.data, r = d.rows.find((x) => x.unit === pl.unit);
+  if (pl.cell && r) { const c = r.cells[pl.day] = r.cells[pl.day] || { a: {}, m: {} }; if (pl.clear) delete c.m[pl.k]; else c.m[pl.k] = pl.k === 'g' || pl.k === 'm' ? +String(pl.v).replace(/[$,]/g, '') || 0 : pl.v; }
+  if (pl.week && r) { if (pl.v === '' || pl.v == null) delete r.wk[pl.k]; else r.wk[pl.k] = pl.k === 'note' ? pl.v : +String(pl.v).replace(/[$,]/g, '') || 0; }
+  if (pl.drv && r) ['team', 'plan', 'bpct', 'bfix'].forEach((k) => { if (k in pl) { if (pl[k] === '' || pl[k] == null) delete r.drv[k]; else r.drv[k] = k === 'team' ? (pl[k] ? 1 : 0) : +pl[k]; } });
+  if (pl.cfg) ['plan_solo', 'plan_team', 'kpi', 'bonus', 'bonus_pct', 'dh', 'ws'].forEach((k) => { if (k in pl) d.cfg[k] = typeof pl[k] === 'boolean' ? (pl[k] ? 1 : 0) : +pl[k]; });
+}
+function gbVal(c, k) { if (!c) return k === 'g' || k === 'm' ? 0 : ''; return c.m && k in c.m ? c.m[k] : ((c.a || {})[k] ?? (k === 'g' || k === 'm' ? 0 : '')); }
+function gbPlan(r, cfg) { return r.drv && r.drv.plan != null ? +r.drv.plan : (r.drv && r.drv.team && cfg.plan_team ? +cfg.plan_team : +cfg.plan_solo); }
+function gbCalc(r, d) {
+  const cfg = d.cfg; let g = 0, mi = 0;
+  d.days.forEach((day) => { const c = r.cells[day]; g += +gbVal(c, 'g') || 0; mi += +gbVal(c, 'm') || 0; });
+  const dh = +(r.wk.dh || 0), plan = gbPlan(r, cfg), kpi = g - plan;
+  const bonus = r.wk.bonus != null ? +r.wk.bonus : r.drv && r.drv.bfix != null ? +r.drv.bfix : Math.max(0, kpi) * (r.drv && r.drv.bpct != null ? +r.drv.bpct : +cfg.bonus_pct) / 100;
+  const allMi = mi + (cfg.dh ? dh : 0);
+  return { g: g, mi: mi, dh: dh, plan: plan, kpi: kpi, bonus: Math.round(bonus * 100) / 100, rpm: allMi ? g / allMi : 0 };
+}
+function gbRows() {
+  const d = S.gb.data, q = S.gb.q.trim().toLowerCase();
+  return d.rows.filter((r) => (S.gb.co === 'all' || (r.co || '') === S.gb.co) && (!q || [r.unit, r.driver, r.co, r.disp].concat(d.days.map((day) => gbVal(r.cells[day], 'l') + ' ' + gbVal(r.cells[day], 's')), [r.wk.note || '']).join(' ').toLowerCase().indexOf(q) >= 0));
+}
+function gbStChip(s) {
+  if (!s) return '';
+  const code = GB_ST[String(s).toLowerCase()], st = code ? dbSt(code) : null;
+  return '<span class="gbst" style="' + (st ? 'background:' + st[2] + '22;color:' + (S.db.light ? st[2] : st[2]) + ';border-color:' + st[2] + '55' : '') + '">' + esc(s) + '</span>';
+}
+function gbLine(r, day, k, cls, show) {
+  const c = r.cells[day], ed = S.gb.ed, man = c && c.m && k in c.m;
+  if (ed && ed.unit === r.unit && ed.day === day && ed.k === k) return '<div class="gbl gbl-on"><input id="gbEd" value="' + esc(String(gbVal(c, k) || '')) + '" placeholder="' + esc(({ l: 'Load ID', g: '$', s: 'enroute / rest / home…', m: tr3('мили', 'miles', 'mil') })[k]) + '">' + (man ? '<button class="gbauto" data-gbauto="1" title="' + tr3('Вернуть значение бота', 'Back to the bot’s value', 'Bot qiymatiga qaytarish') + '">↺</button>' : '') + '</div>';
+  return '<button class="gbl ' + cls + (man ? ' man' : '') + '" data-gbcell="' + esc(r.unit) + '|' + day + '|' + k + '"' + (man ? ' title="' + tr3('Вписано вручную · бот: ', 'Typed by hand · bot: ', 'Qoʻlda · bot: ') + esc(String((c.a || {})[k] ?? '—')) + '"' : '') + '>' + show + '</button>';
+}
+function gbGrid(list) {
+  const d = S.gb.data, cfg = d.cfg, q = S.gb.q.trim().toLowerCase();
+  const extra = [['tot', 'TOTAL'], ['mi', tr3('МИЛИ', 'MILES', 'MIL')]].concat(cfg.dh ? [['dh', 'DH']] : [], [['rpm', '$/MI']], cfg.kpi ? [['kpi', 'KPI']] : [], cfg.bonus ? [['bonus', 'BONUS']] : [], [['note', 'NOTE']]);
+  const W = { tot: '110px', mi: '80px', dh: '70px', rpm: '70px', kpi: '110px', bonus: '100px', note: 'minmax(140px,1fr)' };
+  const tpl = (isWide() ? '210px' : '128px') + ' repeat(7,minmax(112px,1fr)) ' + extra.map((x) => W[x[0]]).join(' ');
+  const head = '<div class="gb-h" style="grid-template-columns:' + tpl + '"><div class="gb-hc gb-drv">' + tr3('Водитель', 'Driver', 'Haydovchi') + '</div>' + d.days.map((day) => '<div class="gb-hc' + (day === d.today ? ' today' : '') + '"><b>' + gbDow(day) + '</b> ' + gbDay(day) + '</div>').join('') + extra.map((x) => '<div class="gb-hc">' + x[1] + '</div>').join('') + '</div>';
+  const sum = { g: 0, mi: 0, day: {} };
+  const body = list.map((r) => {
+    const t = gbCalc(r, d); sum.g += t.g; sum.mi += t.mi;
+    const ed = S.gb.ed, wed = (k) => ed && ed.unit === r.unit && ed.wk && ed.k === k;
+    const wcell = (k, show, cls) => wed(k) ? '<div class="gb-c gb-x"><input id="gbEd" value="' + esc(String(r.wk[k] ?? '')) + '"></div>' : '<button class="gb-c gb-x ' + (cls || '') + '" data-gbweek="' + esc(r.unit) + '|' + k + '">' + show + '</button>';
+    return '<div class="gb-r" style="grid-template-columns:' + tpl + '"><button class="gb-c gb-drv" data-gbdrv="' + esc(r.unit) + '"><b>' + esc(r.driver || r.unit) + '</b><span>' + esc(r.unit) + (r.drv && r.drv.team ? ' · TEAM' : '') + (r.co ? ' · ' + esc(r.co) : '') + '</span></button>' +
+      d.days.map((day) => {
+        const c = r.cells[day], l = String(gbVal(c, 'l') || ''), g = +gbVal(c, 'g') || 0, s = gbVal(c, 's'), m = +gbVal(c, 'm') || 0, fut = day > d.today;
+        sum.day[day] = (sum.day[day] || 0) + g;
+        const hit = q && (l + ' ' + s).toLowerCase().indexOf(q) >= 0;
+        return '<div class="gb-c gb-day' + (fut ? ' fut' : '') + (hit ? ' hit' : '') + (day === d.today ? ' today' : '') + '">' +
+          gbLine(r, day, 'l', 'gbl-l', l ? esc(l).replace(/ /g, '<br>') : (fut ? '' : '<i>+</i>')) + gbLine(r, day, 'g', 'gbl-g', g ? gbMoney(g, true) : (fut ? '' : '<i>—</i>')) +
+          gbLine(r, day, 's', 'gbl-s', s ? gbStChip(s) : (fut ? '' : '<i>' + tr3('статус', 'status', 'status') + '</i>')) + gbLine(r, day, 'm', 'gbl-m', m ? m.toLocaleString('en-US') + ' mi' : (fut ? '' : '<i>mi</i>')) + '</div>';
+      }).join('') +
+      '<div class="gb-c gb-x gb-tot">' + gbMoney(t.g, true) + '</div><div class="gb-c gb-x">' + t.mi.toLocaleString('en-US') + '</div>' +
+      (cfg.dh ? wcell('dh', t.dh ? t.dh.toLocaleString('en-US') : '<i>+</i>') : '') +
+      '<div class="gb-c gb-x gb-rpm">' + (t.rpm ? t.rpm.toFixed(2) : '—') + '</div>' +
+      (cfg.kpi ? '<button class="gb-c gb-x gb-kpi ' + (t.kpi >= 0 ? 'up' : 'down') + '" data-gbdrv="' + esc(r.unit) + '" title="' + tr3('План: ', 'Plan: ', 'Reja: ') + gbMoney(t.plan) + '">' + (t.kpi >= 0 ? '▲ ' : '▼ ') + gbMoney(t.kpi, true) + '</button>' : '') +
+      (cfg.bonus ? wcell('bonus', t.bonus ? gbMoney(t.bonus, true) : '<i>$0</i>', r.wk.bonus != null ? 'man' : '') : '') + wcell('note', r.wk.note ? esc(r.wk.note) : '<i>+</i>', 'gb-note') + '</div>';
+  }).join('');
+  const foot = '<div class="gb-r gb-sum" style="grid-template-columns:' + tpl + '"><div class="gb-c gb-drv"><b>' + tr3('Итого', 'Total', 'Jami') + '</b><span>' + list.length + tr3(' водит.', ' drivers', ' haydovchi') + '</span></div>' + d.days.map((day) => '<div class="gb-c">' + (sum.day[day] ? gbMoney(sum.day[day]) : '—') + '</div>').join('') +
+    '<div class="gb-c gb-x gb-tot">' + gbMoney(sum.g) + '</div><div class="gb-c gb-x">' + sum.mi.toLocaleString('en-US') + '</div>' + extra.slice(2).map(() => '<div class="gb-c gb-x"></div>').join('') + '</div>';
+  return '<div class="gb' + (S.db.light ? ' dblight' : '') + '"><div class="gb-in">' + head + body + foot + '</div></div>';
+}
+function gbSettings() {
+  if (!S.gb.set) return ''; const c = S.gb.data.cfg;
+  const num = (k, v, ph) => '<input class="dbin" data-gbcfg="' + k + '" value="' + esc(String(v || '')) + '" placeholder="' + ph + '" inputmode="decimal">';
+  return '<div class="dbov" data-gbclose="1"><div class="dbpanel"><div class="dbp-h"><b>' + tr3('Настройки гросс-борда', 'Gross Board settings', 'Gross bord sozlamalari') + '</b><button class="dbx" data-gbclose="1">' + ic('x', 16, 'currentColor', 2) + '</button></div>' +
+    '<div class="dbp-s"><div class="dbp-t">' + tr3('План на неделю (KPI)', 'Weekly plan (KPI)', 'Haftalik reja (KPI)') + '</div><div class="dbf2"><label class="dbf"><span>Solo</span>' + num('plan_solo', c.plan_solo, '10000') + '</label><label class="dbf"><span>Team</span>' + num('plan_team', c.plan_team || '', tr3('как solo', 'same as solo', 'solo kabi')) + '</label></div>' +
+      '<span class="dbp-note">' + tr3('Свой план одному водителю — нажмите на его имя.', 'A driver’s own plan — tap his name.', 'Bitta haydovchiga oʻz rejasi — ismini bosing.') + '</span></div>' +
+    '<div class="dbp-s"><div class="dbp-t">' + tr3('Бонус', 'Bonus', 'Bonus') + '</div><label class="dbf"><span>' + tr3('% от суммы выше плана — для всех', '% of the amount above plan — for everybody', 'Rejadan ortiq summadan % — hammaga') + '</span>' + num('bonus_pct', c.bonus_pct, '10') + '</label>' +
+      '<span class="dbp-note">' + tr3('Одному водителю свой % или сумма — в его карточке. Сумму за неделю можно вписать прямо в клетку.', 'A driver’s own % or sum — in his card. A week’s sum can be typed right in the cell.', 'Bitta haydovchiga oʻz % yoki summasi — kartasida.') + '</span></div>' +
+    '<div class="dbp-s"><div class="dbp-t">' + tr3('Неделя начинается', 'The week starts on', 'Hafta boshlanadi') + '</div><div class="dbseg"><button class="' + (c.ws ? '' : 'on') + '" data-gbws="0">' + tr3('Воскресенье', 'Sunday', 'Yakshanba') + '</button><button class="' + (c.ws ? 'on' : '') + '" data-gbws="1">' + tr3('Понедельник', 'Monday', 'Dushanba') + '</button></div></div>' +
+    '<div class="dbp-s"><span class="dbp-note">' + tr3('Как заполняется: грузы и суммы — из Amazon Relay и Street-грузов, в день фактической доставки (доставил раньше — груз сам переедет на настоящий день). Мили — из грузов. Статус дня — из истории Update Board: что длилось дольше всего. Это считает код, а не ИИ: он ничего не выдумывает. Что вы впишете руками — главнее бота, ↺ возвращает значение бота.', 'How it fills: loads and sums from Amazon Relay and Street loads, on the day of the real delivery (delivered early — the load moves to the real day). Miles from the loads. The day’s status from the Update Board history: what lasted longest. Code counts this, not AI: it invents nothing. What you type wins over the bot, ↺ brings the bot’s value back.', 'Yuklar va summalar — Amazon Relay va Street yuklaridan, haqiqiy yetkazilgan kunga. Kun statusi — Update Board tarixidan. Buni AI emas, kod hisoblaydi. Qoʻlda yozganingiz botdan ustun.') + '</span></div>' +
+    '<div class="dbp-f"><span></span><button class="dbbtn primary" data-gbsave="1">' + tr3('Сохранить', 'Save', 'Saqlash') + '</button></div></div></div>';
+}
+function gbDrvPanel() {
+  const u = S.gb.drv; if (!u) return ''; const d = S.gb.data, r = d.rows.find((x) => x.unit === u); if (!r) return '';
+  const t = gbCalc(r, d), dv = r.drv || {}, v = S.gb.drvF || {};
+  const val = (k) => k in v ? v[k] : (dv[k] ?? '');
+  return '<div class="dbov" data-gbclose="1"><div class="dbpanel"><div class="dbp-h"><b>' + esc(r.driver || r.unit) + ' · ' + esc(r.unit) + '</b><button class="dbx" data-gbclose="1">' + ic('x', 16, 'currentColor', 2) + '</button></div>' +
+    '<div class="dbp-s"><div class="dbp-row"><div><b>Team</b><span>' + tr3('Два водителя на траке: план «Team»', 'Two drivers on the truck: the “Team” plan', 'Trakda ikki haydovchi: «Team» rejasi') + '</span></div><button class="dbsw' + (val('team') ? ' on' : '') + '" data-gbteam="1"><i></i></button></div>' +
+      '<label class="dbf"><span>' + tr3('Свой план на неделю, $ (пусто — общий: ', 'Own weekly plan, $ (empty — the common one: ', 'Oʻz rejasi, $ (boʻsh — umumiy: ') + gbMoney(val('team') && d.cfg.plan_team ? d.cfg.plan_team : d.cfg.plan_solo) + ')</span><input class="dbin" data-gbdf="plan" value="' + esc(String(val('plan'))) + '" inputmode="decimal"></label>' +
+      '<div class="dbf2"><label class="dbf"><span>' + tr3('Свой бонус, %', 'Own bonus, %', 'Oʻz bonusi, %') + '</span><input class="dbin" data-gbdf="bpct" value="' + esc(String(val('bpct'))) + '" placeholder="' + d.cfg.bonus_pct + '"></label><label class="dbf"><span>' + tr3('или сумма в неделю, $', 'or a sum per week, $', 'yoki haftalik summa, $') + '</span><input class="dbin" data-gbdf="bfix" value="' + esc(String(val('bfix'))) + '"></label></div></div>' +
+    '<div class="dbp-s"><div class="gbsum"><span>' + tr3('Неделя', 'Week', 'Hafta') + '</span><b>' + gbMoney(t.g, true) + '</b><span>' + t.mi + ' mi' + (t.dh ? ' + DH ' + t.dh : '') + ' · ' + (t.rpm ? t.rpm.toFixed(2) + ' $/mi' : '—') + '</span><span class="' + (t.kpi >= 0 ? 'up' : 'down') + '">' + (t.kpi >= 0 ? '▲ ' : '▼ ') + gbMoney(t.kpi, true) + tr3(' к плану ', ' vs plan ', ' rejaga ') + gbMoney(t.plan) + '</span></div></div>' +
+    '<div class="dbp-f"><span></span><button class="dbbtn primary" data-gbdrvsave="1">' + tr3('Сохранить', 'Save', 'Saqlash') + '</button></div></div></div>';
+}
+function vGboard() {
+  if (!S.gb.data) { setTimeout(() => gbLoad(), 0); return '<div class="col mz-in dbwrap"><h1 class="title" style="font-size:24px">' + VIEW_NAME.gboard + '</h1><div class="dbempty"><span class="mzSpin" style="width:18px;height:18px"></span></div></div>'; }
+  const d = S.gb.data, c = d.cfg, list = gbRows(), cos = [...new Set(d.rows.map((r) => r.co || ''))].filter(Boolean);
+  const tog = (k, lab) => '<button class="gbtog' + (c[k] ? ' on' : '') + '" data-gbtog="' + k + '"><i></i>' + lab + '</button>';
+  const f = S.gb.found;
+  return '<div class="col mz-in dbwrap" style="gap:12px">' +
+    '<div class="dbtop"><div><h1 class="title" style="font-size:24px">' + VIEW_NAME.gboard + '</h1><div class="small muted" style="margin-top:2px">' + tr3('Каждый день каждого водителя: грузы, $, что делал, мили', 'Every day of every driver: loads, $, what he did, miles', 'Har bir haydovchining har kuni: yuklar, $, nima qildi, mil') + '</div></div>' +
+      '<div class="dbtools"><button class="dbbtn icon" data-gbreload="1" title="' + tr3('Обновить', 'Refresh', 'Yangilash') + '">' + (S.gb.busy === 'load' ? '<span class="mzSpin" style="width:14px;height:14px"></span>' : ic('refresh', 16, 'currentColor', 2)) + '</button><button class="dbbtn icon" data-gbset="1" title="' + tr3('Настройки', 'Settings', 'Sozlamalar') + '">' + ic('sliders', 16, 'currentColor', 2) + '</button></div></div>' +
+    (d.demo ? '<div class="dbnote">' + tr3('Пример с выдуманными цифрами. Ваши грузы появятся, когда вы откроете окно из бота.', 'An example with made-up numbers. Your loads appear when you open the window from the bot.', 'Toʻqima raqamli namuna. Yuklaringiz oynani botdan ochganda chiqadi.') + '</div>' : '') +
+    '<div class="dbbar" style="padding-bottom:6px"><div class="gbweek"><button class="dbbtn icon sm" data-gbwk="-7">‹</button><b>WEEK ' + gbDay(d.days[0]) + ' – ' + gbDay(d.days[6]) + '</b><button class="dbbtn icon sm" data-gbwk="7">›</button>' + (d.days.indexOf(d.today) < 0 ? '<button class="dbl-link" data-gbwk="now">' + tr3('Эта неделя', 'This week', 'Shu hafta') + '</button>' : '') + '</div>' +
+      '<div class="dbbar-r">' + tog('kpi', 'KPI') + tog('bonus', tr3('Бонус', 'Bonus', 'Bonus')) + tog('dh', tr3('DH в $/mi', 'DH in $/mi', 'DH $/mi da')) +
+      '<label class="dbsearch">' + ic('search', 15, 'var(--muted)', 2) + '<input id="gbQ" value="' + esc(S.gb.q) + '" placeholder="' + tr3('Водитель, трак, load ID, статус…', 'Driver, truck, load ID, status…', 'Haydovchi, trak, load ID…') + '"></label></div></div>' +
+    (f && f.length ? '<div class="gbfound"><b>' + tr3('Нашлось в других неделях:', 'Found in other weeks:', 'Boshqa haftalarda topildi:') + '</b>' + f.slice(0, 8).map((x) => '<button class="dbatt-c" data-gbgo="' + x.wk + '">' + gbDay(x.day) + ' · ' + esc(x.unit) + ' · ' + esc(x.text.slice(0, 30)) + '</button>').join('') + '</div>' : '') +
+    (list.length ? gbGrid(list) : '<div class="dbempty"><b>' + (d.rows.length ? tr3('Ничего не нашлось', 'Nothing found', 'Hech narsa topilmadi') : tr3('Пока пусто', 'Empty for now', 'Hozircha boʻsh')) + '</b><span>' + (d.rows.length ? '' : tr3('Водители берутся из Update Board. Грузы бот ставит сам, когда их доставят.', 'Drivers come from the Update Board. The bot puts loads in by itself once they are delivered.', 'Haydovchilar Update Boarddan olinadi.')) + '</span></div>') +
+    (cos.length > 1 ? '<div class="dbsheets">' + [['all', tr3('Все компании', 'All companies', 'Barcha kompaniyalar')]].concat(cos.map((x) => [x, x])).map((x) => '<button class="dbsh' + (S.gb.co === x[0] ? ' on' : '') + '" data-gbco="' + esc(x[0]) + '">' + esc(x[1]) + '</button>').join('') + '</div>' : '') +
+    '<div class="dbfoot">' + tr3('Бот заполняет сам каждые 15 минут · вписанное вручную помечено точкой и главнее бота', 'The bot fills it by itself every 15 minutes · typed values have a dot and win over the bot', 'Bot har 15 daqiqada oʻzi toʻldiradi · qoʻlda yozilgan nuqta bilan belgilangan') + '</div>' +
+    gbSettings() + gbDrvPanel() + '</div>';
+}
+VIEWS.gboard = vGboard;
+function gbEdSave(v) {
+  const ed = S.gb.ed; if (!ed) return; S.gb.ed = null;
+  const r = S.gb.data.rows.find((x) => x.unit === ed.unit); if (!r) { render(); return; }
+  if (ed.wk) { if (String(r.wk[ed.k] ?? '') === v) { render(); return; } gbPost({ week: 1, unit: ed.unit, k: ed.k, v: v }); return; }
+  const c = r.cells[ed.day]; if (String(gbVal(c, ed.k) ?? '') === v) { render(); return; }
+  gbPost({ cell: 1, unit: ed.unit, day: ed.day, k: ed.k, v: v });
+}
+document.addEventListener('keydown', (e) => { const t = e.target; if (t && t.id === 'gbEd') { if (e.key === 'Enter') { e.preventDefault(); gbEdSave(t.value.trim()); } if (e.key === 'Escape') { S.gb.ed = null; render(); } } if (e.key === 'Escape' && S.view === 'gboard' && (S.gb.set || S.gb.drv)) { S.gb.set = false; S.gb.drv = null; render(); } }, true);
+document.addEventListener('focusout', (e) => { const t = e.target; if (t && t.id === 'gbEd' && S.gb.ed) { const ed = S.gb.ed, v = t.value.trim(); setTimeout(() => { if (S.gb.ed === ed) gbEdSave(v); }, 120); } }, true);
+let GB_FT = 0;
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!t) return;
+  if (t.id === 'gbQ') { S.gb.q = t.value; S.gb.found = null; const pos = t.selectionStart; render(); const n = document.getElementById('gbQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} }
+    clearTimeout(GB_FT); const q = t.value.trim(); if (q.length >= 4 && apiOn() && !gbRows().length) GB_FT = setTimeout(async () => { try { const j = await apiCall('/api/gross/find?q=' + encodeURIComponent(q)); if (j && j.ok && S.gb.q.trim() === q) { S.gb.found = (j.found || []).filter((x) => x.wk !== S.gb.data.wk); render(); const n2 = document.getElementById('gbQ'); if (n2) { n2.focus(); n2.setSelectionRange(q.length, q.length); } } } catch (x) {} }, 500); }
+  if (t.dataset && t.dataset.gbcfg) { S.gb.cfgF = S.gb.cfgF || {}; S.gb.cfgF[t.dataset.gbcfg] = t.value; }
+  if (t.dataset && t.dataset.gbdf) { S.gb.drvF = S.gb.drvF || {}; S.gb.drvF[t.dataset.gbdf] = t.value; }
+}, true);
+document.addEventListener('click', (e) => {
+  if (S.view !== 'gboard') return;
+  const b = e.target && e.target.closest && e.target.closest('[data-gbcell],[data-gbweek],[data-gbauto],[data-gbdrv],[data-gbtog],[data-gbwk],[data-gbgo],[data-gbco],[data-gbset],[data-gbclose],[data-gbsave],[data-gbws],[data-gbteam],[data-gbdrvsave],[data-gbreload]'); if (!b) return;
+  const d = b.dataset;
+  if (d.gbclose !== undefined && b.classList.contains('dbov') && e.target !== b) return;
+  if (e.target.tagName === 'INPUT') return;
+  e.preventDefault(); e.stopPropagation();
+  const D = S.gb.data;
+  if (d.gbclose !== undefined) { S.gb.set = false; S.gb.drv = null; S.gb.cfgF = null; S.gb.drvF = null; render(); return; }
+  if (d.gbcell) { if (D.edit === false) return; const [u, day, k] = d.gbcell.split('|'); S.gb.ed = { unit: u, day: day, k: k }; render(); setTimeout(() => { const i = document.getElementById('gbEd'); if (i) { i.focus(); i.select(); } }, 0); return; }
+  if (d.gbweek) { if (D.edit === false) return; const [u, k] = d.gbweek.split('|'); S.gb.ed = { unit: u, wk: 1, k: k }; render(); setTimeout(() => { const i = document.getElementById('gbEd'); if (i) { i.focus(); i.select(); } }, 0); return; }
+  if (d.gbauto) { const ed = S.gb.ed; S.gb.ed = null; if (ed) gbPost({ cell: 1, unit: ed.unit, day: ed.day, k: ed.k, clear: 1 }, tr3('Вернул значение бота', 'Back to the bot’s value', 'Bot qiymati qaytarildi')); return; }
+  if (d.gbdrv) { S.gb.drv = d.gbdrv; S.gb.drvF = {}; render(); return; }
+  if (d.gbteam) { S.gb.drvF = S.gb.drvF || {}; const r = D.rows.find((x) => x.unit === S.gb.drv) || {}; const cur = 'team' in S.gb.drvF ? S.gb.drvF.team : ((r.drv || {}).team ? 1 : 0); S.gb.drvF.team = cur ? 0 : 1; render(); return; }
+  if (d.gbdrvsave) { const u = S.gb.drv, v = S.gb.drvF || {}; S.gb.drv = null; S.gb.drvF = null; gbPost(Object.assign({ drv: 1, unit: u }, v), tr3('Сохранено', 'Saved', 'Saqlandi')); return; }
+  if (d.gbtog) { const k = d.gbtog, nv = D.cfg[k] ? 0 : 1; D.cfg[k] = nv; render(); gbPost({ cfg: 1, [k]: nv }); return; }
+  if (d.gbwk) { const wk = d.gbwk === 'now' ? '' : gbShift(D.wk, +d.gbwk); S.gb.ed = null; if (!apiOn() || D.demo) { S.gb.data = gbDemo(wk || null); render(); } else { S.gb.data = Object.assign({}, D); gbLoad(wk || gbWeekOf(D.today, D.cfg.ws), true); } return; }
+  if (d.gbgo) { S.gb.found = null; S.gb.q = S.gb.q; gbLoad(d.gbgo, true); return; }
+  if (d.gbco) { S.gb.co = d.gbco; render(); return; }
+  if (d.gbset) { S.gb.set = true; S.gb.cfgF = {}; render(); return; }
+  if (d.gbws) { S.gb.cfgF = S.gb.cfgF || {}; S.gb.cfgF.ws = +d.gbws; D.cfg.ws = +d.gbws; render(); return; }
+  if (d.gbsave) { const v = S.gb.cfgF || {}; S.gb.set = false; S.gb.cfgF = null; gbPost(Object.assign({ cfg: 1 }, v), tr3('Сохранено', 'Saved', 'Saqlandi')); return; }
+  if (d.gbreload) { gbLoad(D.demo ? null : D.wk, true); return; }
+}, true);
+setInterval(() => { if (S.view === 'gboard' && !S.gb.ed && !S.gb.set && !S.gb.drv && document.visibilityState === 'visible' && S.gb.data && !S.gb.data.demo) gbLoad(S.gb.data.wk, true); }, 120000);
+try { if (new URLSearchParams(location.search).get('view') === 'gboard') S.view = 'gboard'; } catch (e) {}
+
+/* colour marks on Update Board cells: right click (or a long press on the phone) */
+const DB_MK = [['red', '#E5484D', tr3('Проблема', 'Problem', 'Muammo')], ['amber', '#F5A524', tr3('Проверить', 'Check', 'Tekshirish')], ['green', '#30A46C', tr3('Всё ок', 'All good', 'Hammasi joyida')],
+  ['blue', '#3E83F8', tr3('Инфо', 'Info', 'Maʼlumot')], ['purple', '#8E4EC6', tr3('Ждём брокера', 'Waiting on broker', 'Brokerni kutamiz')], ['gray', '#8A94A3', tr3('Позже', 'Later', 'Keyinroq')]];
+S.db.mk = null;
+function dbMkC(c) { const x = DB_MK.find((m) => m[0] === c); return x ? x[1] : '#8A94A3'; }
+const _dbCellCls37 = dbCellCls;
+dbCellCls = function (r, k) { const m = (r.marks || {})[k]; return _dbCellCls37(r, k) + (m ? ' dbmk dbmk-' + m.c : ''); };
+const _dbRowCls37 = dbRowCls;
+dbRowCls = function (r) { const m = r.marks || {}, rm = m.row || m.unit || m.status; return _dbRowCls37(r) + (rm ? ' dbmkr dbmkr-' + rm.c : ''); };
+const _dbGrid37 = dbGrid;
+dbGrid = function (list) {
+  let h = _dbGrid37(list);
+  list.forEach((r) => { const u = esc(r.unit); Object.entries(r.marks || {}).forEach(([k, m]) => { const lab = (DB_MK.find((x) => x[0] === m.c) || [, , ''])[2];
+    h = h.replace('data-dbcell="' + u + '|' + k + '" title="', 'data-dbcell="' + u + '|' + k + '" title="● ' + esc(lab + (m.t ? ': ' + m.t : '') + (m.by ? ' — ' + m.by : '')) + '&#10;'); }); });
+  return h;
+};
+DB_ATT.push(['mark', tr3('С метками', 'Marked', 'Belgilangan'), '#3E83F8']);
+const _dbAttOf37 = dbAttOf;
+dbAttOf = function (r, k) { return k === 'mark' ? Object.keys(r.marks || {}).length > 0 : _dbAttOf37(r, k); };
+function dbMkMenu() {
+  const m = S.db.mk; if (!m) return '';
+  const r = (S.db.rows || []).find((x) => x.unit === m.unit) || {}, cur = (r.marks || {})[m.k] || {};
+  const name = m.k === 'row' ? tr3('вся строка', 'the whole row', 'butun qator') : ((DB_ALLCOLS.find((c) => c[0] === m.k) || [, m.k])[1]);
+  const pos = isWide() && m.xy ? ' style="left:' + Math.min(m.xy[0], innerWidth - 290) + 'px;top:' + Math.min(m.xy[1], innerHeight - 330) + 'px;width:270px"' : '';
+  return '<div class="dbov' + (pos ? ' clear' : '') + '" data-dbmkx="1"><div class="dbmenu' + (pos ? '' : ' sheet') + '"' + pos + '><div class="dbm-h">' + tr3('Метка', 'Mark', 'Belgi') + ' · ' + esc(m.unit) + ' · ' + esc(name) + '</div>' +
+    '<div class="dbmk-row">' + DB_MK.map((c) => '<button class="dbmk-dot' + ((m.c || cur.c) === c[0] ? ' on' : '') + '" data-dbmkc="' + c[0] + '" style="--c:' + c[1] + '" title="' + c[2] + '"><i></i><span>' + c[2] + '</span></button>').join('') + '</div>' +
+    '<div class="dbm-f" style="margin-top:4px"><input id="dbMkT" value="' + esc(m.t != null ? m.t : (cur.t || '')) + '" placeholder="' + tr3('Короткая заметка (по желанию)', 'A short note (optional)', 'Qisqa izoh (ixtiyoriy)') + '" maxlength="120">' +
+    '<label class="dbmk-x"><input type="checkbox" id="dbMkX"' + ((m.x != null ? m.x : cur.x) ? ' checked' : '') + '>' + tr3('Снять сама, когда сменится статус', 'Remove by itself when the status changes', 'Status oʻzgarganda oʻzi olib tashlansin') + '</label></div>' +
+    '<div class="dbp-btns" style="padding:8px;justify-content:space-between">' + (cur.c ? '<button class="dbl-link" data-dbmkdel="1" style="color:var(--red)">' + tr3('Убрать метку', 'Remove', 'Olib tashlash') + '</button>' : '<span></span>') + '<button class="dbbtn primary sm" data-dbmkok="1">' + tr3('Поставить', 'Set', 'Qoʻyish') + '</button></div></div></div>';
+}
+function dbMkOpen(unit, k, xy) { const r = (S.db.rows || []).find((x) => x.unit === unit); if (!r) return; S.db.mk = { unit: unit, k: k, xy: xy, c: null, t: null, x: null }; S.db.pick = ''; render(); }
+function dbMkSave(c) {
+  const m = S.db.mk; if (!m) return; S.db.mk = null;
+  const r = (S.db.rows || []).find((x) => x.unit === m.unit); const t = m.t != null ? m.t : ((r && r.marks && r.marks[m.k]) || {}).t || '', x = m.x != null ? m.x : !!(((r && r.marks && r.marks[m.k]) || {}).x);
+  if (r) { r.marks = Object.assign({}, r.marks || {}); if (c) r.marks[m.k] = { c: c, t: t, x: x ? 1 : 0, by: tr3('вы', 'you', 'siz'), at: Date.now() / 1000 }; else delete r.marks[m.k]; }
+  render(); if (apiOn()) dbPost('/api/board/set', { unit: m.unit, mark: c ? { k: m.k, c: c, t: t, x: x } : { k: m.k } });
+}
+const _dbForm37 = dbForm;
+dbForm = function () { return _dbForm37() + dbMkMenu() + dbNewTab(); };
+document.addEventListener('contextmenu', (e) => {
+  if (S.view !== 'dboard') return;
+  const c = e.target && e.target.closest && e.target.closest('.dbg [data-dbcell],.dbg [data-dbpick],.dbg [data-dbneedo]'); if (!c) return;
+  e.preventDefault(); const d = c.dataset; let u, k;
+  if (d.dbcell) { [u, k] = d.dbcell.split('|'); if (k === 'unit') k = 'row'; } else { u = d.dbpick || d.dbneedo; k = d.dbpick ? (c.classList.contains('dbg-st') ? 'row' : 'eta') : 'eta'; }
+  dbMkOpen(u, k, [e.clientX, e.clientY + 6]);
+}, true);
+let DB_LP = 0;
+document.addEventListener('touchstart', (e) => { if (S.view !== 'dboard') return; const row = e.target && e.target.closest && e.target.closest('.dbl-r'); if (!row) return; const b = row.querySelector('[data-dbedit]'); if (!b) return; clearTimeout(DB_LP); DB_LP = setTimeout(() => { DB_LP = -1; dbMkOpen(b.dataset.dbedit, 'row', null); }, 550); }, { passive: true, capture: true });
+['touchend', 'touchmove'].forEach((ev) => document.addEventListener(ev, () => { if (DB_LP > 0) clearTimeout(DB_LP); }, { passive: true, capture: true }));
+document.addEventListener('click', (e) => { if (DB_LP === -1) { DB_LP = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('input', (e) => { const t = e.target; if (!t || !S.db.mk) return; if (t.id === 'dbMkT') S.db.mk.t = t.value; }, true);
+document.addEventListener('change', (e) => { const t = e.target; if (t && t.id === 'dbMkX' && S.db.mk) S.db.mk.x = t.checked; }, true);
+document.addEventListener('keydown', (e) => { const t = e.target; if (t && t.id === 'dbMkT' && e.key === 'Enter' && S.db.mk) { e.preventDefault(); const r = (S.db.rows || []).find((x) => x.unit === S.db.mk.unit) || {}; dbMkSave(S.db.mk.c || ((r.marks || {})[S.db.mk.k] || {}).c || 'amber'); } if (e.key === 'Escape' && S.db.mk) { S.db.mk = null; render(); } }, true);
+
+/* a new sheet: its name first, then blank or a template */
+S.db.newTab = null;
+function dbNewTab() {
+  const n = S.db.newTab; if (!n) return '';
+  return '<div class="dbov" data-dbntx="1"><div class="dbpanel" style="max-width:440px"><div class="dbp-h"><b>' + tr3('Новый лист', 'New sheet', 'Yangi varaq') + '</b><button class="dbx" data-dbntx="1">' + ic('x', 16, 'currentColor', 2) + '</button></div>' +
+    '<div class="dbp-s"><label class="dbf"><span>' + tr3('Название', 'Name', 'Nomi') + '</span><input id="dbNtName" class="dbin" value="' + esc(n.name) + '" maxlength="40" placeholder="' + tr3('Например: Ночная смена, Брокеры, Хоумтайм', 'E.g. Night shift, Brokers, Home time', 'Masalan: Tungi smena, Brokerlar') + '"></label>' +
+    '<div class="dbp-t" style="margin-top:4px">' + tr3('Что внутри', 'What is inside', 'Ichida nima') + '</div>' +
+    [['blank', tr3('Пустой лист', 'Blank sheet', 'Boʻsh varaq'), tr3('Клетки, как в Google Sheets', 'Cells like in Google Sheets', 'Google Sheets kabi kataklar')]].concat(DB_TPL.map((t) => [t[0], t[1], t[2].join(' · ')])).map((t) => '<button class="dbradio' + (n.tpl === t[0] ? ' on' : '') + '" data-dbnttpl="' + t[0] + '"><i></i><span><b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></span></button>').join('') + '</div>' +
+    '<div class="dbp-f"><button class="dbbtn" data-dbntx="1">' + tr3('Отмена', 'Cancel', 'Bekor') + '</button><button class="dbbtn primary" data-dbntok="1">' + tr3('Создать', 'Create', 'Yaratish') + '</button></div></div></div>';
+}
+async function dbNewTabMake() {
+  const n = S.db.newTab; if (!n) return; const t = DB_TPL.find((x) => x[0] === n.tpl);
+  const name = (n.name || '').trim().slice(0, 40) || (t ? t[1] : tr3('Лист', 'Sheet', 'Varaq') + ' ' + (dbNotes().length + 1));
+  const data = { cells: {}, f: {}, w: {}, R: 40, C: t ? Math.max(8, t[2].length) : 8 };
+  if (t) t[2].forEach((h, c) => { data.cells['0,' + c] = h; data.f['0,' + c] = { b: 1, bg: '#E8F0FE' }; data.w[c] = t[3][c]; });
+  S.db.newTab = null;
+  if (!apiOn()) { const id = Date.now(); dbNotes().push({ id: id, name: name, data: data }); dbNotesKeepLocal(); S.db.tab = id; S.db.nsel = { r: t ? 1 : 0, c: 0 }; render(); return; }
+  try { const j = await apiCall('/api/board/note', { name: name, data: data }); if (j && j.ok) { S.db.notes = j.notes; S.db.tab = j.id; S.db.nsel = { r: t ? 1 : 0, c: 0 }; render(); } else toast(tr3('Не получилось создать лист', 'Could not create the sheet', 'Varaq yaratilmadi')); } catch (x) { apiFail(x); }
+}
+const _dbTabs37 = dbTabs;
+dbTabs = function () {
+  return _dbTabs37().replace(/<button class="dbsh dbsh-tpl"[^]*?<\/button>/, '').replace('data-dbtabadd="1"', 'data-dbtabnew="1"').replace(/(<button class="dbsh dbsh-add"[^>]*>)([^]*?)(<\/button>)/, '$1$2<span style="margin-left:4px">' + tr3('Лист', 'Sheet', 'Varaq') + '</span>$3');
+};
+document.addEventListener('input', (e) => { const t = e.target; if (t && t.id === 'dbNtName' && S.db.newTab) S.db.newTab.name = t.value; }, true);
+document.addEventListener('keydown', (e) => { const t = e.target; if (t && t.id === 'dbNtName' && e.key === 'Enter') { e.preventDefault(); dbNewTabMake(); } if (e.key === 'Escape' && S.db.newTab) { S.db.newTab = null; render(); } }, true);
+document.addEventListener('click', (e) => {
+  if (S.view !== 'dboard') return;
+  const b = e.target && e.target.closest && e.target.closest('[data-dbmkc],[data-dbmkok],[data-dbmkdel],[data-dbmkx],[data-dbtabnew],[data-dbnttpl],[data-dbntok],[data-dbntx]'); if (!b) return;
+  const d = b.dataset;
+  if ((d.dbmkx !== undefined || d.dbntx !== undefined) && b.classList.contains('dbov') && e.target !== b) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'LABEL') return;
+  e.preventDefault(); e.stopPropagation();
+  if (d.dbmkx !== undefined) { S.db.mk = null; render(); return; }
+  if (d.dbmkc) { S.db.mk.c = d.dbmkc; dbMkSave(d.dbmkc); return; }
+  if (d.dbmkok) { const r = (S.db.rows || []).find((x) => x.unit === S.db.mk.unit) || {}; dbMkSave(S.db.mk.c || ((r.marks || {})[S.db.mk.k] || {}).c || 'amber'); return; }
+  if (d.dbmkdel) { dbMkSave(null); return; }
+  if (d.dbtabnew) { S.db.newTab = { name: '', tpl: 'blank' }; render(); setTimeout(() => { const i = document.getElementById('dbNtName'); if (i) i.focus(); }, 30); return; }
+  if (d.dbnttpl) { S.db.newTab.tpl = d.dbnttpl; render(); return; }
+  if (d.dbntok) { dbNewTabMake(); return; }
+  if (d.dbntx !== undefined) { S.db.newTab = null; render(); return; }
+}, true);
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '.dbmk{position:relative}.dbmk::before{content:"";position:absolute;left:0;top:0;border-style:solid;border-width:9px 9px 0 0;border-color:var(--mk) transparent transparent transparent}.dbmk::after{content:"";position:absolute;inset:0;background:var(--mk);opacity:.10;pointer-events:none}',
+    DB_MK.map((m) => '.dbmk-' + m[0] + ',.dbmkr-' + m[0] + '{--mk:' + m[1] + '}').join(''),
+    '.dbmkr{box-shadow:inset 3px 0 0 var(--mk)}.dbmkr .dbg-unit .dbv::after{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--mk);margin-left:6px;vertical-align:middle}',
+    '.dbmk-row{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:2px 6px 6px}.dbmk-dot{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:7px;border:1px solid transparent;background:none;color:var(--text);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.dbmk-dot i{width:14px;height:14px;border-radius:4px;background:var(--c);flex:none}.dbmk-dot:hover{background:var(--raised)}.dbmk-dot.on{border-color:var(--c);background:var(--raised)}',
+    '.dbmk-x{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sub);cursor:pointer}.dbmk-x input{height:auto;width:auto}',
+    /* gross board */
+    '.gb{border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--card);max-height:calc(100vh - 250px)}.gb-in{min-width:max-content}',
+    '.gb-h,.gb-r{display:grid}.gb-h{position:sticky;top:0;z-index:3;background:var(--dbh);border-bottom:1px solid var(--line)}.gb-hc{padding:9px 8px;font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.06em;color:var(--muted);text-align:center;text-transform:uppercase;white-space:nowrap}.gb-hc b{color:var(--sub)}.gb-hc.today{color:var(--mint-t)}.gb-hc.today b{color:var(--mint-t)}',
+    '.gb-r{border-bottom:1px solid var(--dbl)}.gb-c{border-right:1px solid var(--dbl);min-width:0;padding:4px;display:flex;flex-direction:column;justify-content:center;align-items:center;font:500 12.5px Inter,system-ui,sans-serif;color:var(--text);background:none;border-top:0;border-bottom:0;border-left:0;text-align:center}',
+    '.gb-drv{position:sticky;left:0;z-index:2;background:var(--card);align-items:flex-start;text-align:left;padding:8px 12px;cursor:pointer}.gb-drv b{font-size:13px;font-weight:600}.gb-drv span{font-size:11.5px;color:var(--muted);margin-top:2px}.gb-h .gb-drv{background:var(--dbh);cursor:default}',
+    '.gb-day{padding:3px;gap:1px;align-items:stretch}.gb-day.today{background:rgba(62,207,142,.05)}.gb-day.fut{opacity:.5}.gb-day.hit{box-shadow:inset 0 0 0 2px #F5A524}',
+    '.gbl{display:block;width:100%;min-height:19px;padding:1px 4px;border:0;border-radius:4px;background:none;color:var(--text);font:inherit;cursor:text;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gbl:hover{background:var(--raised)}.gbl i{font-style:normal;color:var(--faint);font-size:11px}',
+    '.gbl-l{font:500 11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--sub);white-space:normal;line-height:1.25}.gbl-g{font-weight:700;font-variant-numeric:tabular-nums}.gbl-m{font-size:11px;color:#B88A00;font-variant-numeric:tabular-nums}.dblight .gbl-m{color:#946E00}',
+    '.gbl.man::after{content:"";position:absolute;right:3px;top:4px;width:5px;height:5px;border-radius:50%;background:#3E83F8}',
+    '.gbst{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line);font-size:11px;font-weight:600;text-transform:lowercase;line-height:16px}',
+    '.gbl-on{display:flex;gap:2px;padding:0}.gbl-on input{flex:1;min-width:0;height:24px;border:0;border-radius:4px;box-shadow:inset 0 0 0 2px #1A73E8;background:var(--input);color:var(--text);padding:0 6px;font:500 12px Inter,system-ui,sans-serif;outline:none}.gbauto{border:0;background:var(--raised);color:var(--sub);border-radius:4px;width:24px;cursor:pointer}',
+    '.gb-x{font-variant-numeric:tabular-nums;cursor:default}button.gb-x{cursor:text}.gb-x input{width:100%;height:28px;border:0;box-shadow:inset 0 0 0 2px #1A73E8;border-radius:4px;background:var(--input);color:var(--text);padding:0 6px;font:inherit}.gb-x i{font-style:normal;color:var(--faint)}',
+    '.gb-tot{font-weight:700;color:var(--mint-t)}.gb-rpm{font-weight:600}.gb-kpi{font-weight:700;cursor:pointer}.gb-kpi.up,.gbsum .up{color:#30A46C}.gb-kpi.down,.gbsum .down{color:#E5484D}.gb-note{align-items:flex-start;text-align:left;font-size:12px;white-space:normal}.gb-x.man{box-shadow:inset 0 -2px 0 #3E83F8}',
+    '.gb-sum{position:sticky;bottom:0;background:var(--dbh);z-index:2}.gb-sum .gb-c{font-weight:700;padding:9px 4px}.gb-sum .gb-drv{background:var(--dbh)}',
+    '.gbweek{display:flex;align-items:center;gap:8px;margin-bottom:6px}.gbweek b{font:700 13.5px Inter,system-ui,sans-serif;letter-spacing:.02em;min-width:150px;text-align:center}',
+    '.gbtog{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}.gbtog i{width:26px;height:15px;border-radius:8px;background:var(--line3);position:relative;transition:background .15s}.gbtog i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;transition:left .15s}.gbtog.on{color:var(--text)}.gbtog.on i{background:var(--mint)}.gbtog.on i::after{left:13px}',
+    '.gbfound{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px}.gbsum{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}.gbsum b{font-size:20px;color:var(--text)}'
+  ].join('');
+  document.head.appendChild(st);
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
