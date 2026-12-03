@@ -9437,6 +9437,60 @@ document.addEventListener('click', (e) => {
 })();
 
 
+/* ---------- ops38: checks — what looks wrong on the Gross Board (from the bot) and on the Update Board (duplicates) is shown to a person ---------- */
+function gbIss() { const m = {}; ((S.gb.data && S.gb.data.issues) || []).forEach((i) => { const k = i.unit + '|' + i.day + '|' + i.k; (m[k] = m[k] || []).push(i.text); }); return m; }
+const _gbLine38 = gbLine;
+gbLine = function (r, day, k, cls, show) {
+  let h = _gbLine38(r, day, k, cls, show); const iss = (S.gb.issMap || {})[r.unit + '|' + day + '|' + k];
+  const c = r.cells[day], x = c && c.a && c.a.x;
+  if (k === 'l' && x && x.length && h.indexOf('data-gbcell') >= 0) h = h.replace('data-gbcell="', 'title="' + esc(x.map((y) => y[0] + ': $' + (+y[1]).toFixed(2) + ' · ' + (y[2] || '?') + ' mi · ' + (y[3] === 'relay' ? 'Relay' : 'Street PU→DEL')).join('\n')) + '" data-gbcell="');
+  if (iss && h.indexOf('data-gbcell') >= 0) h = h.replace('class="gbl ', 'class="gbl gbiss ').replace(/ title="[^"]*"/, '').replace('data-gbcell="', 'title="⚠ ' + esc(iss.join('\n⚠ ')) + '" data-gbcell="');
+  return h;
+};
+function gbIssBar() {
+  const is = (S.gb.data && S.gb.data.issues) || []; if (!is.length) return '';
+  return '<div class="gbissbar"><button class="gbiss-h" data-gbissopen="1">' + ic('warn', 15, '#F5A524', 2) + '<b>' + tr3('Проверьте: ', 'Please check: ', 'Tekshiring: ') + is.length + '</b><span class="dbt-mute">' + (S.gb.issOpen ? tr3('Скрыть', 'Hide', 'Yashirish') : tr3('Показать', 'Show', 'Koʻrsatish')) + '</span></button>' +
+    (S.gb.issOpen ? is.slice(0, 30).map((i) => '<div class="gbiss-r"><b>' + esc(i.unit) + '</b><span class="dbt-mute">' + gbDow(i.day) + ' ' + gbDay(i.day) + '</span><span>' + esc(i.text) + '</span></div>').join('') : '') + '</div>';
+}
+const _vGboard38 = vGboard;
+vGboard = function () {
+  S.gb.issMap = gbIss();
+  const h = _vGboard38();
+  const i = h.indexOf('<div class="gb'); if (i < 0) return h;
+  return h.slice(0, i) + gbIssBar() + h.slice(i);
+};
+VIEWS.gboard = vGboard;
+document.addEventListener('click', (e) => { if (S.view !== 'gboard') return; const b = e.target && e.target.closest && e.target.closest('[data-gbissopen]'); if (!b) return; e.preventDefault(); e.stopPropagation(); S.gb.issOpen = !S.gb.issOpen; render(); }, true);
+/* Update Board: the same load ID on two trucks, the same driver on two trucks */
+function dbDups() {
+  const rs = S.db.rows || [], by = (k) => { const m = {}; rs.forEach((r) => { const v = String(r[k] || '').trim().toLowerCase(); if (v.length >= 3) (m[v] = m[v] || []).push(r.unit); }); return m; };
+  const out = {}; [['load', by('load')], ['driver', by('driver')]].forEach(([k, m]) => Object.entries(m).forEach(([v, us]) => { if (us.length > 1) us.forEach((u) => { (out[u] = out[u] || []).push([k, us.filter((x) => x !== u)]); }); }));
+  return out;
+}
+DB_ATT.splice(1, 0, ['dup', tr3('Повторы', 'Duplicates', 'Takrorlar'), '#E5484D']);
+const _dbAttOf38 = dbAttOf;
+dbAttOf = function (r, k) { return k === 'dup' ? !!(S.db.dupMap || {})[r.unit] : _dbAttOf38(r, k); };
+const _dbCellCls38 = dbCellCls;
+dbCellCls = function (r, k) { const d = (S.db.dupMap || {})[r.unit]; return _dbCellCls38(r, k) + (d && d.some((x) => x[0] === k) ? ' dbdup' : ''); };
+const _dbGrid38 = dbGrid;
+dbGrid = function (list) {
+  let h = _dbGrid38(list);
+  list.forEach((r) => { const d = (S.db.dupMap || {})[r.unit]; if (!d) return; d.forEach(([k, others]) => { h = h.replace('data-dbcell="' + esc(r.unit) + '|' + k + '" title="', 'data-dbcell="' + esc(r.unit) + '|' + k + '" title="⚠ ' + esc(tr3('То же самое у трака ', 'Same as truck ', 'Xuddi shu trakda ') + others.join(', ')) + '&#10;'); }); });
+  return h;
+};
+const _vDboard38 = vDboard;
+vDboard = function () { S.db.dupMap = dbDups(); return _vDboard38(); };
+VIEWS.dboard = vDboard;
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.gbiss{box-shadow:inset 0 0 0 1.5px #F5A524;background:rgba(245,165,36,.10)}' +
+    '.gbissbar{border:1px solid var(--line);border-left:3px solid #F5A524;border-radius:10px;background:var(--card);overflow:hidden}.gbiss-h{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:0;color:var(--text);font:13.5px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.gbiss-h b{flex:1;font-weight:500}' +
+    '.gbiss-r{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border-top:1px solid var(--dbl);font-size:13px;flex-wrap:wrap}.gbiss-r b{min-width:60px}' +
+    '.dbdup{box-shadow:inset 0 -2px 0 #E5484D}';
+  document.head.appendChild(st);
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
