@@ -9642,6 +9642,138 @@ document.addEventListener('click', (e) => {
 }, true);
 
 
+/* ---------- ops43: comfortable on the phone and with many functions — headers that wrap, tables as cards on the phone,
+   fold / unfold long lists and groups (remembered on the device), "💡 how it works" on the new pages ---------- */
+S.fold = (function () { try { return JSON.parse(localStorage.getItem('mz_fold') || '{}'); } catch (e) { return {}; } })();
+function foldSave() { try { localStorage.setItem('mz_fold', JSON.stringify(S.fold)); } catch (e) {} }
+const FOLD_VIEWS = ['features', 'settings', 'agents', 'botall', 'billing', 'legal', 'help', 'tour', 'work', 'tz'];
+const CLAMP = 6;  // rows of a long table shown before "Show all"
+function foldEnhance() {
+  const app = document.getElementById('app'); if (!app) return;
+  /* 1. a page title row with cards next to it: on a narrow screen the cards go under the title */
+  app.querySelectorAll('h1.title').forEach((h) => { let r = h.parentElement; if (r && !r.classList.contains('row')) r = r.parentElement; if (r && r.classList.contains('row')) r.classList.add('mzhd'); });
+  /* 2. long tables (loads): the first rows, then "Show all N" */
+  app.querySelectorAll('.tbl').forEach((t, ti) => {
+    const rows = [...t.querySelectorAll('.trow:not(.thead)')]; if (rows.length <= CLAMP + 2) return;
+    const key = S.view + ':tbl' + ti, open = !!S.fold[key];
+    rows.forEach((r, i) => { r.style.display = !open && i >= CLAMP && !r.classList.contains('on') ? 'none' : ''; });
+    const b = document.createElement('button'); b.className = 'mzmore'; b.dataset.mzfold = key;
+    b.innerHTML = (open ? tr3('Свернуть', 'Show less', 'Yigʻish') : tr3('Показать все · ', 'Show all · ', 'Hammasini koʻrsatish · ') + rows.length) + '<svg width="12" height="12" viewBox="0 0 12 12" style="transform:rotate(' + (open ? 180 : 0) + 'deg)"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+    (t.parentElement || t).appendChild(b);
+  });
+  /* 3. long pages: every section heading folds its section */
+  if (FOLD_VIEWS.indexOf(S.view) >= 0) {
+    const heads = [...app.querySelectorAll('.content h3, .content .label')].filter((h) => h.nextElementSibling && !h.closest('button') && !h.closest('.sheet') && (h.textContent || '').trim().length < 60
+      && h.parentElement.children.length >= 2 && [...h.parentElement.children].slice([...h.parentElement.children].indexOf(h) + 1).reduce((s, e) => s + e.getBoundingClientRect().height, 0) > 110);
+    if (heads.length >= 3) {
+      heads.forEach((h, i) => {
+        const key = S.view + ':' + (h.textContent || '').trim().slice(0, 40);
+        const def = !isWide() && i > 0 && S.view === 'features';  // the long list of functions starts folded on the phone
+        const closed = key in S.fold ? !!S.fold[key] : def;
+        const sib = [...h.parentElement.children].slice([...h.parentElement.children].indexOf(h) + 1);
+        sib.forEach((e) => { e.style.display = closed ? 'none' : ''; });
+        h.classList.add('mzfold'); h.classList.toggle('closed', closed); h.dataset.mzsec = key; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', String(!closed));
+        if (closed) { const items = sib.reduce((n, e) => n + (e.querySelectorAll('.row, .faq, button.card, .card').length || 1), 0); h.dataset.n = items; }
+      });
+      if (!app.querySelector('[data-mzfoldall]')) {
+        const anyOpen = heads.some((h) => !h.classList.contains('closed'));
+        const b = document.createElement('button'); b.className = 'mzfoldall'; b.dataset.mzfoldall = anyOpen ? 'close' : 'open';
+        b.textContent = anyOpen ? tr3('Свернуть все разделы', 'Fold all sections', 'Hamma boʻlimlarni yigʻish') : tr3('Развернуть все', 'Unfold all', 'Hammasini ochish');
+        heads[0].parentElement.parentElement.insertBefore(b, heads[0].parentElement);
+      }
+    }
+  }
+}
+const _render43 = render;
+render = function () { _render43.apply(this, arguments); try { foldEnhance(); } catch (e) { console.error('fold', e); } };
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('[data-mzfold],[data-mzsec],[data-mzfoldall]'); if (!t) return;
+  if (t.dataset.mzsec && e.target.closest('a,input,select,textarea')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (t.dataset.mzfold) { S.fold[t.dataset.mzfold] = S.fold[t.dataset.mzfold] ? 0 : 1; foldSave(); render(); return; }
+  if (t.dataset.mzsec) { S.fold[t.dataset.mzsec] = t.classList.contains('closed') ? 0 : 1; foldSave(); render(); return; }
+  if (t.dataset.mzfoldall) { const close = t.dataset.mzfoldall === 'close'; document.querySelectorAll('[data-mzsec]').forEach((h) => { S.fold[h.dataset.mzsec] = close ? 1 : 0; }); foldSave(); render(); }
+}, true);
+
+/* 4. Update Board: a tap on a group header (dispatcher, status, company) folds its rows */
+S.db.gfold = (function () { try { return JSON.parse(localStorage.getItem('mz_dbgfold') || '{}'); } catch (e) { return {}; } })();
+function dbFoldHtml(h) {
+  const parts = h.split('<div class="dbg-grp">'); if (parts.length < 2) return h;
+  let out = parts[0];
+  for (let i = 1; i < parts.length; i++) {
+    const p = parts[i], end = p.indexOf('</b></div>') + 10; if (end < 10) { out += '<div class="dbg-grp">' + p; continue; }
+    const head = p.slice(0, end), rest = p.slice(end), label = head.replace(/<[^>]+>/g, ' ').replace(/\s+\d+\s*$/, '').trim(), key = dbGrpMode() + ':' + label, closed = !!S.db.gfold[key];
+    const chev = '<svg class="dbg-chev" width="12" height="12" viewBox="0 0 12 12" style="transform:rotate(' + (closed ? -90 : 0) + 'deg)"><path d="M2.5 4.5l3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+    out += '<div class="dbg-grp' + (closed ? ' closed' : '') + '" data-dbgfold="' + esc(key) + '" role="button" aria-expanded="' + !closed + '">' + chev + head;
+    if (!closed) out += rest;
+    else { const tail = i === parts.length - 1 ? rest.slice(rest.lastIndexOf('</div></div>')) : ''; out += tail; }
+  }
+  return out;
+}
+const _dbGrid43 = dbGrid, _dbList43 = dbList;
+dbGrid = function (list) { return dbFoldHtml(_dbGrid43(list)); };
+dbList = function (list) { return dbFoldHtml(_dbList43(list)); };
+document.addEventListener('click', (e) => {
+  if (S.view !== 'dboard') return; const g = e.target && e.target.closest && e.target.closest('[data-dbgfold]'); if (!g) return;
+  e.preventDefault(); e.stopPropagation(); const k = g.dataset.dbgfold; S.db.gfold[k] = S.db.gfold[k] ? 0 : 1;
+  try { localStorage.setItem('mz_dbgfold', JSON.stringify(S.db.gfold)); } catch (x) {} render();
+}, true);
+
+/* 5. "💡 How it works" on the new pages (folds to a small button, like the other pages) */
+Object.assign(TIPS29, {
+  dboard: () => [
+    tr3('Нажмите на любую клетку — её можно изменить. Статус — цветная кнопка в строке.', 'Tap any cell to change it. The status is the coloured button in the row.', 'Istalgan katakni bosing — oʻzgartirish mumkin. Status — qatordagi rangli tugma.'),
+    tr3('Таблица (Google Sheet / Excel) подключается в ⚙ Настройки. Она главная: что меняют там, меняется здесь.', 'Connect your table (Google Sheet / Excel) in ⚙ Settings. It is the boss: changes there show up here.', 'Jadval (Google Sheet / Excel) ⚙ Sozlamalarda ulanadi. U asosiy.'),
+    tr3('«Требует внимания» — что не заполнено, где расхождение, кто опаздывает. Нажмите — останутся только эти траки.', '“Needs attention” — missing info, mismatches, who is late. Tap to see only those trucks.', '«Eʼtibor kerak» — toʻldirilmagan, nomuvofiq, kechikayotganlar.'),
+    tr3('Правый клик по клетке (на телефоне — долгое нажатие на строку) — цветная метка с заметкой.', 'Right click a cell (on the phone — long press a row) — a colour mark with a note.', 'Katakni oʻng tugma bilan bosing (telefonda — qatorni uzoq bosing) — rangli belgi.'),
+    tr3('Нажмите на заголовок группы — она свернётся. Внизу — листы для заметок, как в Google Sheets.', 'Tap a group header to fold it. At the bottom — note sheets, like in Google Sheets.', 'Guruh sarlavhasini bosing — yigʻiladi. Pastda — eslatma varaqlari.')],
+  gboard: () => [
+    tr3('Бот сам ставит грузы, суммы и мили в день, когда груз доставлен на самом деле, а статус дня — из Update Board.', 'The bot puts loads, sums and miles on the day the load was really delivered, and the day’s status from the Update Board.', 'Bot yuk, summa va milni haqiqiy yetkazilgan kunga qoʻyadi.'),
+    tr3('Нажмите на строку в клетке, чтобы вписать своё. Синяя точка — вписано вручную, ↺ — вернуть значение бота.', 'Tap a line in a cell to type your own. Blue dot — typed by hand, ↺ — back to the bot’s value.', 'Oʻzingiz yozish uchun katakdagi qatorni bosing. Koʻk nuqta — qoʻlda yozilgan.'),
+    tr3('KPI, бонус и DH включаются кнопками сверху. Свой план водителю — нажмите на его имя.', 'KPI, bonus and DH turn on with the buttons on top. A driver’s own plan — tap his name.', 'KPI, bonus va DH yuqoridagi tugmalar bilan yoqiladi.'),
+    tr3('Жёлтая рамка — бот нашёл, что проверить (сумма, мили, статус). Он пишет об этом и вам в бот.', 'Yellow frame — the bot found something to check (amount, miles, status). It writes to you in the bot too.', 'Sariq ramka — bot tekshirish kerak boʻlgan narsani topdi.')],
+  dispatch: () => [
+    tr3('Водители и диспетчеры берутся с Update Board. Выберите водителя — его диспетчер подставится сам.', 'Drivers and dispatchers come from the Update Board. Pick a driver and his dispatcher fills in.', 'Haydovchilar Update Boarddan olinadi.'),
+    tr3('«Да, отправить» отправляет текст в группу водителя (UNIT в названии) и ставит груз на Update Board и в гросс-борд.', '“Yes, send” posts the text to the driver’s group (UNIT in the title) and puts the load on the Update Board and the Gross Board.', '«Ha, yuborish» matnni haydovchi guruhiga yuboradi va yukni bordlarga qoʻyadi.'),
+    tr3('Без вашего «Да, отправить» водитель ничего не получит. Шаблон текста — кнопка «Шаблоны».', 'Without your “Yes, send” the driver gets nothing. The text template — the “Templates” button.', 'Sizning «Ha, yuborish»siz haydovchi hech narsa olmaydi.')],
+  templates: () => [
+    tr3('Шаблоны общие для всей команды: изменил один — видят все.', 'The templates are shared by the whole team: one changes, everybody sees.', 'Shablonlar butun jamoa uchun umumiy.'),
+    tr3('Поля в фигурных скобках заполнятся сами: {driver}, {unit}, {booked}, {trailer}, {pu_time}…', 'Fields in curly braces fill in by themselves: {driver}, {unit}, {booked}, {trailer}, {pu_time}…', 'Jingalak qavsdagi maydonlar oʻzi toʻladi.'),
+    tr3('Можно вставить шаблон вашей компании как есть — бот сам поймёт, что куда.', 'You can paste your company’s template as it is — the bot works out what goes where.', 'Kompaniyangiz shablonini shunday qoʻying — bot oʻzi tushunadi.')]
+});
+['dboard', 'gboard'].forEach((v) => {
+  const o = VIEWS[v]; VIEWS[v] = function () {
+    const h = o.apply(this, arguments), card = tips29Card(v); if (!card || typeof h !== 'string') return h;
+    const i = h.indexOf('<div class="dbbar"'); return i < 0 ? h : h.slice(0, i) + card + h.slice(i);
+  };
+});
+['dispatch', 'templates'].forEach((v) => {
+  const o = VIEWS[v]; VIEWS[v] = function () {
+    const h = o.apply(this, arguments), card = tips29Card(v); if (!card || typeof h !== 'string') return h;
+    const i = h.indexOf('</h1>'); if (i < 0) return h;
+    let j = i + 5, n = h.slice(j, j + 40).indexOf('<div class="small muted"') === 0 ? 3 : 2;
+    while (n-- > 0) { j = h.indexOf('</div>', j); if (j < 0) return h; j += 6; }
+    return h.slice(0, j) + card + h.slice(j);
+  };
+});
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    '@media (max-width:700px){.mzhd{flex-wrap:wrap;row-gap:10px}.mzhd>.card,.mzhd>button.chip{flex:1 1 100%}.mzhd>div:not(.card){flex:1 1 0;min-width:0}}',
+    /* tables on the phone: the load card instead of a sideways scroll */
+    '@media (max-width:700px){.tbl>div{min-width:0!important}.tbl .thead{display:none!important}.tbl .trow{grid-template-columns:minmax(0,1fr) auto!important;row-gap:4px;column-gap:10px;padding:11px 14px}',
+    '.tbl .trow>span:nth-child(2){display:none}.tbl .trow>span:nth-child(3){grid-row:1;grid-column:2;align-items:flex-end!important}.tbl .trow>span:nth-child(4){grid-column:1}.tbl .trow>span:nth-child(5){grid-column:2;text-align:right;align-items:flex-end}}',
+    '.mzmore{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:42px;border:0;border-top:1px solid var(--line2);background:none;color:var(--mint-t);font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.mzmore:hover{background:var(--raised)}',
+    '.mzfold{cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}.mzfold::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;margin-right:4px;transition:transform .15s}',
+    '.mzfold.closed::after{transform:rotate(-45deg)}.mzfold.closed[data-n]::before{content:attr(data-n);order:2;font:600 11px Inter,system-ui,sans-serif;color:var(--muted);background:var(--raised);border-radius:10px;padding:1px 8px;margin-left:auto}.mzfold.closed[data-n]::after{margin-left:6px;order:3}',
+    '.mzfoldall{align-self:flex-end;border:0;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;padding:4px 2px}.mzfoldall:hover{color:var(--text)}',
+    '.dbg-grp{cursor:pointer;user-select:none}.dbg-grp .dbg-chev{color:var(--muted);flex:none;transition:transform .15s}.dbg-grp.closed{opacity:.85}',
+    '.dbl-sub{text-overflow:ellipsis}.dbl-sub>span:last-child{overflow:hidden;text-overflow:ellipsis}'
+  ].join('');
+  document.head.appendChild(st);
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
