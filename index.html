@@ -9559,6 +9559,47 @@ opsSendSheet = function () {
 };
 
 
+/* ---------- ops40: dispatch templates shared by the whole team (kept by the bot); the device keeps a copy for offline ---------- */
+S.tplSync = { done: false, busy: false, by: '', upd: 0, err: '' };
+let TPL_T = 0, TPL_PUSHING = false;
+function tplPayload() { return { tpls: OPS.tpls, tplDef: OPS.tplDef, tplMode: OPS.tplMode, showRate: !!OPS.showRate }; }
+async function tplSync() {
+  if (S.tplSync.done || S.tplSync.busy || !apiOn()) return;
+  S.tplSync.busy = true;
+  try {
+    const j = await apiCall('/api/tpl');
+    if (j && j.ok) {
+      if (j.data && Array.isArray(j.data.tpls) && j.data.tpls.length) {
+        OPS.tpls = j.data.tpls; OPS.tplDef = j.data.tplDef || OPS.tpls[0].id; OPS.tplMode = j.data.tplMode || OPS.tplMode; OPS.showRate = !!j.data.showRate;
+        if (!OPS.tpls.some((t) => t.id === OPS.tplSel)) OPS.tplSel = OPS.tplDef;
+        S.tplSync.by = j.by || ''; S.tplSync.upd = j.upd || 0; TPL_PUSHING = true; opsSave(); TPL_PUSHING = false;
+      } else { await apiCall('/api/tpl', tplPayload()); }  // first time: this device's templates become the team's
+      S.tplSync.done = true;
+      if (S.view === 'templates' || S.view === 'dispatch') render();
+    }
+  } catch (e) { S.tplSync.err = String(e && e.message || e); S.tplSync.done = 'fail'; }  // an older bot: keep the device copy, do not ask again
+  S.tplSync.busy = false;
+}
+const _opsSave40 = opsSave;
+opsSave = function () {
+  _opsSave40();
+  if (TPL_PUSHING || !apiOn() || S.tplSync.done !== true) return;
+  clearTimeout(TPL_T); TPL_T = setTimeout(async () => { try { const j = await apiCall('/api/tpl', tplPayload()); if (j && j.error === 'perm') toast(tr3('Шаблоны меняет только тот, у кого есть права', 'Only people with rights can change the templates', 'Shablonlarni faqat ruxsati borlar oʻzgartiradi')); else { S.tplSync.by = tr3('вы', 'you', 'siz'); S.tplSync.upd = Date.now() / 1000; } } catch (e) {} }, 800);
+};
+const _vTemplates40 = VIEWS.templates;
+VIEWS.templates = function () {
+  if (apiOn() && !S.tplSync.done) setTimeout(tplSync, 0);
+  const h = _vTemplates40();
+  const note = '<div class="xs" style="display:flex;align-items:center;gap:6px;color:' + (apiOn() ? 'var(--mint-t)' : 'var(--muted)') + '">' + ic(apiOn() ? 'users' : 'lock', 13, 'currentColor', 2) +
+    (apiOn() && S.tplSync.done !== 'fail' ? (S.tplSync.done ? tr3('Шаблоны общие для всей команды', 'The templates are shared by the whole team', 'Shablonlar butun jamoa uchun umumiy') + (S.tplSync.by ? ' · ' + tr3('последним менял: ', 'last changed by: ', 'oxirgi oʻzgartirgan: ') + esc(S.tplSync.by) : '') : tr3('Загружаю шаблоны команды…', 'Loading the team’s templates…', 'Jamoa shablonlari yuklanmoqda…'))
+      : tr3('Шаблоны сохранены на этом устройстве. Откройте окно из бота — они станут общими для команды.', 'The templates are on this device. Open the window from the bot and they become shared by the team.', 'Shablonlar shu qurilmada. Oynani botdan oching — jamoaga umumiy boʻladi.')) + '</div>';
+  const i = h.indexOf('<div class="card col"');
+  return i < 0 ? h + note : h.slice(0, i) + note + h.slice(i);
+};
+const _vDispatch40 = VIEWS.dispatch;
+VIEWS.dispatch = function () { if (apiOn() && !S.tplSync.done) setTimeout(tplSync, 0); return _vDispatch40(); };
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
