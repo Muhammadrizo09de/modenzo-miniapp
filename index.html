@@ -9173,7 +9173,7 @@ function gbLocal(pl) {  /* the example works without the bot too */
   if (pl.cell && r) { const c = r.cells[pl.day] = r.cells[pl.day] || { a: {}, m: {} }; if (pl.clear) delete c.m[pl.k]; else c.m[pl.k] = pl.k === 'g' || pl.k === 'm' ? +String(pl.v).replace(/[$,]/g, '') || 0 : pl.v; }
   if (pl.week && r) { if (pl.v === '' || pl.v == null) delete r.wk[pl.k]; else r.wk[pl.k] = pl.k === 'note' ? pl.v : +String(pl.v).replace(/[$,]/g, '') || 0; }
   if (pl.drv && r) ['team', 'plan', 'bpct', 'bfix'].forEach((k) => { if (k in pl) { if (pl[k] === '' || pl[k] == null) delete r.drv[k]; else r.drv[k] = k === 'team' ? (pl[k] ? 1 : 0) : +pl[k]; } });
-  if (pl.cfg) ['plan_solo', 'plan_team', 'kpi', 'bonus', 'bonus_pct', 'dh', 'ws'].forEach((k) => { if (k in pl) d.cfg[k] = typeof pl[k] === 'boolean' ? (pl[k] ? 1 : 0) : +pl[k]; });
+  if (pl.cfg) ['plan_solo', 'plan_team', 'kpi', 'bonus', 'bonus_pct', 'dh', 'ws', 'weekly'].forEach((k) => { if (k in pl) d.cfg[k] = typeof pl[k] === 'boolean' ? (pl[k] ? 1 : 0) : +pl[k]; });
 }
 function gbVal(c, k) { if (!c) return k === 'g' || k === 'm' ? 0 : ''; return c.m && k in c.m ? c.m[k] : ((c.a || {})[k] ?? (k === 'g' || k === 'm' ? 0 : '')); }
 function gbPlan(r, cfg) { return r.drv && r.drv.plan != null ? +r.drv.plan : (r.drv && r.drv.team && cfg.plan_team ? +cfg.plan_team : +cfg.plan_solo); }
@@ -9623,6 +9623,22 @@ document.addEventListener('click', (e) => {
   if (d.gsgb) { S.gb.q = d.gsgb; go('gboard'); return; }
   if (d.gsnote) { S.db.tab = +d.gsnote; go('dboard'); return; }
   if (d.gspage) { go(d.gspage); return; }
+}, true);
+
+
+/* ---------- ops42: Gross Board settings — the weekly report in the bot (on / off) ---------- */
+const _gbSettings42 = gbSettings;
+gbSettings = function () {
+  const h = _gbSettings42(); if (!h) return h;
+  const c = S.gb.data.cfg, v = S.gb.cfgF && 'weekly' in S.gb.cfgF ? S.gb.cfgF.weekly : (c.weekly == null ? 1 : c.weekly);
+  const row = '<div class="dbp-s"><div class="dbp-row"><div><b>' + tr3('Отчёт за неделю в бот', 'Weekly report in the bot', 'Haftalik hisobot botga') + '</b><span>' + tr3('Первое утро новой недели, 08:00: gross, мили, $/mi по каждому водителю, что проверить.', 'The first morning of a new week, 08:00: gross, miles, $/mi per driver, what to check.', 'Yangi haftaning birinchi ertalabi, 08:00: har bir haydovchi gross, mil, $/mi.') + '</span></div><button class="dbsw' + (v ? ' on' : '') + '" data-gbweekly="1"><i></i></button></div></div>';
+  const i = h.indexOf('<div class="dbp-s"><div class="dbp-t">' + tr3('Неделя начинается', 'The week starts on', 'Hafta boshlanadi'));
+  return i < 0 ? h : h.slice(0, i) + row + h.slice(i);
+};
+document.addEventListener('click', (e) => {
+  if (S.view !== 'gboard') return; const b = e.target && e.target.closest && e.target.closest('[data-gbweekly]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation(); const c = S.gb.data.cfg; S.gb.cfgF = S.gb.cfgF || {};
+  const cur = 'weekly' in S.gb.cfgF ? S.gb.cfgF.weekly : (c.weekly == null ? 1 : c.weekly); S.gb.cfgF.weekly = cur ? 0 : 1; render();
 }, true);
 
 
