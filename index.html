@@ -1661,14 +1661,14 @@ function gsResults(q) {
 }
 function gsList(q) {
   const r = gsResults(q);
-  if (!q.trim()) return '<div class="xs muted" style="padding:10px 4px">Имя водителя, юнит (2080) или номер груза.</div>';
+  if (!q.trim()) return '<div class="xs muted" style="padding:10px 4px">Трак (2080), водитель, load ID, трейлер, телефон, заметка или раздел окна.</div>';
   if (!r.length) return '<div class="small muted" style="padding:14px 4px">Ничего не нашлось</div>';
   return r.map((x) => '<button class="row" data-' + x[3] + '="' + esc(x[4]) + '" style="width:100%;gap:12px;padding:10px;border-radius:12px;background:none;border:0;color:var(--text);font:inherit;text-align:left"><span class="icon" style="width:34px;height:34px;border-radius:10px;background:var(--raised);color:var(--sub);flex:none">' + ic(x[0], 17, 'currentColor', 2) + '</span><span class="col" style="flex:1;min-width:0;gap:1px"><b style="font-size:14px">' + esc(x[1]) + '</b><span class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x[2]) + '</span></span>' + ic('chev', 16, 'var(--muted)', 2) + '</button>').join('');
 }
 function gsOverlay() {
   if (!S.gs) return '';
   return '<div style="position:fixed;inset:0;background:#000a;z-index:80;display:flex;justify-content:center;align-items:flex-start;padding:' + (isWide() ? '80px' : '16px') + ' 16px 16px" data-act="gsclose"><div class="card col" data-stop="1" role="dialog" aria-label="Поиск" style="width:min(560px,100%);max-height:80vh;padding:12px;border-radius:18px;gap:8px;background:var(--card)">' +
-    '<label class="row" style="gap:10px;height:48px;padding:0 12px;border-radius:12px;background:var(--input);border:1px solid var(--line)">' + ic('search', 18, 'var(--muted)', 2) + '<input id="gsQ" value="' + esc(S.gs.q) + '" placeholder="Водитель, юнит или груз" aria-label="Поиск" style="flex:1;min-width:0;background:transparent;border:0;outline:none;font-size:16px;color:var(--text)"><span class="xs muted">Esc</span></label>' +
+    '<label class="row" style="gap:10px;height:48px;padding:0 12px;border-radius:12px;background:var(--input);border:1px solid var(--line)">' + ic('search', 18, 'var(--muted)', 2) + '<input id="gsQ" value="' + esc(S.gs.q) + '" placeholder="Трак, водитель, груз, трейлер, раздел…" aria-label="Поиск" style="flex:1;min-width:0;background:transparent;border:0;outline:none;font-size:16px;color:var(--text)"><span class="xs muted">Esc</span></label>' +
     '<div id="gsRes" class="col" style="overflow:auto;gap:2px">' + gsList(S.gs.q) + '</div></div></div>';
 }
 function gsButton() {
@@ -1840,7 +1840,9 @@ function mpMount() {
       if (!LMAP) {
         LMAP_EL = document.createElement('div'); LMAP_EL.style.cssText = 'position:absolute;inset:0;background:var(--input)';
         sl.innerHTML = ''; sl.appendChild(LMAP_EL);
-        LMAP = L.map(LMAP_EL, { zoomControl: true, attributionControl: true, worldCopyJump: true }).setView([38.5, -97], 4);
+        /* North America only: the US, Canada, Mexico (and Alaska, Central America, the Caribbean) — the map does not drift away to the other side of the world */
+        const NA = L.latLngBounds([[7, -172], [72, -50]]);
+        LMAP = L.map(LMAP_EL, { zoomControl: true, attributionControl: true, worldCopyJump: false, maxBounds: NA, maxBoundsViscosity: 1, minZoom: 3 }).setView([38.5, -97], 4);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'mzDarkTiles', attribution: '&copy; OpenStreetMap' }).addTo(LMAP);  // free, no key (Carto now asks for a key)
         const mzLowZ = () => { try { LMAP_EL.classList.toggle('mzLowZ', LMAP.getZoom() < 5); } catch (x) {} }; LMAP.on('zoomend', mzLowZ); mzLowZ();
         LMAP_FIT = true;
@@ -1849,11 +1851,12 @@ function mpMount() {
           const st = mpState(k);
           LMK[k.u] = L.marker(st.ll, { icon: mpIcon(k, st.hd), riseOnHover: true }).addTo(LMAP).on('click', () => { S.mp.sel = k.u; S.mp.pick = false; render(); });
         });
-        LMAP.fitBounds(L.latLngBounds(MP.map((k) => k.pts).flat()), { padding: [30, 30] });
+        const allPts = MP.map((k) => k.pts).flat().filter((p) => p && NA.contains(p));
+        if (allPts.length) LMAP.fitBounds(L.latLngBounds(allPts), { padding: [30, 30], maxZoom: 9 });
         if (LMAP.on) LMAP.on('zoomend', mpStatesLayer);
         mpLoadStates(mpStatesLayer);
       } else { sl.innerHTML = ''; sl.appendChild(LMAP_EL); }
-      setTimeout(() => { try { LMAP.invalidateSize(); if (LMAP_FIT) { LMAP_FIT = false; LMAP.fitBounds(L.latLngBounds(MP.map((k) => k.pts).flat()), { padding: [40, 40] }); } } catch (x) {} }, 60);
+      setTimeout(() => { try { LMAP.invalidateSize(); if (LMAP_FIT) { LMAP_FIT = false; const pts = MP.map((k) => k.pts).flat().filter((p) => p && LMAP.options.maxBounds.contains(p)); if (pts.length) LMAP.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 9 }); } } catch (x) {} }, 60);
       mpDecor(); liveDraw();
     } catch (err) { console.error('map', err); S.mp.fail = true; mpDrawFallback(sl); }
   });
@@ -9598,6 +9601,29 @@ VIEWS.templates = function () {
 };
 const _vDispatch40 = VIEWS.dispatch;
 VIEWS.dispatch = function () { if (apiOn() && !S.tplSync.done) setTimeout(tplSync, 0); return _vDispatch40(); };
+
+
+/* ---------- ops41: one search for the whole window — Update Board trucks, Gross Board loads, note sheets, pages ---------- */
+const _gsResults41 = gsResults;
+gsResults = function (q) {
+  const qq = (q || '').trim().toLowerCase(); if (!qq) return [];
+  if (apiOn() && S.db.rows === null && !S.db.loadingGs) { S.db.loadingGs = true; dbLoad(true).then(() => { S.db.loadingGs = false; const r = document.getElementById('gsRes'); if (r && S.gs) r.innerHTML = gsList(S.gs.q); }); }
+  const out = [];
+  (S.db.rows || []).forEach((r) => { const hay = [r.unit, r.driver, r.trailer, r.load, r.phone, r.co, r.disp, r.pu, r.dl, r.loc, r.note].join(' ').toLowerCase();
+    if (hay.indexOf(qq) >= 0) out.push(['truck', 'UNIT ' + r.unit + (r.driver ? ' · ' + r.driver : ''), 'Update Board · ' + dbSt(r.status)[1] + (r.load ? ' · ' + r.load : '') + (r.trailer ? ' · ' + r.trailer : ''), 'gsdb', r.unit]); });
+  const g = S.gb.data; if (g && g.rows) g.rows.forEach((r) => g.days.forEach((day) => { const c = r.cells[day]; const l = String(gbVal(c, 'l') || ''); if (l && l.toLowerCase().indexOf(qq) >= 0) out.push(['chart', l.split(' ').find((x) => x.toLowerCase().indexOf(qq) >= 0) || l, tr3('Гросс-борд · ', 'Gross Board · ', 'Gross bord · ') + r.unit + ' · ' + gbDay(day) + (gbVal(c, 'g') ? ' · ' + gbMoney(gbVal(c, 'g')) : ''), 'gsgb', l.split(' ')[0]]); }));
+  (S.db.notes || []).forEach((n) => { const hit = Object.values((n.data && n.data.cells) || {}).find((v) => String(v).toLowerCase().indexOf(qq) >= 0); if (hit || String(n.name).toLowerCase().indexOf(qq) >= 0) out.push(['doc', n.name, hit ? String(hit).slice(0, 60) : tr3('Лист', 'Sheet', 'Varaq'), 'gsnote', String(n.id)]); });
+  const seen = {}; Object.keys(VIEWS).forEach((v) => { const nm = VIEW_NAME[v]; if (nm && !seen[nm] && String(nm).toLowerCase().indexOf(qq) >= 0) { seen[nm] = 1; out.push([VIEW_ICON[v] || 'grid', nm, tr3('Раздел', 'Page', 'Boʻlim'), 'gspage', v]); } });
+  return out.concat(_gsResults41(q)).slice(0, 16);
+};
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-gsdb],[data-gsgb],[data-gsnote],[data-gspage]'); if (!b || !S.gs) return;
+  e.preventDefault(); e.stopPropagation(); const d = b.dataset; S.gs = null;
+  if (d.gsdb) { S.db.tab = 0; S.db.f = 'all'; S.db.q = d.gsdb; go('dboard'); return; }
+  if (d.gsgb) { S.gb.q = d.gsgb; go('gboard'); return; }
+  if (d.gsnote) { S.db.tab = +d.gsnote; go('dboard'); return; }
+  if (d.gspage) { go(d.gspage); return; }
+}, true);
 
 
 render();
