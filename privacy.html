@@ -15,7 +15,7 @@ hr{border:0;border-top:1px solid #1D2741;margin:40px 0}
 </head>
 <body><main>
 <h1>Privacy Policy</h1>
-<p class="m">Modenzo AI (Telegram bot @modenzoaibot) and the Modenzo Relay Reader Chrome extension · Last updated: November 29, 2026</p>
+<p class="m">Modenzo AI (Telegram bot @modenzoaibot) and the Modenzo Relay Reader Chrome extension · Last updated: December 3, 2026</p>
 
 <h2>What the extension does</h2>
 <p>Modenzo Relay Reader has one purpose: it reads the trips you already see in your own Amazon Relay account (relay.amazon.com) and sends short load news to <b>your own</b> Modenzo AI Telegram bot, so you get alerts about new trips, cancellations, driver and equipment changes, check-in / check-out, delays and Amazon notes. It is read-only: it never clicks, accepts, rejects or changes anything in Relay.</p>
@@ -23,6 +23,7 @@ hr{border:0;border-top:1px solid #1D2741;margin:40px 0}
 <h2>What data is read and sent</h2>
 <ul>
 <li>Trip and load data shown on relay.amazon.com pages: trip and load IDs, stops (facility codes, city, state, times), status, payout and miles, assigned tractor and trailer numbers, Amazon notes, your scorecard summary, and your Relay driver list (driver names, phone numbers, e-mail addresses and status) so the bot can answer “what is X’s phone”.</li>
+<li>The truck’s last known position (latitude, longitude and its time) when Relay shows it on a trip, so the bot can show the truck on your map and answer “where is the truck”. Only the latest position is kept: each new one replaces the old one.</li>
 <li>This data is sent only to the Modenzo AI server (bot.modenzo.app) linked to your account by the code you paste from the bot, so the bot can message you and show the loads in your Modenzo window.</li>
 </ul>
 
@@ -57,7 +58,7 @@ hr{border:0;border-top:1px solid #1D2741;margin:40px 0}
 <hr>
 <h1>Политика конфиденциальности</h1>
 <p>Расширение Modenzo Relay Reader только читает рейсы, которые вы и так видите в своём аккаунте Amazon Relay, и отправляет короткие новости по грузам в <b>ваш</b> бот Modenzo AI в Telegram. Оно ничего не нажимает и не меняет в Relay.</p>
-<p>Передаются данные рейсов со страниц relay.amazon.com: номера рейсов и грузов, стопы, время, статус, оплата и мили, номера трака и трейлера, список водителей из Relay (имя, телефон, e-mail, статус), заметки Amazon и сводка скоркарда — только на сервер Modenzo AI (bot.modenzo.app) вашего аккаунта.</p>
+<p>Передаются данные рейсов со страниц relay.amazon.com: номера рейсов и грузов, стопы, время, статус, оплата и мили, номера трака и трейлера, последнее местоположение трака, если его показывает Relay (храним только последнее: новое заменяет старое), список водителей из Relay (имя, телефон, e-mail, статус), заметки Amazon и сводка скоркарда — только на сервер Modenzo AI (bot.modenzo.app) вашего аккаунта.</p>
 <p>Никогда не собираются: пароль Amazon, данные входа, cookies и токены, номера водительских прав и документы, история посещения других сайтов. Данные не продаются и не передаются третьим лицам. Ключи ELD хранятся зашифрованными.</p>
 <p>Остановить можно в любой момент: удалите расширение в chrome://extensions. Удалить сохранённые данные: напишите боту /support.</p>
 <p class="m">Modenzo AI не связан с Amazon. Amazon и Amazon Relay — товарные знаки Amazon.com, Inc.</p>
