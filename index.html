@@ -8293,27 +8293,39 @@ VIEWS.custom = function () { setTimeout(() => go('pick'), 0); return ''; };
 
 
 /* ---------- ops34: Update Board — a clean grid like a spreadsheet: one row per truck, status, ready time, location, load, note; smart status; Google Sheet / Excel ---------- */
-const DB_ST = [['ready','Ready','#1E9E5A'],['later','Ready later','#3B7BE0'],['reserved','Reserved','#5B6CD6'],['dispatched','Dispatched','#8B5CF6'],['enroute','En route to PU','#9D6BE8'],['atpu','At PU','#B45FD6'],
-  ['loaded','Loaded / In transit','#0F9AA8'],['atdel','At DEL','#0E8C7A'],['bobtail','Bobtailing','#D98A0B'],['deadhead','Deadheading','#D06A12'],['rest','Rest','#8A939C'],['home','Home','#6E7781'],['shop','Shop / Out of service','#D64545']];
+/* status: code, label, cell colour, text colour — the colours dispatchers know from their boards */
+const DB_ST = [['ready','READY','#2E9E4F','#fff'],['later','READY LATER','#7CC68D','#0B2A14'],['covered','COVERED','#E2683C','#fff'],['reserved','RESERVED','#1E8C4E','#fff'],['dispatched','DISPATCHED','#EE8A2A','#fff'],
+  ['enroute','TO PU','#5F86D9','#fff'],['atpu','AT PU','#BFE34A','#1E2A05'],['loaded','ENROUTE','#1F55C0','#fff'],['atdel','AT DEL','#F07A8C','#3A0710'],['bobtail','BOBTAILING','#F2C14E','#3A2A00'],
+  ['deadhead','DEADHEADING','#9ED2F0','#08324A'],['rest','REST','#A7B0B8','#1B2228'],['home','HOME','#E8467C','#fff'],['shop','SHOP','#F3A28F','#3A1208']];
 const DB_FREE = ['ready', 'later'], DB_OFF = ['home', 'rest', 'shop'];
-S.db = { rows: null, cfg: { mode: 'ask', sheet: '', last: 0, err: '', rows: 0, on: 1 }, sug: [], edit: true, f: 'all', q: '', pick: '', pickXY: null, form: null, ed: null, set: false, sheetIn: '', busy: '', at: 0, sugOpen: false, sort: { k: 'status', d: 1 }, grp: 'status' };
-try { const v = JSON.parse(localStorage.getItem('mz_db_view') || 'null'); if (v) { if (v.sort) S.db.sort = v.sort; if (v.grp) S.db.grp = v.grp; } } catch (e) {}
-function dbViewSave() { try { localStorage.setItem('mz_db_view', JSON.stringify({ sort: S.db.sort, grp: S.db.grp })); } catch (e) {} }
-function dbSt(code) { return DB_ST.find((x) => x[0] === code) || [code || '', tr3('Без статуса', 'No status', 'Statussiz'), '#9AA0A6']; }
-function dbChip(code) { const s = dbSt(code); return '<span class="dbc" style="--sc:' + s[2] + '"><i></i>' + esc(s[1]) + '</span>'; }
+S.db = { rows: null, cfg: { mode: 'ask', sheet: '', last: 0, err: '', rows: 0, on: 1 }, sug: [], edit: true, f: 'all', q: '', pick: '', pickXY: null, form: null, ed: null, set: false, sheetIn: '', busy: '', at: 0, sugOpen: false,
+  sort: { k: 'status', d: 1 }, grp: '', hide: ['co', 'loc', 'nxt', 'booked'], light: true, colsOpen: false };
+try { const v = JSON.parse(localStorage.getItem('mz_db_view2') || 'null'); if (v) { ['sort', 'grp', 'hide', 'light'].forEach((k) => { if (v[k] !== undefined) S.db[k] = v[k]; }); } } catch (e) {}
+function dbViewSave() { try { localStorage.setItem('mz_db_view2', JSON.stringify({ sort: S.db.sort, grp: S.db.grp, hide: S.db.hide, light: S.db.light })); } catch (e) {} }
+function dbSt(code) { return DB_ST.find((x) => x[0] === code) || [code || '', '—', 'transparent', 'var(--dbmute)']; }
+function dbChip(code) { const s = dbSt(code); return '<span class="dbc" style="background:' + s[2] + ';color:' + s[3] + '">' + esc(s[1]) + '</span>'; }
 function dbTime(ts) { if (!ts) return ''; const d = new Date(ts * 1000), now = new Date(), tm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
   return (days === 0 ? tr3('Сегодня ', 'Today ', 'Bugun ') : days === 1 ? tr3('Завтра ', 'Tomorrow ', 'Ertaga ') : String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0') + ' ') + tm; }
 function dbAgo(ts) { if (!ts) return ''; const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m < 2 ? tr3('сейчас', 'now', 'hozir') : m < 60 ? m + tr3(' мин', 'm', ' daq') : m < 1440 ? Math.round(m / 60) + tr3(' ч', 'h', ' soat') : Math.round(m / 1440) + tr3(' дн', 'd', ' kun'); }
 function dbSrc(r) { return ({ manual: tr3('вы', 'you', 'siz'), auto: tr3('бот', 'bot', 'bot'), sheet: 'Sheet', file: 'Excel', group: tr3('группа', 'group', 'guruh'), relay: 'Relay' })[r.src] || ''; }
 function dbDemo() { const n = Date.now() / 1000;
-  return [{ unit: '214', trailer: 'V53-1182', driver: 'Ivan Petrov', co: 'MY TRUCKING LLC', status: 'loaded', loc: 'I-84 E, OR', load: 'T-112X4SD4P', nxt: 'PDX9 · 12/04 06:40', booked: 'Amazon Relay', src: 'relay', upd: n - 300 },
-    { unit: '118', trailer: '53-0417', driver: 'Ahmed Karimov', co: 'MY TRUCKING LLC', status: 'later', ready_at: n + 5 * 3600, loc: 'Joliet, IL', note: '34h reset', src: 'auto', upd: n - 1200 },
-    { unit: '305', trailer: 'R-2291', driver: 'Bek Tursunov', co: 'SILK ROAD INC', status: 'ready', loc: 'Dallas, TX', src: 'sheet', upd: n - 2400 },
-    { unit: '412', trailer: 'V53-0988', driver: 'John Miller', co: 'SILK ROAD INC', status: 'atpu', loc: 'LGB8 · Rialto, CA', load: '1135RX7KL', nxt: 'SBD1 · 12/03 18:00', booked: 'TQL', src: 'relay', upd: n - 900 },
-    { unit: '507', trailer: '', driver: 'Ali Rahimov', co: 'MY TRUCKING LLC', status: 'rest', loc: 'Amarillo, TX', note: '10h break', src: 'auto', upd: n - 3600 },
-    { unit: '533', trailer: '53-0120', driver: 'Dilshod N.', co: 'SILK ROAD INC', status: 'home', note: 'Back 12/07', src: 'manual', upd: n - 86400 },
-    { unit: '621', trailer: 'V53-0034', driver: 'Sam Wilson', co: 'MY TRUCKING LLC', status: 'shop', loc: 'Ontario, CA', note: 'Tires', src: 'manual', upd: n - 7200 }]; }
+  const R = (disp, tag, load, driver, unit, trailer, phone, status, eta, pu, dl, note, x) => Object.assign({ disp, tag, load, driver, unit, trailer, phone, status, eta, pu, dl, note, src: 'sheet', upd: n - 900 }, x || {});
+  return [R('David', 'NEED CARB', '1000227225', 'ALBERTO ABREU', '95232', 'LOT 80737', '732-430-5668', 'covered', 'PU THU 2 AM', 'Greer, SC', 'Vacaville, CA', ''),
+    R('David', 'NO AMAZON', '140394', 'KEVIN DIAZ', '95133', 'ST509562', '830-631-9517', 'atpu', 'Rolling to drop trailer', 'Louisville, KY', 'Louisville, KY', ''),
+    R('David', 'CARB', '1020245', 'GUTIERREZ ESPINAL YELFRI', '618545', 'LOT 716418', '321-365-3322', 'loaded', 'DEL 09:00 THU', 'Greeley, CO', 'Mineola, TX', 'Lot 18072 dropped to Amazon'),
+    R('David', 'CARB', '1121381', 'CALEB LANE', '2060', 'PO', '(305) 951-2772', 'loaded', 'Ready 7am', 'Liberty, NC', 'Sparks, NV', ''),
+    R('David', '', '', 'CORY BURDETT', '208549', 'SM510478', '702-539-8347', 'shop', 'WBR on Friday', 'Dallas, TX', '', 'Asking load home 3–6 Dec'),
+    R('Ali Drivers', 'NO CARB', '71353', 'ZOAR FERRERAS O/O', '2027', 'ST508750', '(407) 487-0187', 'loaded', 'DEL 07:00 THU', 'Abingdon, VA', 'Quakertown, PA', ''),
+    R('Ali Drivers', 'NO CARB', '1873532', 'KEVIN GLANDEY', '2050', 'SS005496', '407-613-0627', 'loaded', 'DEL 22:10', 'Missouri City, TX', 'Chicago, IL', ''),
+    R('Ali Drivers', 'NO CARB', '4430694', 'KOFFI YEBOUA', '96104', 'SB000695', '720-984-3174', 'reserved', 'DEL 08:00 THU', 'Westminster, CO', 'Modesto, CA', ''),
+    R('Ali Drivers', 'NO CARB', '30001191', 'ARSALAN O/O', '2026', 'LOT 28744', '(727) 287-8691', 'home', 'Will drop Sun', '', 'Davenport, FL', '30001191 rescheduled Tue 11PM'),
+    R('Amazon Drivers', 'CARB', '', 'MUSTAFA IBRAHIM (CPM)', '526943', 'TM602060', '(352) 942-4878', 'deadhead', '', 'Tus5', '', '', { src: 'relay' }),
+    R('Amazon Drivers', 'CARB', '113WDGW18', 'AHMED ALTUNSI', '618551', 'PO', '(470) 551-6688', 'atpu', 'LAX9', 'Las Vegas, NV', 'Perris, CA', '', { src: 'relay' }),
+    R('Amazon Drivers', 'CARB', '1143VQ4ZC', 'SIRAAJ ELMABRUK', '551360', 'PO', '(386) 999-1053', 'dispatched', 'PU 20:00 WED', 'Victorville, CA', 'Tucson, AZ', 'Next load 115FFCCPV', { src: 'relay' }),
+    R('Amazon Drivers', 'CARB', '115MHW3WM', 'WILLIAM', '922-119', 'PO', '213 585 9035', 'loaded', 'DEL 22:47 WED', 'Spokane, WA', 'Boise, ID', ''),
+    R('Amazon Drivers', 'NO CARB', '1594268', 'LEWIS CLARENCE', '831647', 'PO', '215-930-3999', 'atdel', 'DEL 13:00 THU', 'Ocala, FL', 'Austell, GA', ''),
+    R('Amazon Drivers', 'CARB', '', 'LISANDRO BRUZON', '2070', 'LOT', '(786) 839-0365', 'later', '', 'Albuquerque, NM', '', 'Resting now', { ready_at: n + 5 * 3600 })]; }
 async function dbLoad(force) {
   if (!apiOn()) { if (!S.db.rows) { S.db.rows = dbDemo(); if (S.view === 'dboard') render(); } return; }
   if (!force && S.db.rows && Date.now() - S.db.at < 60000) return;
@@ -8330,48 +8342,69 @@ async function dbPost(path, data, okMsg) {
 function dbGroupOf(r) { return DB_FREE.indexOf(r.status) >= 0 ? 'free' : DB_OFF.indexOf(r.status) >= 0 ? 'off' : r.status ? 'busy' : 'none'; }
 function dbRowsShown() {
   const q = S.db.q.trim().toLowerCase(), f = S.db.f;
-  return (S.db.rows || []).filter((r) => (f === 'all' || dbGroupOf(r) === f || r.status === f) && (!q || [r.unit, r.trailer, r.driver, r.co, r.loc, r.load, r.note, r.nxt, r.booked, dbSt(r.status)[1]].join(' ').toLowerCase().indexOf(q) >= 0));
+  return (S.db.rows || []).filter((r) => (f === 'all' || dbGroupOf(r) === f || r.status === f) && (!q || [r.unit, r.trailer, r.driver, r.phone, r.co, r.disp, r.tag, r.eta, r.pu, r.dl, r.loc, r.load, r.note, r.nxt, r.booked, dbSt(r.status)[1]].join(' ').toLowerCase().indexOf(q) >= 0));
 }
-const DB_COLS = [['unit', 'Truck'], ['trailer', 'Trailer'], ['driver', 'Driver'], ['co', 'Company'], ['status', 'Status'], ['loc', 'Location'], ['load', 'Load ID'], ['nxt', 'Next stop'], ['booked', 'Booked from'], ['note', 'Note']];
-const DB_EDIT = ['trailer', 'driver', 'co', 'loc', 'load', 'nxt', 'booked', 'note'];
+const DB_ALLCOLS = [['tag', 'CARB'], ['load', 'LOAD ID'], ['driver', 'DRIVER'], ['unit', 'TRUCK'], ['trailer', 'TRAILER'], ['phone', 'PHONE'], ['status', 'STATUS'], ['eta', 'ETA'], ['pu', 'PU'], ['dl', 'DEL'],
+  ['co', 'COMPANY'], ['loc', 'LOCATION'], ['nxt', 'NEXT STOP'], ['booked', 'BOOKED FROM'], ['note', 'NOTE']];
+const DB_W = { tag: '94px', load: 'minmax(100px,.8fr)', driver: 'minmax(176px,1.5fr)', unit: '66px', trailer: '92px', phone: '124px', status: '130px', eta: 'minmax(120px,1fr)', pu: 'minmax(122px,1fr)', dl: 'minmax(122px,1fr)',
+  co: 'minmax(110px,.9fr)', loc: 'minmax(100px,.9fr)', nxt: 'minmax(100px,.9fr)', booked: 'minmax(90px,.8fr)', note: 'minmax(160px,1.6fr)' };
+const DB_EDIT = ['tag', 'load', 'driver', 'trailer', 'phone', 'eta', 'pu', 'dl', 'co', 'loc', 'nxt', 'booked', 'note'];
+function dbCols() { return DB_ALLCOLS.filter((c) => S.db.hide.indexOf(c[0]) < 0); }
+let DB_COLS = DB_ALLCOLS;
 function dbSortKey(r, k) {
   if (k === 'status') { const i = DB_ST.findIndex((x) => x[0] === r.status); return i < 0 ? 99 : i; }
   if (k === 'unit') { const m = String(r.unit || '').match(/\d+/); return m ? +m[0] : 1e9; }
-  if (k === 'ready') return r.status === 'later' && r.ready_at ? r.ready_at : (DB_FREE.indexOf(r.status) >= 0 ? 1 : 9e12);
-  if (k === 'upd') return -(r.upd || 0);
-  return String(r[k] || '').toLowerCase() || '\uffff';
+  if (k === 'eta') return r.status === 'later' && r.ready_at ? 'a' + String(r.ready_at) : (String(r.eta || '').toLowerCase() || '￿');
+  return String(r[k] || '').toLowerCase() || '￿';
 }
 function dbSorted(list) { const s = S.db.sort; return list.slice().sort((a, b) => { const x = dbSortKey(a, s.k), y = dbSortKey(b, s.k); const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y)); return (c || (dbSortKey(a, 'unit') - dbSortKey(b, 'unit'))) * s.d; }); }
-function dbCellText(r, k) {
-  if (k === 'ready') return r.status === 'later' && r.ready_at ? '<span class="dbt-blue">' + dbTime(r.ready_at) + '</span>' : (DB_FREE.indexOf(r.status) >= 0 ? '<span class="dbt-green">' + tr3('Сейчас', 'Now', 'Hozir') + '</span>' : '<span class="dbt-mute">—</span>');
-  if (k === 'upd') return '<span class="dbt-mute">' + esc(dbSrc(r)) + (r.upd ? ' · ' + dbAgo(r.upd) : '') + '</span>';
-  const v = r[k] || ''; return v ? esc(v) : '<span class="dbt-mute">—</span>';
+function dbGrpMode() { const g = S.db.grp; if (g) return g; return (S.db.rows || []).some((r) => r.disp) ? 'disp' : 'status'; }
+function dbGroups(list) {
+  const sorted = dbSorted(list), g = dbGrpMode(), out = [];
+  if (g === 'status') DB_ST.concat([['', '—', 'transparent', '']]).forEach((s) => { const xs = sorted.filter((r) => (r.status || '') === s[0]); if (xs.length) out.push([s[0] ? dbChip(s[0]) : '<span>' + tr3('Без статуса', 'No status', 'Statussiz') + '</span>', xs]); });
+  else if (g === 'disp' || g === 'co') { const k = g; [...new Set(sorted.map((r) => r[k] || ''))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)).forEach((v) => out.push(['<span>' + esc(v || (k === 'disp' ? tr3('Без диспетчера', 'No dispatcher', 'Dispetchersiz') : tr3('Без компании', 'No company', 'Kompaniyasiz'))) + '</span>', sorted.filter((r) => (r[k] || '') === v)])); }
+  else out.push(['', sorted]);
+  return out;
+}
+function dbTrl(v) { const t = String(v || '').trim(); if (!t) return ''; if (/^lot\b/i.test(t)) return 'lot'; if (/^po$/i.test(t)) return 'po'; return /^[a-z]{1,3}\s?\d/i.test(t) ? 'rent' : ''; }
+function dbTag(v) { const t = String(v || '').trim(); if (!t) return ''; const cls = /need/i.test(t) ? 'need' : /^no/i.test(t) ? 'no' : /carb/i.test(t) ? 'ok' : 'x'; return '<span class="dbtag ' + cls + '">' + esc(t.toUpperCase()) + '</span>'; }
+function dbNoteHot(v) { return /home|need|asap|urgent|resched|hospital|cancel|late|broke|police|accident|срочно|домой/i.test(v || ''); }
+function dbCell(r, k) {
+  const v = r[k] || '';
+  if (k === 'tag') return v ? dbTag(v) : '';
+  if (k === 'eta') return r.status === 'later' && r.ready_at && !v ? '<span class="dbblue">READY ' + esc(dbTime(r.ready_at).replace(/^(Сегодня|Today|Bugun) /, '').toUpperCase()) + '</span>' : esc(v);
+  if (k === 'note') return '<span class="' + (dbNoteHot(v) ? 'dbhot' : '') + '">' + esc(v) + '</span>';
+  return esc(v);
 }
 function dbGrid(list) {
-  const ed = S.db.ed, edit = (k) => DB_EDIT.indexOf(k) >= 0, so = S.db.sort;
-  const arrow = (k) => so.k === k ? '<svg width="9" height="9" viewBox="0 0 10 10" style="margin-left:4px;transform:rotate(' + (so.d > 0 ? 0 : 180) + 'deg)"><path d="M5 2v6M2.5 5.5L5 8l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>' : '';
-  const head = '<div class="dbg-h">' + DB_COLS.map((c) => '<button data-dbsort="' + c[0] + '" class="' + (so.k === c[0] ? 'on' : '') + '">' + c[1] + arrow(c[0]) + '</button>').join('') + '</div>';
-  const groups = [], sorted = dbSorted(list);
-  if (S.db.grp === 'status') DB_ST.concat([['', '', '']]).forEach((s) => { const xs = sorted.filter((r) => (r.status || '') === s[0]); if (xs.length) groups.push([dbChip(s[0]), xs]); });
-  else if (S.db.grp === 'co') [...new Set(sorted.map((r) => r.co || ''))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)).forEach((co) => groups.push(['<b class="dbg-co">' + esc(co || tr3('Без компании', 'No company', 'Kompaniyasiz')) + '</b>', sorted.filter((r) => (r.co || '') === co)]));
-  else groups.push(['', sorted]);
-  const body = groups.map(([label, xs]) => (label ? '<div class="dbg-grp"><div>' + label + '<span class="dbg-n">' + xs.length + '</span></div></div>' : '') +
-    xs.map((r) => '<div class="dbg-r">' + DB_COLS.map((c) => {
+  const cols = dbCols(), ed = S.db.ed, so = S.db.sort, tpl = cols.map((c) => DB_W[c[0]]).join(' ');
+  const arrow = (k) => so.k === k ? (so.d > 0 ? ' ↑' : ' ↓') : '';
+  const head = '<div class="dbg-h" style="grid-template-columns:' + tpl + '">' + cols.map((c) => '<button data-dbsort="' + c[0] + '" class="' + (so.k === c[0] ? 'on' : '') + '">' + c[1] + arrow(c[0]) + '</button>').join('') + '</div>';
+  const body = dbGroups(list).map(([label, xs]) => (label ? '<div class="dbg-grp">' + label + '<b>' + xs.length + '</b></div>' : '') +
+    xs.map((r) => '<div class="dbg-r" style="grid-template-columns:' + tpl + '">' + cols.map((c) => {
       const k = c[0];
-      if (k === 'unit') return '<div class="dbg-c dbg-unit" style="--gc:' + dbSt(r.status)[2] + '" title="' + esc(tr3('Изменено: ', 'Changed: ', 'Oʻzgardi: ') + dbSrc(r) + (r.upd ? ' · ' + dbAgo(r.upd) : '')) + '"><button data-dbedit="' + esc(r.unit) + '">' + esc(r.unit) + '</button></div>';
-      if (k === 'status') return '<div class="dbg-c" style="gap:6px"><button class="dbg-st" data-dbpick="' + esc(r.unit) + '">' + dbChip(r.status) + '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>' + (r.status === 'later' && r.ready_at ? '<span class="dbt-blue" style="font-size:12.5px">' + dbTime(r.ready_at).replace(/^(Сегодня|Today|Bugun) /, '') + '</span>' : '') + '</div>';
-      if (ed && ed.unit === r.unit && ed.k === k) return '<div class="dbg-c dbg-on"><input id="dbEd" value="' + esc(r[k] || '') + '" maxlength="120"></div>';
-      return '<div class="dbg-c' + (edit(k) ? ' dbg-e" data-dbcell="' + esc(r.unit) + '|' + k : '') + '" title="' + esc(r[k] || '') + '">' + dbCellText(r, k) + '</div>';
+      if (k === 'unit') return '<div class="dbg-c dbg-unit" title="' + esc(tr3('Изменено: ', 'Changed: ', 'Oʻzgardi: ') + dbSrc(r) + (r.upd ? ' · ' + dbAgo(r.upd) : '')) + '"><button data-dbedit="' + esc(r.unit) + '">' + esc(r.unit) + '</button></div>';
+      if (k === 'status') { const s = dbSt(r.status); return '<button class="dbg-c dbg-st" data-dbpick="' + esc(r.unit) + '" style="background:' + s[2] + ';color:' + s[3] + '"><span class="dbv">' + esc(s[1]) + '</span><svg width="9" height="9" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>'; }
+      if (ed && ed.unit === r.unit && ed.k === k) return '<div class="dbg-c dbg-on"><input id="dbEd" value="' + esc(r[k] || '') + '" maxlength="200"></div>';
+      const tr = k === 'trailer' ? dbTrl(r.trailer) : '';
+      return '<div class="dbg-c dbg-' + k + (tr ? ' trl-' + tr : '') + (DB_EDIT.indexOf(k) >= 0 ? ' dbg-e" data-dbcell="' + esc(r.unit) + '|' + k : '') + '" title="' + esc(r[k] || '') + '"><span class="dbv">' + dbCell(r, k) + '</span></div>';
     }).join('') + '</div>').join('')).join('');
-  return '<div class="dbg"><div class="dbg-in">' + head + body + '</div></div>';
+  return '<div class="dbg' + (S.db.light ? ' dblight' : '') + '"><div class="dbg-in">' + head + body + '</div></div>';
 }
 function dbList(list) {
-  return '<div class="dbl">' + dbSorted(list).map((r) => {
-    const meta = [r.status === 'later' && r.ready_at ? dbTime(r.ready_at) : '', r.loc, r.load, r.nxt ? '→ ' + r.nxt : '', r.booked, r.note].filter(Boolean).map(esc).join(' · ');
-    const sub = [r.trailer ? 'TRL ' + r.trailer : '', r.co].filter(Boolean).map(esc).join(' · ');
-    return '<div class="dbl-r" style="--gc:' + dbSt(r.status)[2] + '"><button class="dbl-main" data-dbedit="' + esc(r.unit) + '"><span class="dbl-top"><b>' + esc(r.unit) + '</b><span>' + esc(r.driver || '') + '</span></span>' + (sub ? '<span class="dbl-sub">' + sub + '</span>' : '') + (meta ? '<span class="dbl-meta">' + meta + '</span>' : '') + '</button>' +
-      '<button class="dbg-st" data-dbpick="' + esc(r.unit) + '">' + dbChip(r.status) + '</button></div>';
-  }).join('') + '</div>';
+  return '<div class="dbl' + (S.db.light ? ' dblight' : '') + '">' + dbGroups(list).map(([label, xs]) => (label ? '<div class="dbg-grp">' + label + '<b>' + xs.length + '</b></div>' : '') + xs.map((r) => {
+    const s = dbSt(r.status), route = [r.pu, r.dl].filter(Boolean).map(esc).join(' → ');
+    const meta = [r.eta || (r.status === 'later' && r.ready_at ? 'READY ' + dbTime(r.ready_at) : ''), r.load].filter(Boolean).map(esc).join(' · ');
+    return '<div class="dbl-r"><button class="dbl-main" data-dbedit="' + esc(r.unit) + '"><span class="dbl-top"><b>' + esc(r.unit) + '</b><span>' + esc(r.driver || '') + '</span></span>' +
+      '<span class="dbl-sub">' + (r.trailer ? '<span class="dbl-trl trl-' + dbTrl(r.trailer) + '">' + esc(r.trailer) + '</span>' : '') + (r.tag ? dbTag(r.tag) : '') + (route ? '<span>' + route + '</span>' : '') + '</span>' +
+      (meta || r.note ? '<span class="dbl-meta">' + meta + (r.note ? (meta ? ' · ' : '') + '<span class="' + (dbNoteHot(r.note) ? 'dbhot' : '') + '">' + esc(r.note) + '</span>' : '') + '</span>' : '') + '</button>' +
+      '<button class="dbl-st" data-dbpick="' + esc(r.unit) + '" style="background:' + s[2] + ';color:' + s[3] + '">' + esc(s[1]) + '</button></div>';
+  }).join('')).join('') + '</div>';
+}
+function dbColsMenu() {
+  if (!S.db.colsOpen) return '';
+  return '<div class="dbov clear" data-dbclose="1"><div class="dbmenu" style="right:24px;top:' + (S.db.colsY || 200) + 'px;left:auto"><div class="dbm-h">' + tr3('Колонки', 'Columns', 'Ustunlar') + '</div>' +
+    DB_ALLCOLS.filter((c) => ['unit', 'driver', 'status'].indexOf(c[0]) < 0).map((c) => { const on = S.db.hide.indexOf(c[0]) < 0; return '<button class="dbm-i' + (on ? ' on' : '') + '" data-dbcol="' + c[0] + '"><span>' + c[1] + '</span>' + (on ? ic('check', 14, 'currentColor', 2.4) : '') + '</button>'; }).join('') + '</div></div>';
 }
 function dbSugBar() {
   const sg = S.db.sug || []; if (!sg.length) return '';
@@ -8420,8 +8453,9 @@ function dbForm() {
   if (!S.db.form) return '';
   const f = S.db.form, inp = (k, ph, lab) => '<label class="dbf"><span>' + lab + '</span><input class="dbin" data-dbf="' + k + '" value="' + esc(f[k] || '') + '" placeholder="' + esc(ph) + '"></label>';
   return '<div class="dbov" data-dbclose="1"><div class="dbpanel"><div class="dbp-h"><b>' + (f.old ? tr3('Трак ', 'Truck ', 'Trak ') + esc(f.old) : tr3('Новый трак', 'New truck', 'Yangi trak')) + '</b><button class="dbx" data-dbclose="1" aria-label="Close">' + ic('x', 16, 'currentColor', 2) + '</button></div>' +
-    '<div class="dbp-s"><div class="dbf2">' + inp('unit', '214', tr3('Трак', 'Truck', 'Trak')) + inp('trailer', 'V53-1182', tr3('Трейлер', 'Trailer', 'Treyler')) + inp('driver', 'Ivan Petrov', tr3('Водитель', 'Driver', 'Haydovchi')) + inp('co', 'MY TRUCKING LLC', tr3('Компания', 'Company', 'Kompaniya')) + inp('loc', 'Dallas, TX', tr3('Где сейчас', 'Location', 'Qayerda')) + inp('load', 'T-112X4SD4P', 'Load ID') + inp('nxt', 'PDX9 · 12/04 06:40', tr3('Следующая точка', 'Next stop', 'Keyingi nuqta')) +
-    inp('booked', 'TQL, Amazon Relay…', 'Booked from') + inp('phone', '+1 …', tr3('Телефон', 'Phone', 'Telefon')) + '</div>' + inp('note', '34h reset, back 12/07…', tr3('Заметка', 'Note', 'Izoh')) + '</div>' +
+    '<div class="dbp-s"><div class="dbf2">' + inp('unit', '95232', 'Truck') + inp('trailer', 'LOT 80737 / PO', 'Trailer') + inp('driver', 'ALBERTO ABREU', 'Driver') + inp('phone', '732-430-5668', 'Phone') +
+      inp('load', '1000227225', 'Load ID') + inp('tag', 'CARB / NO CARB', 'CARB') + inp('eta', 'PU THU 2 AM', 'ETA') + inp('disp', 'David', tr3('Диспетчер (группа)', 'Dispatcher (group)', 'Dispetcher (guruh)')) +
+      inp('pu', 'Greer, SC', 'PU') + inp('dl', 'Vacaville, CA', 'DEL') + inp('co', 'MY TRUCKING LLC', 'Company') + inp('booked', 'TQL / Amazon Relay', 'Booked from') + '</div>' + inp('note', '34h reset, back 12/07…', 'Note') + '</div>' +
     '<div class="dbp-f">' + (f.old ? '<button class="dbbtn danger" data-dbdel="' + esc(f.old) + '">' + (f.sure ? tr3('Да, убрать', 'Yes, remove', 'Ha, olib tashlash') : tr3('Убрать с борда', 'Remove', 'Olib tashlash')) + '</button>' : '<span></span>') +
     '<div class="dbp-btns"><button class="dbbtn" data-dbclose="1">' + tr3('Отмена', 'Cancel', 'Bekor') + '</button><button class="dbbtn primary" data-dbsave="1">' + tr3('Сохранить', 'Save', 'Saqlash') + '</button></div></div></div></div>';
 }
@@ -8438,56 +8472,70 @@ function vDboard() {
   return '<div class="col mz-in dbwrap" style="gap:12px">' + head(tools) +
     (apiOn() ? '' : '<div class="dbnote">' + tr3('Пример. Ваши траки появятся, когда вы откроете окно из бота.', 'Example. Your trucks appear when you open the window from the bot.', 'Namuna. Traklaringiz oynani botdan ochganda chiqadi.') + '</div>') +
     '<div class="dbbar"><div class="dbtabs">' + tabs.map((t) => '<button class="' + (f === t[0] ? 'on' : '') + '" data-dbf2="' + t[0] + '">' + t[1] + '<span>' + t[2] + '</span></button>').join('') + (!isTab ? '<button class="on" data-dbf2="all">' + esc(dbSt(f)[1]) + '<span>×</span></button>' : '') + '</div>' +
-      '<div class="dbbar-r"><div class="dbgrp"><span>' + tr3('Группы', 'Group', 'Guruh') + '</span>' + [['status', tr3('Статус', 'Status', 'Status')], ['co', tr3('Компания', 'Company', 'Kompaniya')], ['none', tr3('Нет', 'None', 'Yoʻq')]].map((g) => '<button class="' + (S.db.grp === g[0] ? 'on' : '') + '" data-dbgrp="' + g[0] + '">' + g[1] + '</button>').join('') + '</div>' +
-      (isWide() ? '' : '<select id="dbSort" class="dbsel">' + DB_COLS.filter((c) => ['unit', 'status', 'co', 'driver', 'trailer'].indexOf(c[0]) >= 0).map((c) => '<option value="' + c[0] + '"' + (S.db.sort.k === c[0] ? ' selected' : '') + '>' + tr3('Сортировка: ', 'Sort: ', 'Saralash: ') + c[1] + '</option>').join('') + '</select>') +
-      '<label class="dbsearch">' + ic('search', 15, 'var(--muted)', 2) + '<input id="dbQ" value="' + esc(S.db.q) + '" placeholder="' + tr3('Поиск: трак, трейлер, load ID…', 'Search: truck, trailer, load ID…', 'Qidiruv: trak, treyler, load ID…') + '"></label></div></div>' +
+      '<div class="dbbar-r"><div class="dbgrp"><span>' + tr3('Группы', 'Group', 'Guruh') + '</span>' + [['disp', tr3('Диспетчер', 'Dispatcher', 'Dispetcher')], ['status', tr3('Статус', 'Status', 'Status')], ['co', tr3('Компания', 'Company', 'Kompaniya')], ['none', tr3('Нет', 'None', 'Yoʻq')]].map((g) => '<button class="' + (dbGrpMode() === g[0] ? 'on' : '') + '" data-dbgrp="' + g[0] + '">' + g[1] + '</button>').join('') + '</div>' +
+      (isWide() ? '<button class="dbbtn sm" data-dbcolsbtn="1">' + tr3('Колонки', 'Columns', 'Ustunlar') + '</button>' : '') + '<button class="dbbtn sm" data-dblight="1" title="' + tr3('Светлая или тёмная таблица', 'Light or dark table', 'Yorugʻ yoki qorongʻi jadval') + '">' + (S.db.light ? tr3('Тёмная', 'Dark', 'Qorongʻi') : tr3('Светлая', 'Light', 'Yorugʻ')) + '</button>' +
+      (isWide() ? '' : '<select id="dbSort" class="dbsel">' + DB_ALLCOLS.filter((c) => ['unit', 'status', 'driver', 'trailer', 'eta', 'pu', 'dl', 'co'].indexOf(c[0]) >= 0).map((c) => '<option value="' + c[0] + '"' + (S.db.sort.k === c[0] ? ' selected' : '') + '>' + tr3('Сортировка: ', 'Sort: ', 'Saralash: ') + c[1] + '</option>').join('') + '</select>') +
+      '<label class="dbsearch">' + ic('search', 15, 'var(--muted)', 2) + '<input id="dbQ" value="' + esc(S.db.q) + '" placeholder="' + tr3('Поиск: трак, водитель, трейлер, load ID, город…', 'Search: truck, driver, trailer, load ID, city…', 'Qidiruv: trak, haydovchi, treyler, load ID…') + '"></label></div></div>' +
     dbSugBar() +
     (list.length ? (isWide() ? dbGrid(list) : dbList(list)) : '<div class="dbempty"><b>' + (all.length ? tr3('Ничего не нашлось', 'Nothing found', 'Hech narsa topilmadi') : tr3('Борд пока пустой', 'The board is empty', 'Bord hali boʻsh')) + '</b><span>' + (all.length ? '' : tr3('Траки появятся сами из групп водителей (UNIT в названии), из Relay или из вашей таблицы. Или добавьте вручную.', 'Trucks appear by themselves from driver groups (UNIT in the name), Relay or your sheet. Or add one by hand.', 'Traklar guruhlardan, Relaydan yoki jadvalingizdan oʻzi chiqadi.')) + '</span>' + (all.length ? '' : '<div class="dbp-btns"><button class="dbbtn" data-dbset="1">' + tr3('Подключить Google Sheet', 'Connect a Google Sheet', 'Google Sheet ulash') + '</button><button class="dbbtn primary" data-dbadd="1">' + tr3('Добавить трак', 'Add a truck', 'Trak qoʻshish') + '</button></div>') + '</div>') +
     '<div class="dbfoot">' + ({ auto: tr3('Умный статус: автоматически', 'Smart status: automatic', 'Aqlli status: avtomatik'), ask: tr3('Умный статус: спрашивать', 'Smart status: ask first', 'Aqlli status: soʻrash'), off: tr3('Умный статус: только предупреждать', 'Smart status: warn only', 'Aqlli status: faqat ogohlantirish') })[c.mode || 'ask'] +
       (c.sheet ? ' · Google Sheet ' + (c.err ? tr3('— ошибка', '— error', '— xato') : '· ' + dbAgo(c.last)) : '') + ' · <button class="dbl-link" data-dbset="1">' + tr3('Настроить', 'Settings', 'Sozlash') + '</button></div>' +
-    dbMenu() + dbForm() + dbSettings() + '</div>';
+    dbMenu() + dbColsMenu() + dbForm() + dbSettings() + '</div>';
 }
 VIEWS.dboard = vDboard;
 (function () {
   const st = document.createElement('style');
   st.textContent = [
-    '.dbwrap{--dbl:var(--line2);--dbh:var(--raised)}',
+    '.dbwrap{--dbl:var(--line2);--dbh:var(--raised);--dbmute:var(--faint)}',
+    '.app.wide .content:has(.dbwrap),.content:has(.dbwrap){max-width:none}',
     '.dbtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.dbtools{display:flex;gap:8px}',
     '.dbbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
-    '.dbbtn:hover{background:var(--raised)}.dbbtn.icon{width:36px;padding:0}.dbbtn.primary{background:var(--mint);border-color:var(--mint);color:var(--on-mint);font-weight:600}.dbbtn.primary:hover{filter:brightness(1.05)}.dbbtn.danger{color:var(--red);border-color:var(--red-bd)}',
+    '.dbbtn:hover{background:var(--raised)}.dbbtn.icon{width:36px;padding:0}.dbbtn.sm{height:32px;padding:0 11px;font-size:12.5px}.dbbtn.primary{background:var(--mint);border-color:var(--mint);color:var(--on-mint);font-weight:600}.dbbtn.danger{color:var(--red);border-color:var(--red-bd)}',
     '.dbnote{font-size:13px;color:var(--muted);padding:9px 12px;border:1px dashed var(--line);border-radius:9px}',
     '.dbbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line)}',
     '.dbtabs{display:flex;gap:2px;overflow-x:auto}.dbtabs button{height:38px;padding:0 12px;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:500 13.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;margin-bottom:-1px}',
-    '.dbtabs button span{margin-left:6px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}.dbtabs button.on{color:var(--text);border-bottom-color:var(--mint)}.dbtabs button.on span{color:var(--sub)}',
-    '.dbsearch{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--input);width:220px;max-width:100%}.dbsearch input{border:0;background:none;outline:none;color:var(--text);font:13.5px Inter,system-ui,sans-serif;width:100%}',
-    '.dbc{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font:500 12.5px Inter,system-ui,sans-serif;white-space:nowrap;color:var(--text);background:color-mix(in srgb,var(--sc) 14%,transparent)}.dbc i{width:7px;height:7px;border-radius:2px;background:var(--sc);flex:none}',
-    '.dbg{border:1px solid var(--line);border-radius:10px;overflow:auto;background:var(--card);max-height:calc(100vh - 260px)}.dbg-in{min-width:1140px}',
-    '.dbg-h,.dbg-r{display:grid;grid-template-columns:70px 88px minmax(120px,1.1fr) minmax(120px,1fr) 206px minmax(110px,1fr) 112px minmax(120px,1fr) minmax(90px,.8fr) minmax(100px,1fr)}',
-    '.dbg-h{position:sticky;top:0;z-index:2;background:var(--dbh);border-bottom:1px solid var(--line)}.dbg-h button{padding:0 10px;height:34px;display:flex;align-items:center;background:none;border:0;border-right:1px solid var(--dbl);font:500 12px Inter,system-ui,sans-serif;color:var(--muted);cursor:pointer;text-align:left;white-space:nowrap}.dbg-h button:hover{color:var(--text)}.dbg-h button.on{color:var(--text)}.dbg-h button:last-child{border-right:0}',
-    '.dbg-h button:first-child,.dbg-unit{position:sticky;left:0;z-index:1;background:var(--card)}.dbg-h button:first-child{background:var(--dbh)}.dbg-r:hover .dbg-unit{background:var(--dbh)}.dbg-unit{box-shadow:inset 3px 0 0 var(--gc)}.dbg-co{font:600 13px Inter,system-ui,sans-serif}',
-    '.dbbar-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.dbgrp{display:flex;align-items:center;gap:2px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px}.dbgrp span{font-size:12px;color:var(--muted);padding:0 6px}.dbgrp button{height:26px;padding:0 9px;border:0;border-radius:6px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}.dbgrp button.on{background:var(--raised);color:var(--text)}',
-    '.dbsel{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);font:13px Inter,system-ui,sans-serif;padding:0 8px}.dbl-r{box-shadow:inset 3px 0 0 var(--gc)}.dbl-sub{font-size:12.5px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
-    '.dbg-grp{padding:10px 10px 6px;border-bottom:1px solid var(--dbl);background:var(--card)}.dbg-grp>div{display:flex;align-items:center;gap:8px}.dbg-n{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}',
-    '.dbg-r{border-bottom:1px solid var(--dbl)}.dbg-r:hover{background:var(--dbh)}.dbg-c{min-height:38px;padding:0 10px;display:flex;align-items:center;font:13.5px Inter,system-ui,sans-serif;color:var(--text);border-right:1px solid var(--dbl);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.dbg-c:last-child{border-right:0}',
-    '.dbg-e{cursor:text}.dbg-e:hover{box-shadow:inset 0 0 0 1px var(--line3)}.dbg-on{padding:0;box-shadow:inset 0 0 0 2px var(--mint)}.dbg-on input{width:100%;height:38px;border:0;background:var(--input);color:var(--text);padding:0 9px;font:13.5px Inter,system-ui,sans-serif;outline:none}',
-    '.dbg-unit button{background:none;border:0;padding:0;color:var(--text);font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}.dbg-unit button:hover{text-decoration:underline}',
-    '.dbg-st{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:3px;border-radius:7px;color:var(--muted);cursor:pointer}.dbg-st:hover{background:var(--dbh)}',
-    '.dbt-mute{color:var(--faint)}.dbt-blue{color:#5B8DEF;font-weight:500}.dbt-green{color:var(--mint-t);font-weight:500}.dbt-warn{color:var(--amber);font-weight:500}',
-    '.dbl{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}.dbl-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--dbl)}.dbl-r:last-child{border-bottom:0}',
-    '.dbl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;cursor:pointer}.dbl-top{display:flex;gap:8px;align-items:baseline;min-width:0}.dbl-top b{font-size:14.5px;font-variant-numeric:tabular-nums}.dbl-top span{font-size:13.5px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
-    '.dbl-meta{font-size:12.5px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+    '.dbtabs button span{margin-left:6px;font-size:12px;color:var(--faint)}.dbtabs button.on{color:var(--text);border-bottom-color:var(--mint)}.dbtabs button.on span{color:var(--sub)}',
+    '.dbbar-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.dbgrp{display:flex;align-items:center;gap:2px;height:32px;padding:2px;border:1px solid var(--line);border-radius:8px}.dbgrp span{font-size:12px;color:var(--muted);padding:0 6px}',
+    '.dbgrp button{height:26px;padding:0 9px;border:0;border-radius:6px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}.dbgrp button.on{background:var(--raised);color:var(--text)}',
+    '.dbsel{height:32px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);font:13px Inter,system-ui,sans-serif;padding:0 8px}',
+    '.dbsearch{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--input);width:260px;max-width:100%}.dbsearch input{border:0;background:none;outline:none;color:var(--text);font:13.5px Inter,system-ui,sans-serif;width:100%}',
+    '.dbc{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font:700 11px Inter,system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}',
+    /* the grid: dense, readable, light like a sheet (or dark) */
+    '.dbg{border:1px solid var(--line);border-radius:8px;overflow:auto;background:var(--card);max-height:calc(100vh - 230px)}.dbg-in{min-width:max-content}',
+    '.dblight{--card:#fff;--dbh:#F3F5F8;--dbl:#E3E7EC;--text:#121722;--sub:#3A4352;--muted:#6B7584;--dbmute:#9AA3AF;--line:#D9DEE5;--input:#fff;--raised:#EEF1F5;color-scheme:light}',
+    '.dbg-h,.dbg-r{display:grid}.dbg-h{position:sticky;top:0;z-index:3;background:var(--dbh);border-bottom:1px solid var(--line)}',
+    '.dbg-h button{height:32px;padding:0 8px;background:none;border:0;border-right:1px solid var(--dbl);font:700 11px Inter,system-ui,sans-serif;letter-spacing:.05em;color:var(--muted);cursor:pointer;text-align:center;white-space:nowrap}.dbg-h button:hover,.dbg-h button.on{color:var(--text)}',
+    '.dbg-grp{position:sticky;left:0;display:flex;align-items:center;justify-content:center;gap:8px;height:28px;background:var(--dbh);border-bottom:1px solid var(--dbl);font:700 12.5px Inter,system-ui,sans-serif;color:var(--sub);letter-spacing:.02em}.dbg-grp b{font-size:11px;color:var(--muted);font-weight:600}',
+    '.dbg-r{border-bottom:1px solid var(--dbl);background:var(--card)}.dbg-r:hover{background:var(--dbh)}',
+    '.dbg-c{min-height:30px;padding:0 6px;display:flex;align-items:center;justify-content:center;text-align:center;font:500 12.5px Inter,system-ui,sans-serif;color:var(--text);border-right:1px solid var(--dbl);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}',
+    '.dbg-c>span{overflow:hidden;text-overflow:ellipsis}.dbv{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbg-driver{font-weight:600;text-transform:uppercase;letter-spacing:.01em}.dbg-load,.dbg-unit button,.dbg-phone{font-variant-numeric:tabular-nums}.dbg-note{justify-content:flex-end;text-align:right}',
+    '.dbg-e{cursor:text}.dbg-e:hover{box-shadow:inset 0 0 0 1px var(--muted)}.dbg-on{padding:0;box-shadow:inset 0 0 0 2px #1A73E8}.dbg-on input{width:100%;height:30px;border:0;background:var(--input);color:var(--text);padding:0 8px;font:500 12.5px Inter,system-ui,sans-serif;outline:none;text-align:center}',
+    '.dbg-unit{position:sticky;left:0;z-index:1;background:inherit}.dbg-unit button{background:none;border:0;padding:0;color:var(--text);font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}.dbg-unit button:hover{text-decoration:underline}',
+    '.dbg-st{border:0;border-right:1px solid rgba(0,0,0,.08);cursor:pointer;font:800 11.5px Inter,system-ui,sans-serif;letter-spacing:.04em;gap:6px;justify-content:space-between}.dbg-st:hover{filter:brightness(1.06)}.dbg-st svg{opacity:.75;flex:none}',
+    '.trl-lot{background:#F6E05E;color:#2A2000;font-weight:700}.trl-rent{background:#F59E57;color:#2E1300;font-weight:700}.trl-po{color:var(--muted)}',
+    '.dbtag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:10px;font:700 10.5px Inter,system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap}',
+    '.dbtag.ok{background:#E3F4E8;color:#17663A;border:1px solid #9FD3B1}.dbtag.no{background:#F1F2F4;color:#555E6B;border:1px solid #D5D9DF}.dbtag.need{background:#D93A3A;color:#fff}.dbtag.x{background:#EEF1F5;color:#3A4352}',
+    '.dbhot{color:#D93025;font-weight:600}.dbblue{color:#1A73E8;font-weight:700}',
+    /* phone list */
+    '.dbl{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}.dbl .dbg-grp{position:static}.dbl-r{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--dbl);background:var(--card)}',
+    '.dbl-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;background:none;border:0;padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer}.dbl-top{display:flex;gap:8px;align-items:baseline;min-width:0}.dbl-top b{font-size:14.5px}.dbl-top span{font-size:13px;font-weight:600;text-transform:uppercase;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+    '.dbl-sub{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--sub);overflow:hidden;white-space:nowrap}.dbl-trl{padding:1px 6px;border-radius:4px;font-size:11.5px}.dbl-meta{font-size:12.5px;color:var(--muted);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+    '.dbl-st{flex:none;border:0;border-radius:6px;height:28px;padding:0 9px;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}',
+    /* suggestions, footer, empty */
     '.dbs{border:1px solid var(--line);border-left:3px solid #8B5CF6;border-radius:10px;background:var(--card);overflow:hidden}.dbs-h{width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:none;border:0;color:var(--text);font:13.5px Inter,system-ui,sans-serif;cursor:pointer;text-align:left}.dbs-h b{flex:1;font-weight:500}',
     '.dbs-dot{width:8px;height:8px;border-radius:50%;background:#8B5CF6;flex:none}.dbs-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--dbl);flex-wrap:wrap}.dbs-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:13.5px}',
-    '.dbs-u{font-weight:600;font-variant-numeric:tabular-nums}.dbs-why{font-size:12.5px;color:var(--muted)}.dbs-b{display:flex;gap:4px}',
+    '.dbs-u{font-weight:600}.dbs-why{font-size:12.5px;color:var(--muted)}.dbs-b{display:flex;gap:4px}.dbt-mute{color:var(--faint)}.dbt-warn{color:var(--amber);font-weight:500}',
     '.dbl-link{background:none;border:0;padding:4px 8px;border-radius:6px;color:var(--muted);font:500 13px Inter,system-ui,sans-serif;cursor:pointer}.dbl-link:hover{background:var(--raised);color:var(--text)}.dbl-link.strong{color:var(--mint-t)}',
     '.dbfoot{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;flex-wrap:wrap}',
     '.dbempty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:40px 20px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.dbempty b{font-size:15px}.dbempty span{font-size:13.5px;color:var(--muted);max-width:440px;line-height:1.5}',
+    /* menus and panels */
     '.dbov{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}.dbov.clear{background:transparent;display:block}',
-    '.dbmenu{position:fixed;width:260px;max-height:80vh;overflow:auto;background:var(--side);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 18px 48px rgba(0,0,0,.35)}.dbmenu.sheet{position:relative;width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:8px 8px 14px}',
-    '.dbm-h{padding:8px 10px 6px;font:600 12.5px Inter,system-ui,sans-serif;color:var(--muted)}.dbm-i{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;background:none;border:0;color:var(--text);cursor:pointer}.dbm-i:hover,.dbm-i.on{background:var(--raised)}',
+    '.dbmenu{position:fixed;width:230px;max-height:80vh;overflow:auto;background:var(--side);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 18px 48px rgba(0,0,0,.35)}.dbmenu.sheet{position:relative;width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:8px 8px 14px}',
+    '.dbm-h{padding:8px 10px 6px;font:600 12.5px Inter,system-ui,sans-serif;color:var(--muted)}.dbm-i{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border-radius:7px;background:none;border:0;color:var(--text);cursor:pointer;font:500 13px Inter,system-ui,sans-serif}.dbm-i:hover,.dbm-i.on{background:var(--raised)}',
+    '.dbm-i .dbc{height:24px;min-width:124px;justify-content:center}',
     '.dbm-f{display:flex;flex-direction:column;gap:6px;padding:10px 8px 4px;margin-top:6px;border-top:1px solid var(--line)}.dbm-f span{font-size:12px;color:var(--muted)}.dbm-f input{height:34px;border:1px solid var(--line);border-radius:7px;background:var(--input);color:var(--text);padding:0 8px;font:13px Inter,system-ui,sans-serif}',
     '.dbpanel{width:min(520px,100%);max-height:90vh;overflow:auto;background:var(--side);border:1px solid var(--line);border-radius:14px 14px 0 0;display:flex;flex-direction:column}',
-    '@media(min-width:760px){.dbov:not(.clear){align-items:stretch;justify-content:flex-end}.dbpanel{border-radius:0;max-height:none;height:100%;width:440px;border-width:0 0 0 1px}}',
+    '@media(min-width:760px){.dbov:not(.clear){align-items:stretch;justify-content:flex-end}.dbpanel{border-radius:0;max-height:none;height:100%;width:460px;border-width:0 0 0 1px}}',
     '.dbp-h{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}.dbp-h b{font-size:16px}.dbx{width:30px;height:30px;border-radius:7px;border:0;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}.dbx:hover{background:var(--raised)}',
     '.dbp-s{display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}.dbp-t{font:600 13.5px Inter,system-ui,sans-serif}.dbp-note{font-size:12.5px;color:var(--muted);line-height:1.5}.dbp-err{font-size:12.5px;color:var(--red);line-height:1.5}',
     '.dbp-row{display:flex;justify-content:space-between;align-items:center;gap:14px}.dbp-row b{display:block;font-size:14px}.dbp-row span{font-size:12.5px;color:var(--muted)}.dbp-btns{display:flex;gap:8px;flex-wrap:wrap}.dbp-f{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;margin-top:auto}',
@@ -8528,18 +8576,21 @@ document.addEventListener('change', (e) => {
 }, true);
 document.addEventListener('click', async (e) => {
   if (S.view !== 'dboard') return;
-  const b = e.target && e.target.closest && e.target.closest('[data-dbmode],[data-dbsug],[data-dbsugopen],[data-dbsort],[data-dbgrp],[data-dbf2],[data-dbpick],[data-dbst],[data-dbedit],[data-dbcell],[data-dbadd],[data-dbsave],[data-dbdel],[data-dbclose],[data-dbsheet],[data-dbsync],[data-dbset],[data-dbon]');
+  const b = e.target && e.target.closest && e.target.closest('[data-dbmode],[data-dbsug],[data-dbsugopen],[data-dbsort],[data-dbgrp],[data-dbcol],[data-dbcolsbtn],[data-dblight],[data-dbf2],[data-dbpick],[data-dbst],[data-dbedit],[data-dbcell],[data-dbadd],[data-dbsave],[data-dbdel],[data-dbclose],[data-dbsheet],[data-dbsync],[data-dbset],[data-dbon]');
   if (!b) { return; }
   const d = b.dataset;
   if (b.tagName === 'LABEL' || (e.target.tagName === 'INPUT' && !d.dbclose)) return;
   if (d.dbclose !== undefined && b.classList.contains('dbov') && e.target !== b) return;  // a click inside the panel, not on the shade
   e.preventDefault(); e.stopPropagation();
-  if (d.dbclose !== undefined) { S.db.pick = ''; S.db.form = null; S.db.set = false; render(); return; }
+  if (d.dbclose !== undefined) { S.db.pick = ''; S.db.form = null; S.db.set = false; S.db.colsOpen = false; render(); return; }
   if (d.dbset) { S.db.set = true; render(); return; }
   if (d.dbon !== undefined) { const on = d.dbon === '1'; S.db.cfg.on = on ? 1 : 0; render(); dbPost('/api/board/cfg', { on: on }, on ? tr3('Update Board включён', 'Update Board is on', 'Update Board yoqildi') : tr3('Update Board выключен', 'Update Board is off', 'Update Board oʻchirildi')); return; }
   if (d.dbsugopen) { S.db.sugOpen = !S.db.sugOpen; render(); return; }
   if (d.dbsort) { S.db.sort = S.db.sort.k === d.dbsort ? { k: d.dbsort, d: -S.db.sort.d } : { k: d.dbsort, d: 1 }; dbViewSave(); render(); return; }
   if (d.dbgrp) { S.db.grp = d.dbgrp; dbViewSave(); render(); return; }
+  if (d.dbcolsbtn) { const rc = b.getBoundingClientRect(); S.db.colsY = rc.bottom + 6; S.db.colsOpen = true; render(); return; }
+  if (d.dbcol) { const i = S.db.hide.indexOf(d.dbcol); if (i >= 0) S.db.hide.splice(i, 1); else S.db.hide.push(d.dbcol); dbViewSave(); render(); return; }
+  if (d.dblight) { S.db.light = !S.db.light; dbViewSave(); render(); return; }
   if (d.dbf2) { S.db.f = S.db.f === d.dbf2 && d.dbf2 !== 'all' ? 'all' : d.dbf2; render(); return; }
   if (d.dbmode) { S.db.cfg.mode = d.dbmode; render(); dbPost('/api/board/cfg', { mode: d.dbmode }); return; }
   if (d.dbsug) { dbPost('/api/board/sug', { id: +d.dbsug, ok: d.ok === '1' }); return; }
@@ -8547,10 +8598,10 @@ document.addEventListener('click', async (e) => {
   if (d.dbcell) { const [u, k] = d.dbcell.split('|'); S.db.ed = { unit: u, k: k }; render(); setTimeout(() => { const n = document.getElementById('dbEd'); if (n) { n.focus(); n.select(); } }, 0); return; }
   if (d.dbst) { const u = S.db.pick; if (d.dbst === 'later') { const inp = document.getElementById('dbReady'); if (inp) { inp.focus(); try { inp.showPicker(); } catch (x) {} } return; }
     S.db.pick = ''; const r = (S.db.rows || []).find((x) => x.unit === u); if (r) { r.status = d.dbst; r.src = 'manual'; r.upd = Date.now() / 1000; } render(); dbPost('/api/board/set', { unit: u, status: d.dbst }); return; }
-  if (d.dbedit) { const r = (S.db.rows || []).find((x) => x.unit === d.dbedit) || {}; S.db.form = { old: r.unit, unit: r.unit, trailer: r.trailer || '', driver: r.driver || '', co: r.co || '', loc: r.loc || '', load: r.load || '', nxt: r.nxt || '', booked: r.booked || '', phone: r.phone || '', note: r.note || '' }; render(); return; }
-  if (d.dbadd) { S.db.form = { old: '', unit: '', trailer: '', driver: '', co: '', loc: '', load: '', nxt: '', booked: '', phone: '', note: '' }; render(); setTimeout(() => { const n = document.querySelector('[data-dbf="unit"]'); if (n) n.focus(); }, 30); return; }
+  if (d.dbedit) { const r = (S.db.rows || []).find((x) => x.unit === d.dbedit) || {}; S.db.form = { old: r.unit }; ['unit', 'trailer', 'driver', 'phone', 'load', 'tag', 'eta', 'disp', 'pu', 'dl', 'co', 'booked', 'note', 'loc', 'nxt'].forEach((k) => { S.db.form[k] = r[k] || ''; }); render(); return; }
+  if (d.dbadd) { S.db.form = { old: '' }; render(); setTimeout(() => { const n = document.querySelector('[data-dbf="unit"]'); if (n) n.focus(); }, 30); return; }
   if (d.dbsave) { const f = S.db.form; if (!f || !String(f.unit || '').trim()) { toast(tr3('Напишите номер трака', 'Type the truck number', 'Trak raqamini yozing')); return; } S.db.form = null; render();
-    dbPost('/api/board/set', { unit: f.unit, old: f.old, trailer: f.trailer, driver: f.driver, co: f.co, loc: f.loc, load: f.load, nxt: f.nxt, booked: f.booked, phone: f.phone, note: f.note }, tr3('Сохранено', 'Saved', 'Saqlandi')); return; }
+    const pl = { unit: f.unit, old: f.old }; ['trailer', 'driver', 'phone', 'load', 'tag', 'eta', 'disp', 'pu', 'dl', 'co', 'booked', 'note'].forEach((k) => { if (f[k] !== undefined) pl[k] = f[k]; }); dbPost('/api/board/set', pl, tr3('Сохранено', 'Saved', 'Saqlandi')); return; }
   if (d.dbdel) { if (!S.db.form.sure) { S.db.form.sure = true; render(); return; } S.db.form = null; dbPost('/api/board/set', { unit: d.dbdel, del: 1 }, tr3('Трак убран с борда', 'Truck removed', 'Trak olib tashlandi')); return; }
   if (d.dbsheet) { if (d.dbsheet === 'off') { S.db.sheetIn = ''; dbPost('/api/board/cfg', { sheet: '' }, tr3('Таблица отключена', 'Sheet disconnected', 'Jadval uzildi')); return; }
     const link = (S.db.sheetIn || S.db.cfg.sheet || '').trim(); if (!/docs\.google\.com\/spreadsheets\/d\//.test(link)) { toast(tr3('Вставьте ссылку на Google Sheet', 'Paste a Google Sheet link', 'Google Sheet havolasini qoʻying')); return; }
