@@ -8292,6 +8292,184 @@ document.addEventListener('click', (e) => {
 VIEWS.custom = function () { setTimeout(() => go('pick'), 0); return ''; };
 
 
+/* ---------- ops34: Update Board — one row per truck with the driver's status; Google Sheet / Excel; smart status (auto / ask / off) ---------- */
+const DB_ST = [['ready','Ready','ok'],['later','Ready later','plan'],['reserved','Reserved','plan'],['dispatched','Dispatched','disp'],['enroute','En route to PU','disp'],['atpu','At PU','disp'],
+  ['loaded','Loaded / In transit','go'],['atdel','At DEL','go'],['bobtail','Bobtailing','warn'],['deadhead','Deadheading','warn'],['rest','Rest','rest'],['home','Home','rest'],['shop','Shop / Out of service','bad']];
+const DB_COL = { ok: ['var(--mint-t)', 'var(--mint-bg)', 'var(--mint-bd)'], plan: ['var(--blue)', 'var(--blue-bg)', 'var(--blue-bd)'], disp: ['var(--violet)', 'var(--violet-bg)', 'var(--violet-bd)'],
+  go: ['#5ED1E6', 'rgba(94,209,230,.10)', 'rgba(94,209,230,.35)'], warn: ['var(--amber)', 'var(--amber-bg)', 'var(--amber-bd)'], rest: ['var(--muted)', 'var(--raised)', 'var(--line)'], bad: ['var(--red)', 'var(--red-bg)', 'var(--red-bd)'], none: ['var(--faint)', 'transparent', 'var(--line)'] };
+const DB_FREE = ['ready', 'later'], DB_OFF = ['home', 'rest', 'shop'];
+S.db = { rows: null, cfg: { mode: 'ask', sheet: '', last: 0, err: '', rows: 0 }, sug: [], edit: true, f: 'all', q: '', pick: '', form: null, sheetIn: '', busy: '', at: 0 };
+function dbGrp(code) { const s = DB_ST.find((x) => x[0] === code); return s ? s[2] : 'none'; }
+function dbLab(code) { const s = DB_ST.find((x) => x[0] === code); return s ? s[1] : tr3('Без статуса', 'No status', 'Statussiz'); }
+function dbPill(code, extra) { const c = DB_COL[dbGrp(code)]; return '<span class="dbpill" style="color:' + c[0] + ';background:' + c[1] + ';border-color:' + c[2] + (extra || '') + '"><i style="background:' + c[0] + '"></i>' + esc(dbLab(code)) + '</span>'; }
+function dbTime(ts) { if (!ts) return ''; const d = new Date(ts * 1000), now = new Date(), tm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  return (days === 0 ? tr3('сегодня ', 'today ', 'bugun ') : days === 1 ? tr3('завтра ', 'tomorrow ', 'ertaga ') : d.toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ru-RU', { day: '2-digit', month: '2-digit' }) + ' ') + tm; }
+function dbAgo(ts) { if (!ts) return ''; const m = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60)); return m < 2 ? tr3('только что', 'just now', 'hozirgina') : m < 60 ? m + tr3(' мин', ' min', ' daq') : m < 1440 ? Math.round(m / 60) + tr3(' ч', ' h', ' soat') : Math.round(m / 1440) + tr3(' дн', ' d', ' kun'); }
+const DB_SRC = { manual: '✍️', auto: '🤖', sheet: '📗', file: '📄', group: '👥', relay: '🟣' };
+function dbDemo() { const n = Date.now() / 1000;
+  return [{ unit: '214', driver: 'Ivan Petrov', status: 'loaded', loc: 'I-84 E, OR', nxt: 'PDX9 06:40', booked: 'Amazon Relay', src: 'auto', upd: n - 300 }, { unit: '118', driver: 'Ahmed K.', status: 'later', ready_at: n + 5 * 3600, loc: 'Joliet, IL', note: '34h reset', src: 'auto', upd: n - 1200 },
+    { unit: '305', driver: 'Bek T.', status: 'ready', loc: 'Dallas, TX', src: 'sheet', upd: n - 2400 }, { unit: '412', driver: 'John M.', status: 'atpu', loc: 'LGB8 Rialto, CA', nxt: 'SBD1', booked: 'TQL', src: 'relay', upd: n - 900 },
+    { unit: '507', driver: 'Ali R.', status: 'home', note: 'back 12/07', src: 'manual', upd: n - 86400 }, { unit: '621', driver: 'Sam W.', status: 'shop', loc: 'Petro, Ontario CA', note: 'tires', src: 'manual', upd: n - 7200 }]; }
+async function dbLoad(force) {
+  if (!apiOn()) { if (!S.db.rows) { S.db.rows = dbDemo(); if (S.view === 'dboard') render(); } return; }
+  if (!force && S.db.rows && Date.now() - S.db.at < 60000) return;
+  S.db.at = Date.now();
+  try { dbSet(await apiCall('/api/board')); } catch (e) { if (!S.db.rows) S.db.rows = []; }
+  if (S.view === 'dboard') render();
+}
+function dbSet(j) { if (!j || !j.ok) return; S.db.rows = j.rows || []; S.db.cfg = j.cfg || S.db.cfg; S.db.sug = j.sug || []; S.db.edit = j.edit !== false; }
+async function dbPost(path, data, okMsg) {
+  if (!apiOn()) { toast(tr3('Это пример. Откройте окно из бота, чтобы менять борд.', 'This is an example. Open the window from the bot to edit the board.', 'Bu namuna. Bordni oʻzgartirish uchun oynani botdan oching.')); return null; }
+  try { const j = await apiCall(path, data); if (j && j.error === 'perm') { toast(tr3('Нет прав менять борд', 'No rights to edit the board', 'Bordni oʻzgartirishga ruxsat yoʻq')); return j; } dbSet(j); if (okMsg) toast(okMsg); render(); return j; }
+  catch (e) { apiFail(e); return null; }
+}
+function dbRowsShown() {
+  const q = S.db.q.trim().toLowerCase(), f = S.db.f;
+  return (S.db.rows || []).filter((r) => (f === 'all' || (f === 'free' ? DB_FREE.indexOf(r.status) >= 0 : f === 'off' ? DB_OFF.indexOf(r.status) >= 0 : f === 'busy' ? (r.status && DB_FREE.indexOf(r.status) < 0 && DB_OFF.indexOf(r.status) < 0) : r.status === f))
+    && (!q || [r.unit, r.driver, r.loc, r.note, r.nxt, r.booked, dbLab(r.status)].join(' ').toLowerCase().indexOf(q) >= 0));
+}
+function dbModeCard() {
+  const m = S.db.cfg.mode || 'ask';
+  const M = [['auto', tr3('Авто', 'Auto', 'Avto'), tr3('Бот меняет статус сам и пишет почему', 'The bot changes the status and says why', 'Bot statusni oʻzi oʻzgartiradi')],
+    ['ask', tr3('Спрашивать', 'Ask', 'Soʻrash'), tr3('Бот предлагает — вы жмёте «Применить»', 'The bot suggests — you tap “Apply”', 'Bot taklif qiladi — siz «Qoʻllash»ni bosasiz')],
+    ['off', tr3('Выкл', 'Off', 'Oʻchiq'), tr3('Ничего не меняет, только предупреждает', 'Changes nothing, only warns', 'Hech narsani oʻzgartirmaydi, faqat ogohlantiradi')]];
+  return '<div class="card col" style="padding:14px 16px;border-radius:18px;gap:10px"><div class="row" style="justify-content:space-between;gap:10px"><b style="font-size:15px">🧠 ' + tr3('Умный статус', 'Smart status', 'Aqlli status') + '</b><span class="xs muted">' + tr3('Relay, сообщения водителей, GPS', 'Relay, driver messages, GPS', 'Relay, haydovchi xabarlari, GPS') + '</span></div>' +
+    '<div class="mz-seg dbseg">' + M.map((x) => '<button class="' + (m === x[0] ? 'on' : '') + '" data-dbmode="' + x[0] + '">' + x[1] + '</button>').join('') + '</div><span class="xs muted" style="line-height:1.45">' + (M.find((x) => x[0] === m) || M[1])[2] + '</span></div>';
+}
+function dbSugCards() {
+  const sg = S.db.sug || []; if (!sg.length) return '';
+  return '<div class="col" style="gap:8px">' + sg.slice(0, 6).map((s) => {
+    const warn = s.kind === 'warn', r = (S.db.rows || []).find((x) => x.unit === s.unit) || {};
+    return '<div class="card row dbsug' + (warn ? ' warn' : '') + '" style="padding:12px 14px;border-radius:16px;gap:12px;align-items:center;flex-wrap:wrap"><span style="font-size:20px">' + (warn ? '⚠️' : '🤖') + '</span>' +
+      '<span class="col" style="flex:1;min-width:200px;gap:4px"><span class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><b>UNIT ' + esc(s.unit) + '</b>' + (r.driver ? '<span class="xs muted">' + esc(r.driver) + '</span>' : '') + dbPill(s.frm) + '<span class="muted">→</span>' + (s.to === 'moving' ? '<b style="color:var(--amber)">' + tr3('едет', 'moving', 'ketyapti') + '</b>' : dbPill(s.to)) + '</span>' +
+      '<span class="xs muted" style="line-height:1.4">' + esc(s.why) + ' · ' + dbAgo(s.at) + '</span></span>' +
+      (warn ? '<button class="btn" data-dbsug="' + s.id + '" data-ok="0" style="height:36px;font-size:13px;padding:0 12px">' + tr3('Понятно', 'Got it', 'Tushunarli') + '</button>'
+        : '<button class="btn primary" data-dbsug="' + s.id + '" data-ok="1" style="height:36px;font-size:13px;padding:0 14px">' + tr3('Применить', 'Apply', 'Qoʻllash') + '</button><button class="btn" data-dbsug="' + s.id + '" data-ok="0" style="height:36px;font-size:13px;padding:0 12px">' + tr3('Оставить', 'Keep', 'Qoldirish') + '</button>') + '</div>';
+  }).join('') + '</div>';
+}
+function dbSheetCard() {
+  const c = S.db.cfg, err = { access: tr3('Нет доступа: в таблице «Настройки доступа» → «Все, у кого есть ссылка» → «Читатель».', 'No access: in the sheet Share → “Anyone with the link” → “Viewer”.', 'Ruxsat yoʻq: jadvalda Share → «Havolaga ega hamma» → «Koʻruvchi».'),
+    columns: tr3('Не нашёл колонки. Нужна строка заголовков: Truck / Unit, Driver, Status (и по желанию Ready, Location, Notes).', 'Columns not found. A header row is needed: Truck / Unit, Driver, Status (optional Ready, Location, Notes).', 'Ustunlar topilmadi. Sarlavha qatori kerak: Truck / Unit, Driver, Status.'),
+    link: tr3('Это не ссылка на Google Sheet.', 'This is not a Google Sheet link.', 'Bu Google Sheet havolasi emas.'), read: tr3('Таблица не прочиталась, попробуйте ещё раз.', 'Could not read the sheet, try again.', 'Jadval oʻqilmadi, yana urinib koʻring.') }[c.err] || '';
+  return '<div class="card col" style="padding:14px 16px;border-radius:18px;gap:10px"><div class="row" style="gap:10px"><span style="font-size:20px">📗</span><span class="col" style="flex:1;gap:2px"><b style="font-size:15px">Google Sheet · Excel</b><span class="xs muted" style="line-height:1.45">' +
+    (c.sheet && !c.err ? tr3('Подключено · строк ' + c.rows + ' · обновлено ' + dbAgo(c.last) + ' назад. Таблица читается каждые 6 минут.', 'Connected · ' + c.rows + ' rows · read ' + dbAgo(c.last) + ' ago. Read every 6 minutes.', 'Ulangan · ' + c.rows + ' qator · ' + dbAgo(c.last) + ' oldin oʻqildi.')
+      : tr3('Ваш борд в таблице? Бот скопирует его сюда и будет следить за изменениями. Ваши правки здесь остаются, пока ячейку не поменяют в таблице.', 'Your board in a sheet? The bot copies it here and follows the changes. Your edits here stay until that cell changes in the sheet.', 'Bordingiz jadvaldami? Bot uni bu yerga koʻchiradi va oʻzgarishlarni kuzatadi.')) + '</span></span></div>' +
+    (err ? '<span class="small" style="color:var(--red);line-height:1.45">' + err + '</span>' : '') +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><input id="dbSheet" value="' + esc(S.db.sheetIn || c.sheet || '') + '" placeholder="https://docs.google.com/spreadsheets/d/…" style="flex:1;min-width:220px;height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit;font-size:14px">' +
+    '<button class="btn primary" data-dbsheet="1" style="height:44px;padding:0 16px">' + (S.db.busy === 'sheet' ? '<span class="mzSpin" style="width:16px;height:16px"></span>' : (c.sheet ? tr3('Обновить', 'Refresh', 'Yangilash') : tr3('Подключить', 'Connect', 'Ulash'))) + '</button>' +
+    (c.sheet ? '<button class="btn" data-dbsheet="off" style="height:44px;padding:0 12px">' + tr3('Отключить', 'Disconnect', 'Uzish') + '</button>' : '') +
+    '<label class="btn" style="height:44px;padding:0 14px;display:inline-flex;align-items:center;gap:6px;cursor:pointer">📄 ' + tr3('Excel / CSV', 'Excel / CSV', 'Excel / CSV') + '<input type="file" id="dbFile" accept=".xlsx,.csv" style="display:none"></label></div></div>';
+}
+function dbTable(list) {
+  if (!list.length) return '<div class="card pad col" style="border-radius:18px;align-items:center;text-align:center;gap:6px;padding:28px"><span style="font-size:30px">📋</span><b>' + ((S.db.rows || []).length ? tr3('Ничего не нашлось', 'Nothing found', 'Hech narsa topilmadi') : tr3('Борд пока пустой', 'The board is empty', 'Bord hali boʻsh')) + '</b><span class="xs muted" style="line-height:1.5;max-width:420px">' +
+    tr3('Добавьте бота в группы водителей (UNIT в названии группы), подключите Google Sheet или нажмите «+ Трак».', 'Add the bot to driver groups (UNIT in the group name), connect a Google Sheet or tap “+ Truck”.', 'Botni haydovchilar guruhlariga qoʻshing, Google Sheet ulang yoki «+ Trak»ni bosing.') + '</span></div>';
+  if (isWide()) return '<div class="card dbtable" style="border-radius:18px;padding:0;overflow:hidden"><div class="dbhead"><span>' + tr3('Трак', 'Truck', 'Trak') + '</span><span>' + tr3('Статус', 'Status', 'Status') + '</span><span>' + tr3('Готов', 'Ready', 'Tayyor') + '</span><span>' + tr3('Где', 'Location', 'Qayerda') + '</span><span>' + tr3('Груз · кто дал', 'Load · booked from', 'Yuk · kimdan') + '</span><span>' + tr3('Заметка', 'Note', 'Izoh') + '</span><span></span></div>' +
+    list.map((r) => '<div class="dbrow" style="--gc:' + DB_COL[dbGrp(r.status)][0] + '"><button class="dbcell col" data-dbedit="' + esc(r.unit) + '" style="gap:1px"><b style="font-size:15px">' + esc(r.unit) + '</b><span class="xs muted dbell">' + esc(r.driver || '—') + '</span></button>' +
+      '<button class="dbcell" data-dbpick="' + esc(r.unit) + '">' + dbPill(r.status) + '</button><span class="dbcell small">' + (r.status === 'later' && r.ready_at ? '<b style="color:var(--blue)">' + dbTime(r.ready_at) + '</b>' : (DB_FREE.indexOf(r.status) >= 0 ? '<span style="color:var(--mint-t)">' + tr3('сейчас', 'now', 'hozir') + '</span>' : '<span class="muted">—</span>')) + '</span>' +
+      '<span class="dbcell small dbell">' + esc(r.loc || '—') + '</span><span class="dbcell col" style="gap:1px;min-width:0"><span class="small dbell">' + esc(r.nxt || '—') + '</span>' + (r.booked ? '<span class="xs muted dbell">' + esc(r.booked) + '</span>' : '') + '</span>' +
+      '<span class="dbcell xs sub dbell">' + esc(r.note || '') + '</span><span class="dbcell xs muted" title="' + esc(r.by || '') + '" style="text-align:right;white-space:nowrap">' + (DB_SRC[r.src] || '') + ' ' + dbAgo(r.upd) + '</span></div>').join('') + '</div>';
+  return '<div class="col" style="gap:8px">' + list.map((r) => '<div class="card dbcard" style="--gc:' + DB_COL[dbGrp(r.status)][0] + '"><div class="row" style="gap:10px;align-items:center"><button class="col" data-dbedit="' + esc(r.unit) + '" style="flex:1;min-width:0;gap:1px;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit"><b style="font-size:16px">' + esc(r.unit) + '</b><span class="xs muted dbell">' + esc(r.driver || '—') + '</span></button>' +
+    '<button data-dbpick="' + esc(r.unit) + '" style="background:none;border:0;padding:0">' + dbPill(r.status) + '</button></div>' +
+    '<div class="row xs muted" style="gap:10px;flex-wrap:wrap;margin-top:8px">' + (r.status === 'later' && r.ready_at ? '<span style="color:var(--blue);font-weight:600">⏰ ' + dbTime(r.ready_at) + '</span>' : '') + (r.loc ? '<span>📍 ' + esc(r.loc) + '</span>' : '') + (r.nxt ? '<span>→ ' + esc(r.nxt) + '</span>' : '') + (r.booked ? '<span>🏢 ' + esc(r.booked) + '</span>' : '') + (r.note ? '<span>📝 ' + esc(r.note) + '</span>' : '') + '<span style="margin-left:auto">' + (DB_SRC[r.src] || '') + ' ' + dbAgo(r.upd) + '</span></div></div>').join('') + '</div>';
+}
+function dbOverlay() {
+  if (S.db.pick) {
+    const r = (S.db.rows || []).find((x) => x.unit === S.db.pick) || { unit: S.db.pick };
+    return '<div class="dbov" data-dbclose="1"><div class="dbsheet" onclick="event.stopPropagation()"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">UNIT ' + esc(r.unit) + (r.driver ? ' · <span class="muted" style="font-weight:500">' + esc(r.driver) + '</span>' : '') + '</b><button class="btn" data-dbclose="1" style="height:34px;padding:0 12px">✕</button></div>' +
+      '<div class="dbgrid">' + DB_ST.map((s) => { const c = DB_COL[s[2]], on = r.status === s[0]; return '<button data-dbst="' + s[0] + '" style="color:' + c[0] + ';background:' + (on ? c[1] : 'var(--card)') + ';border:1.5px solid ' + (on ? c[0] : c[2]) + '">' + esc(s[1]) + '</button>'; }).join('') + '</div>' +
+      '<div class="col" style="gap:6px"><span class="label">' + tr3('Ready later — во сколько готов', 'Ready later — ready at', 'Ready later — qachon tayyor') + '</span><input id="dbReady" type="datetime-local" value="' + (r.ready_at ? new Date(r.ready_at * 1000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '') + '" style="height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit"></div></div></div>';
+  }
+  if (S.db.form) {
+    const f = S.db.form, inp = (k, ph, lab) => '<label class="col" style="gap:4px"><span class="label">' + lab + '</span><input data-dbf="' + k + '" value="' + esc(f[k] || '') + '" placeholder="' + esc(ph) + '" style="height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit"></label>';
+    return '<div class="dbov" data-dbclose="1"><div class="dbsheet" onclick="event.stopPropagation()"><div class="row" style="justify-content:space-between;align-items:center"><b style="font-size:17px">' + (f.old ? 'UNIT ' + esc(f.old) : tr3('Новый трак', 'New truck', 'Yangi trak')) + '</b><button class="btn" data-dbclose="1" style="height:34px;padding:0 12px">✕</button></div>' +
+      '<div class="dbform">' + inp('unit', '214', tr3('Трак (UNIT)', 'Truck (UNIT)', 'Trak (UNIT)')) + inp('driver', 'Ivan Petrov', tr3('Водитель', 'Driver', 'Haydovchi')) + inp('loc', 'Dallas, TX', tr3('Где сейчас', 'Location', 'Qayerda')) + inp('nxt', 'PDX9 06:40', tr3('Следующий груз', 'Next load', 'Keyingi yuk')) +
+      inp('booked', 'TQL / Amazon Relay', tr3('Кто дал груз (booked from)', 'Booked from', 'Yuk kimdan (booked from)')) + inp('phone', '+1 …', tr3('Телефон', 'Phone', 'Telefon')) + '</div>' + inp('note', '34h reset, back 12/07…', tr3('Заметка', 'Note', 'Izoh')) +
+      '<div class="row" style="gap:8px;justify-content:space-between;flex-wrap:wrap">' + (f.old ? '<button class="btn" data-dbdel="' + esc(f.old) + '" style="height:46px;color:var(--red)">' + (f.sure ? tr3('Да, убрать с борда', 'Yes, remove', 'Ha, olib tashlash') : tr3('Убрать с борда', 'Remove from board', 'Borddan olib tashlash')) + '</button>' : '<span></span>') +
+      '<button class="btn primary" data-dbsave="1" style="height:46px;padding:0 22px">' + tr3('Сохранить', 'Save', 'Saqlash') + '</button></div></div></div>';
+  }
+  return '';
+}
+function vDboard() {
+  if (S.db.rows === null) { setTimeout(() => dbLoad(true), 0); return mzHead('Update Board', tr3('Статусы водителей', 'Driver statuses', 'Haydovchilar statusi'), 'home') + '<div class="card pad" style="border-radius:18px;text-align:center"><span class="mzSpin" style="width:20px;height:20px"></span></div>'; }
+  const all = S.db.rows || [], free = all.filter((r) => DB_FREE.indexOf(r.status) >= 0).length, off = all.filter((r) => DB_OFF.indexOf(r.status) >= 0).length, busy = all.filter((r) => r.status && DB_FREE.indexOf(r.status) < 0 && DB_OFF.indexOf(r.status) < 0).length;
+  const big = (k, n, lab, col) => '<button class="card col dbbig' + (S.db.f === k ? ' on' : '') + '" data-dbf2="' + k + '" style="--bc:' + col + '"><b>' + n + '</b><span>' + lab + '</span></button>';
+  const chips = DB_ST.filter((s) => all.some((r) => r.status === s[0])).map((s) => { const n = all.filter((r) => r.status === s[0]).length, c = DB_COL[s[2]]; return '<button class="dbchip' + (S.db.f === s[0] ? ' on' : '') + '" data-dbf2="' + s[0] + '" style="--cc:' + c[0] + ';--cb:' + c[1] + ';--cd:' + c[2] + '"><i></i>' + esc(s[1]) + ' <b>' + n + '</b></button>'; }).join('');
+  const list = dbRowsShown();
+  return '<div class="col mz-in" style="gap:14px">' +
+    '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">' + mzHead('Update Board', tr3('Статус каждого водителя на одном экране', 'Every driver’s status on one screen', 'Har bir haydovchi statusi bitta ekranda'), 'home') +
+      '<div class="row" style="gap:8px"><button class="btn" data-dbsync="1" style="height:40px;padding:0 14px">' + (S.db.busy === 'sync' ? '<span class="mzSpin" style="width:15px;height:15px"></span>' : '↻ ' + tr3('Проверить', 'Check', 'Tekshirish')) + '</button><button class="btn primary" data-dbadd="1" style="height:40px;padding:0 14px">+ ' + tr3('Трак', 'Truck', 'Trak') + '</button></div></div>' +
+    (apiOn() ? '' : '<div class="card row" style="padding:10px 14px;border-radius:14px;gap:10px;border-color:var(--blue-bd);background:var(--blue-bg)"><span>👀</span><span class="xs" style="color:var(--blue)">' + tr3('Пример. Ваши траки появятся, когда откроете окно из бота.', 'Example. Your trucks appear when you open the window from the bot.', 'Namuna. Traklaringiz oynani botdan ochganda chiqadi.') + '</span></div>') +
+    '<div class="dbbigs">' + big('free', free, tr3('Свободны', 'Free', 'Boʻsh'), 'var(--mint-t)') + big('busy', busy, tr3('В работе', 'Working', 'Ishda'), 'var(--violet)') + big('off', off, tr3('Не работают', 'Off', 'Ishlamaydi'), 'var(--muted)') + big('all', all.length, tr3('Всего', 'Total', 'Jami'), 'var(--text)') + '</div>' +
+    dbSugCards() +
+    (chips ? '<div class="row dbchips">' + chips + '</div>' : '') +
+    '<div class="row" style="gap:8px"><input id="dbQ" value="' + esc(S.db.q) + '" placeholder="' + tr3('Поиск: трак, водитель, город, заметка…', 'Search: truck, driver, city, note…', 'Qidiruv: trak, haydovchi, shahar…') + '" style="flex:1;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--input);color:var(--text);font:inherit;font-size:14.5px"></div>' +
+    dbTable(list) +
+    '<div class="' + (isWide() ? 'grid2' : 'col') + '" style="gap:14px;align-items:start">' + dbModeCard() + dbSheetCard() + '</div>' +
+    '<div class="xs muted" style="line-height:1.5">' + tr3('Источник: ✍️ вы · 🤖 умный статус · 📗 таблица · 📄 файл · 👥 группа · 🟣 Relay. Бот никогда не пишет водителям с этого экрана.', 'Source: ✍️ you · 🤖 smart status · 📗 sheet · 📄 file · 👥 group · 🟣 Relay. The bot never writes to drivers from this screen.', 'Manba: ✍️ siz · 🤖 aqlli status · 📗 jadval · 📄 fayl · 👥 guruh · 🟣 Relay.') + '</div>' +
+    dbOverlay() + '</div>';
+}
+VIEWS.dboard = vDboard;
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.dbpill{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:999px;border:1px solid;font-size:12.5px;font-weight:600;white-space:nowrap}.dbpill i{width:7px;height:7px;border-radius:50%}' +
+    '.dbbigs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.dbbig{padding:14px 16px;border-radius:18px;gap:2px;text-align:left;cursor:pointer;border-top:3px solid var(--bc)}.dbbig b{font-size:28px;line-height:1.1;color:var(--bc);font-variant-numeric:tabular-nums}.dbbig span{font-size:12.5px;color:var(--muted)}.dbbig.on{background:var(--raised);border-color:var(--bc)}' +
+    '.dbchips{gap:6px;overflow-x:auto;padding-bottom:2px}.dbchip{flex:none;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);font:inherit;font-size:13px;cursor:pointer}.dbchip i{width:8px;height:8px;border-radius:50%;background:var(--cc)}.dbchip b{color:var(--text)}.dbchip.on{background:var(--cb);border-color:var(--cc);color:var(--cc)}' +
+    '.dbhead,.dbrow{display:grid;grid-template-columns:1.25fr 1.35fr .95fr 1.2fr 1.3fr 1.2fr .7fr;gap:10px;align-items:center;padding:0 16px}.dbhead{height:40px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);background:var(--raised)}' +
+    '.dbrow{min-height:56px;border-bottom:1px solid var(--line2);box-shadow:inset 3px 0 0 var(--gc);transition:background .15s}.dbrow:hover{background:var(--raised)}.dbrow:last-child{border-bottom:0}.dbcell{background:none;border:0;padding:6px 0;text-align:left;color:inherit;font:inherit;min-width:0;cursor:default}button.dbcell{cursor:pointer}.dbell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}' +
+    '.dbcard{padding:12px 14px;border-radius:16px;box-shadow:inset 3px 0 0 var(--gc)}.dbsug{border-color:var(--violet-bd)}.dbsug.warn{border-color:var(--amber-bd);background:var(--amber-bg)}' +
+    '.dbov{position:fixed;inset:0;z-index:60;background:var(--shade);display:flex;align-items:flex-end;justify-content:center;animation:fi .15s}.dbsheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--side);border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px;display:flex;flex-direction:column;gap:14px}' +
+    '@media(min-width:760px){.dbov{align-items:center}.dbsheet{border-radius:22px}}.dbgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dbgrid button{height:44px;border-radius:12px;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer}.dbform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
+    '@media(max-width:560px){.dbbigs{grid-template-columns:repeat(2,minmax(0,1fr))}.dbform{grid-template-columns:1fr}}.dbseg button{flex:1}';
+  document.head.appendChild(st);
+})();
+document.addEventListener('input', (e) => {
+  const t = e.target; if (!t) return;
+  if (t.id === 'dbQ') { S.db.q = t.value; const pos = t.selectionStart; render(); const n = document.getElementById('dbQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } }
+  else if (t.id === 'dbSheet') S.db.sheetIn = t.value;
+  else if (t.dataset && t.dataset.dbf && S.db.form) S.db.form[t.dataset.dbf] = t.value;
+}, true);
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t) return;
+  if (t.id === 'dbReady' && S.db.pick) { const v = t.value; if (!v) return; const ts = Math.round(new Date(v).getTime() / 1000); const u = S.db.pick; S.db.pick = ''; dbPost('/api/board/set', { unit: u, status: 'later', ready: String(ts) }, tr3('UNIT ' + u + ': Ready later', 'UNIT ' + u + ': Ready later', 'UNIT ' + u + ': Ready later')); }
+  if (t.id === 'dbFile' && t.files && t.files[0]) { const f = t.files[0]; if (f.size > 5e6) { toast(tr3('Файл больше 5 МБ', 'The file is over 5 MB', 'Fayl 5 MB dan katta')); return; }
+    const rd = new FileReader(); rd.onload = async () => { const b64 = String(rd.result).split(',')[1] || ''; const j = await dbPost('/api/board/import', { name: f.name, data: b64 });
+      if (j && j.ok) toast(j.error ? tr3('Не нашёл колонки Truck / Driver / Status', 'Columns Truck / Driver / Status not found', 'Truck / Driver / Status ustunlari topilmadi') : tr3('Загружено траков: ', 'Trucks loaded: ', 'Yuklandi: ') + (j.imported || 0)); }; rd.readAsDataURL(f); }
+}, true);
+document.addEventListener('click', async (e) => {
+  if (S.view !== 'dboard') return;
+  const b = e.target && e.target.closest && e.target.closest('[data-dbmode],[data-dbsug],[data-dbf2],[data-dbpick],[data-dbst],[data-dbedit],[data-dbadd],[data-dbsave],[data-dbdel],[data-dbclose],[data-dbsheet],[data-dbsync]');
+  if (!b) return;
+  const d = b.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.dbclose !== undefined) { if (e.target.closest('.dbsheet') && !e.target.closest('button[data-dbclose]')) return; S.db.pick = ''; S.db.form = null; render(); return; }
+  if (d.dbf2) { S.db.f = S.db.f === d.dbf2 ? 'all' : d.dbf2; render(); return; }
+  if (d.dbmode) { S.db.cfg.mode = d.dbmode; render(); dbPost('/api/board/cfg', { mode: d.dbmode }, ({ auto: tr3('Авто: бот сам меняет статусы', 'Auto: the bot changes statuses', 'Avto'), ask: tr3('Бот будет спрашивать', 'The bot will ask', 'Bot soʻraydi'), off: tr3('Только предупреждения', 'Warnings only', 'Faqat ogohlantirish') })[d.dbmode]); return; }
+  if (d.dbsug) { dbPost('/api/board/sug', { id: +d.dbsug, ok: d.ok === '1' }, d.ok === '1' ? tr3('Статус обновлён', 'Status updated', 'Status yangilandi') : ''); return; }
+  if (d.dbpick) { S.db.pick = d.dbpick; render(); return; }
+  if (d.dbst) { const u = S.db.pick; if (d.dbst === 'later') { const inp = document.getElementById('dbReady'); if (inp) { inp.focus(); try { inp.showPicker(); } catch (x) {} } toast(tr3('Выберите, во сколько готов', 'Pick when he is ready', 'Qachon tayyorligini tanlang')); return; }
+    S.db.pick = ''; const r = (S.db.rows || []).find((x) => x.unit === u); if (r) { r.status = d.dbst; r.src = 'manual'; r.upd = Date.now() / 1000; } render(); dbPost('/api/board/set', { unit: u, status: d.dbst }); return; }
+  if (d.dbedit) { const r = (S.db.rows || []).find((x) => x.unit === d.dbedit) || {}; S.db.form = { old: r.unit, unit: r.unit, driver: r.driver || '', loc: r.loc || '', nxt: r.nxt || '', booked: r.booked || '', phone: r.phone || '', note: r.note || '' }; render(); return; }
+  if (d.dbadd) { S.db.form = { old: '', unit: '', driver: '', loc: '', nxt: '', booked: '', phone: '', note: '' }; render(); setTimeout(() => { const n = document.querySelector('[data-dbf="unit"]'); if (n) n.focus(); }, 30); return; }
+  if (d.dbsave) { const f = S.db.form; if (!f || !String(f.unit || '').trim()) { toast(tr3('Напишите номер трака', 'Type the truck number', 'Trak raqamini yozing')); return; } S.db.form = null; render();
+    dbPost('/api/board/set', { unit: f.unit, old: f.old, driver: f.driver, loc: f.loc, nxt: f.nxt, booked: f.booked, phone: f.phone, note: f.note }, tr3('Сохранено', 'Saved', 'Saqlandi')); return; }
+  if (d.dbdel) { if (!S.db.form.sure) { S.db.form.sure = true; render(); return; } S.db.form = null; dbPost('/api/board/set', { unit: d.dbdel, del: 1 }, tr3('Трак убран с борда', 'Truck removed', 'Trak olib tashlandi')); return; }
+  if (d.dbsheet) { if (d.dbsheet === 'off') { S.db.sheetIn = ''; dbPost('/api/board/cfg', { sheet: '' }, tr3('Таблица отключена', 'Sheet disconnected', 'Jadval uzildi')); return; }
+    const link = (S.db.sheetIn || S.db.cfg.sheet || '').trim(); if (!/docs\.google\.com\/spreadsheets\/d\//.test(link)) { toast(tr3('Вставьте ссылку на Google Sheet', 'Paste a Google Sheet link', 'Google Sheet havolasini qoʻying')); return; }
+    S.db.busy = 'sheet'; render(); const j = await dbPost('/api/board/cfg', { sheet: link }); S.db.busy = ''; render(); if (j && j.ok) toast(j.sheet_ok ? tr3('Таблица подключена: траков ' + j.sheet_rows, 'Sheet connected: ' + j.sheet_rows + ' trucks', 'Jadval ulandi: ' + j.sheet_rows) : tr3('Таблица не прочиталась — смотрите подсказку', 'The sheet was not read — see the hint', 'Jadval oʻqilmadi')); return; }
+  if (d.dbsync) { S.db.busy = 'sync'; render(); await dbPost('/api/board/sync', {}); S.db.busy = ''; render(); return; }
+}, true);
+try { if (new URLSearchParams(location.search).get('view') === 'dboard') S.view = 'dboard'; } catch (e) {}
+setInterval(() => { if (S.view === 'dboard' && !S.db.pick && !S.db.form && document.visibilityState === 'visible') dbLoad(true); }, 60000);
+/* the menu: "Update Board" opens the driver status board; the old to-dos page keeps its place as "Дела и напоминания" */
+(function () {
+  NAVTREE.forEach((g) => (g[3] || []).forEach((x) => { if (x[0] === 'ub') { x[0] = 'dboard'; x[1] = 'Update Board'; x[2] = tr3('Статус каждого водителя: Ready, Rest, At PU…', 'Every driver’s status: Ready, Rest, At PU…', 'Har bir haydovchi statusi'); x[3] = 'NEW'; } }));
+  NAV_ALL.forEach((g) => (g[3] || []).forEach((x) => { if (x[0] === 'ub') { x[0] = 'dboard'; x[1] = 'Update Board'; x[2] = tr3('Статус каждого водителя: Ready, Rest, At PU…', 'Every driver’s status: Ready, Rest, At PU…', 'Har bir haydovchi statusi'); x[3] = 'NEW'; } }));
+  try { NAV.forEach((x) => { if (x[0] === 'ub') { x[0] = 'dboard'; x[1] = 'Update Board'; } }); } catch (x) {}
+  const g = NAVTREE.find((n) => n[0] === 'g_fleet'); if (g && g[3] && !g[3].some((x) => x[0] === 'ub')) g[3].push(['ub', tr3('Дела и напоминания', 'To-dos and reminders', 'Ishlar va eslatmalar'), tr3('Разбудить, позвонить, напомнить', 'Wake up, call, remind', 'Uygʻotish, qoʻngʻiroq, eslatma')]);
+  const g2 = NAV_ALL.find((n) => n[0] === 'g_fleet'); if (g2 && g2[3] && !g2[3].some((x) => x[0] === 'ub')) g2[3].push(['ub', tr3('Дела и напоминания', 'To-dos and reminders', 'Ishlar va eslatmalar'), tr3('Разбудить, позвонить, напомнить', 'Wake up, call, remind', 'Uygʻotish, qoʻngʻiroq, eslatma')]);
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
