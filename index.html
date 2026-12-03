@@ -6275,7 +6275,7 @@ function closingGuard() { try { if (tg && tg.enableClosingConfirmation) { if (dr
 let sesTimer = 0;
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (!el || !el.closest || !el.closest('#app') || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.type === 'password' || el.type === 'file') return;
+  if (!el || !el.closest || !el.closest('#app') || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.type === 'password' || el.type === 'file' || /^(dbEd|dbNEd|dbTabName|dbQ)$/.test(el.id)) return;
   const d = SES.drafts[S.view] || (SES.drafts[S.view] = {}), k = fieldKey(el), v = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
   if (v) d[k] = v; else delete d[k];
   if (!Object.keys(d).length) delete SES.drafts[S.view];
@@ -6290,6 +6290,7 @@ function restoreDrafts() {
   if (!d) return;
   let changed = false;
   document.querySelectorAll('#app input, #app textarea, #app select').forEach((el) => {
+    if (/^(dbEd|dbNEd|dbTabName|dbQ)$/.test(el.id)) return;
     const k = fieldKey(el); if (!(k in d)) return;
     const empty = el.type === 'checkbox' ? !el.checked : !el.value;
     if (!empty) return;
@@ -8346,7 +8347,7 @@ function dbRowsShown() {
 }
 const DB_ALLCOLS = [['tag', 'CARB'], ['load', 'LOAD ID'], ['driver', 'DRIVER'], ['unit', 'TRUCK'], ['trailer', 'TRAILER'], ['phone', 'PHONE'], ['status', 'STATUS'], ['eta', 'ETA'], ['pu', 'PU'], ['dl', 'DEL'],
   ['co', 'COMPANY'], ['loc', 'LOCATION'], ['nxt', 'NEXT STOP'], ['booked', 'BOOKED FROM'], ['note', 'NOTE']];
-const DB_W = { tag: '94px', load: 'minmax(100px,.8fr)', driver: 'minmax(176px,1.5fr)', unit: '66px', trailer: '92px', phone: '124px', status: '130px', eta: 'minmax(120px,1fr)', pu: 'minmax(122px,1fr)', dl: 'minmax(122px,1fr)',
+const DB_W = { tag: '94px', load: 'minmax(100px,.8fr)', driver: 'minmax(176px,1.5fr)', unit: '90px', trailer: '92px', phone: '124px', status: '130px', eta: 'minmax(120px,1fr)', pu: 'minmax(122px,1fr)', dl: 'minmax(122px,1fr)',
   co: 'minmax(110px,.9fr)', loc: 'minmax(100px,.9fr)', nxt: 'minmax(100px,.9fr)', booked: 'minmax(90px,.8fr)', note: 'minmax(160px,1.6fr)' };
 const DB_EDIT = ['tag', 'load', 'driver', 'trailer', 'phone', 'eta', 'pu', 'dl', 'co', 'loc', 'nxt', 'booked', 'note'];
 function dbCols() { return DB_ALLCOLS.filter((c) => S.db.hide.indexOf(c[0]) < 0); }
@@ -8565,7 +8566,7 @@ document.addEventListener('keydown', (e) => {
   if (t && t.id === 'dbEd') { if (e.key === 'Enter') { e.preventDefault(); dbEdSave(t.value.trim()); } if (e.key === 'Escape') { S.db.ed = null; render(); } }
   if (e.key === 'Escape' && S.view === 'dboard' && (S.db.pick || S.db.form || S.db.set)) { S.db.pick = ''; S.db.form = null; S.db.set = false; render(); }
 }, true);
-document.addEventListener('focusout', (e) => { const t = e.target; if (t && t.id === 'dbEd' && S.db.ed) setTimeout(() => { if (S.db.ed) dbEdSave(t.value.trim()); }, 0); }, true);
+document.addEventListener('focusout', (e) => { const t = e.target; if (t && t.id === 'dbEd' && S.db.ed) { const ed = S.db.ed, v = t.value.trim(); setTimeout(() => { if (S.db.ed === ed) dbEdSave(v); }, 0); } }, true);
 document.addEventListener('change', (e) => {
   const t = e.target; if (!t) return;
   if (t.id === 'dbSort') { S.db.sort = { k: t.value, d: 1 }; dbViewSave(); render(); return; }
@@ -8616,6 +8617,192 @@ setInterval(() => { if (S.view === 'dboard' && !S.db.pick && !S.db.form && !S.db
   fix(NAVTREE); fix(NAV_ALL);
   try { NAV.forEach((x) => { if (x[0] === 'ub') { x[0] = 'dboard'; x[1] = 'Update Board'; } }); } catch (x) {}
   [NAVTREE, NAV_ALL].forEach((arr) => { const g = arr.find((n) => n[0] === 'g_fleet'); if (g && g[3] && !g[3].some((x) => x[0] === 'ub')) g[3].push(['ub', tr3('Дела и напоминания', 'To-dos and reminders', 'Ishlar va eslatmalar'), tr3('Разбудить, позвонить, напомнить', 'Wake up, call, remind', 'Uygʻotish, qoʻngʻiroq, eslatma')]); });
+})();
+
+
+/* ---------- ops35: Update Board — every cell editable, fresher look, note sheets as tabs under the board; menu: one "Слежение", pin / unpin anything ---------- */
+DB_EDIT.push('unit', 'disp');
+S.db.tab = 0; S.db.notes = null; S.db.ned = null; S.db.tabEd = 0; S.db.tabDel = 0;
+const _dbSet35 = dbSet;
+dbSet = function (j) { _dbSet35(j); if (j && j.ok && Array.isArray(j.notes)) { S.db.notes = j.notes; if (S.db.tab && !S.db.notes.some((n) => n.id === S.db.tab)) S.db.tab = 0; } };
+function dbNotesLocal() { try { return JSON.parse(localStorage.getItem('mz_db_notes') || '[]'); } catch (e) { return []; } }
+function dbNotesKeepLocal() { try { localStorage.setItem('mz_db_notes', JSON.stringify(S.db.notes || [])); } catch (e) {} }
+function dbNotes() { if (S.db.notes === null) S.db.notes = apiOn() ? [] : dbNotesLocal(); return S.db.notes; }
+/* the truck cell: click = edit the number; the small arrow opens the full card */
+const _dbGrid35 = dbGrid;
+dbGrid = function (list) {
+  let h = _dbGrid35(list);
+  h = h.replace(/<div class="dbg-c dbg-unit" title="([^"]*)"><button data-dbedit="([^"]*)">([^<]*)<\/button><\/div>/g, (m, t, u, txt) => S.db.ed && S.db.ed.unit === u && S.db.ed.k === 'unit'
+    ? '<div class="dbg-c dbg-unit dbg-on"><input id="dbEd" value="' + u + '" maxlength="12"></div>'
+    : '<div class="dbg-c dbg-unit dbg-e" title="' + t + '" data-dbcell="' + u + '|unit"><span class="dbv">' + txt + '</span><button class="dbopen" data-dbedit="' + u + '" aria-label="Open">' + ic('chev', 13, 'currentColor', 2.2) + '</button></div>');
+  /* status: a rounded solid pill inside the cell */
+  h = h.replace(/<button class="dbg-c dbg-st" data-dbpick="([^"]*)" style="background:([^;]*);color:([^"]*)"><span class="dbv">([^<]*)<\/span>(<svg[^]*?<\/svg>)<\/button>/g,
+    (m, u, bg, fg, lab, svg) => '<button class="dbg-c dbg-st" data-dbpick="' + u + '"><span class="dbsp" style="background:' + bg + ';color:' + fg + '"><span class="dbv">' + lab + '</span>' + svg + '</span></button>');
+  /* trailer: a tag, not a filled cell */
+  h = h.replace(/class="dbg-c dbg-trailer trl-(lot|rent|po)([^"]*)"([^>]*)><span class="dbv">([^<]*)<\/span>/g, (m, k, rest, attrs, txt) => 'class="dbg-c dbg-trailer' + rest + '"' + attrs + '><span class="dbv"><span class="dbtrl trl-' + k + '">' + txt + '</span></span>');
+  return h;
+};
+const _dbEdSave35 = dbEdSave;
+dbEdSave = function (v) {
+  const ed = S.db.ed; if (!ed || ed.k !== 'unit') return _dbEdSave35(v);
+  S.db.ed = null; const nv = String(v || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12);
+  const r = (S.db.rows || []).find((x) => x.unit === ed.unit); if (!r || !nv || nv === ed.unit) { render(); return; }
+  if ((S.db.rows || []).some((x) => x.unit === nv)) { toast(tr3('Такой трак уже есть на борде', 'This truck is already on the board', 'Bu trak bordda bor')); render(); return; }
+  r.unit = nv; render(); dbPost('/api/board/set', { unit: nv, old: ed.unit }, tr3('Номер трака изменён', 'Truck number changed', 'Trak raqami oʻzgardi'));
+};
+/* note sheets */
+function dbColName(c) { return String.fromCharCode(65 + c); }
+function dbNoteGrid(n) {
+  const cells = (n.data && n.data.cells) || {}, keys = Object.keys(cells);
+  const maxR = keys.reduce((m, k) => Math.max(m, +k.split(',')[0]), -1), maxC = keys.reduce((m, k) => Math.max(m, +k.split(',')[1]), -1);
+  const R = Math.min(300, Math.max(30, maxR + 12)), C = Math.min(26, Math.max(8, maxC + 3)), ne = S.db.ned;
+  const tpl = '44px ' + Array.from({ length: C }, (_, c) => (n.data && n.data.w && n.data.w[c] ? n.data.w[c] + 'px' : 'minmax(130px,1fr)')).join(' ');
+  let h = '<div class="dbg dbnotes' + (S.db.light ? ' dblight' : '') + '"><div class="dbg-in"><div class="dbg-h" style="grid-template-columns:' + tpl + '"><button></button>' + Array.from({ length: C }, (_, c) => '<button>' + dbColName(c) + '</button>').join('') + '</div>';
+  for (let r = 0; r < R; r++) {
+    h += '<div class="dbg-r" style="grid-template-columns:' + tpl + '"><div class="dbg-c dbn-rn">' + (r + 1) + '</div>';
+    for (let c = 0; c < C; c++) {
+      const k = r + ',' + c, v = cells[k] || '';
+      h += ne && ne.r === r && ne.c === c ? '<div class="dbg-c dbg-on"><input id="dbNEd" data-k="' + k + '" value="' + esc(v) + '" maxlength="500"></div>'
+        : '<div class="dbg-c dbn-c' + (r === 0 ? ' dbn-h' : '') + '" data-dbn="' + k + '" title="' + esc(v) + '"><span class="dbv">' + esc(v) + '</span></div>';
+    }
+    h += '</div>';
+  }
+  return h + '</div></div>';
+}
+let DB_NT = 0;
+function dbNoteSave(n, now) {
+  if (!apiOn()) { dbNotesKeepLocal(); return; }
+  clearTimeout(DB_NT); DB_NT = setTimeout(async () => { try { await apiCall('/api/board/note', { id: n.id, data: n.data }); } catch (e) { toast(tr3('Заметки не сохранились — проверьте связь', 'Notes not saved — check the connection', 'Eslatmalar saqlanmadi')); } }, now ? 0 : 700);
+}
+function dbNEdSave(v, move) {
+  const ne = S.db.ned, n = dbNotes().find((x) => x.id === S.db.tab); if (!ne || !n) return;
+  n.data = n.data || { cells: {} }; n.data.cells = n.data.cells || {};
+  const k = ne.r + ',' + ne.c, old = n.data.cells[k] || '';
+  if (v) n.data.cells[k] = v; else delete n.data.cells[k];
+  S.db.ned = move ? { r: ne.r + (move === 'down' ? 1 : 0), c: ne.c + (move === 'right' ? 1 : 0) } : null;
+  render(); if (S.db.ned) { const i = document.getElementById('dbNEd'); if (i) i.focus(); }
+  if (old !== v) dbNoteSave(n);
+}
+function dbTabs() {
+  const ns = dbNotes(), t = S.db.tab;
+  return '<div class="dbsheets">' + '<button class="dbsh' + (!t ? ' on' : '') + '" data-dbtab="0">Update Board</button>' +
+    ns.map((n) => S.db.tabEd === n.id ? '<span class="dbsh on"><input id="dbTabName" value="' + esc(n.name) + '" maxlength="40"></span>'
+      : '<span class="dbsh' + (t === n.id ? ' on' : '') + '"><button data-dbtab="' + n.id + '">' + esc(n.name) + '</button>' + (t === n.id ? '<button class="dbsh-i" data-dbtabren="' + n.id + '" title="' + tr3('Переименовать', 'Rename', 'Nomini oʻzgartirish') + '">' + ic('edit', 12, 'currentColor', 2) + '</button><button class="dbsh-i" data-dbtabdel="' + n.id + '" title="' + tr3('Удалить', 'Delete', 'Oʻchirish') + '">' + (S.db.tabDel === n.id ? '<b style="color:var(--red);font-size:11px">' + tr3('Удалить?', 'Delete?', 'Oʻchirilsinmi?') + '</b>' : ic('x', 12, 'currentColor', 2)) + '</button>' : '') + '</span>').join('') +
+    '<button class="dbsh dbsh-add" data-dbtabadd="1" title="' + tr3('Новый лист для заметок', 'New notes sheet', 'Yangi varaq') + '">' + ic('plus', 14, 'currentColor', 2.2) + '</button></div>';
+}
+const _vDboard35 = vDboard;
+vDboard = function () {
+  const h = _vDboard35();
+  if (S.db.rows === null || !S.db.cfg.on) return h;
+  const tabs = dbTabs();
+  if (!S.db.tab) return h.replace('<div class="dbfoot">', tabs + '<div class="dbfoot">');
+  const n = dbNotes().find((x) => x.id === S.db.tab); if (!n) { S.db.tab = 0; return h; }
+  /* a notes sheet: the same page head, the sheet instead of the board */
+  const i = h.indexOf('<div class="dbbar">'), j = h.indexOf('<div class="dbfoot">');
+  if (i < 0 || j < 0) return h;
+  return h.slice(0, i) + '<div class="dbnote-h"><b>' + esc(n.name) + '</b><span>' + tr3('Пишите что угодно: нажмите на клетку, Enter — вниз, Tab — вправо. Сохраняется само' + (n.by ? ' · ' + esc(n.by) : '') + '.', 'Type anything: click a cell, Enter moves down, Tab moves right. Saved automatically.', 'Istalgan narsani yozing: katakni bosing, Enter — pastga, Tab — oʻngga. Oʻzi saqlanadi.') + '</span></div>' + dbNoteGrid(n) + tabs + h.slice(j);
+};
+VIEWS.dboard = vDboard;
+document.addEventListener('keydown', (e) => {
+  const t = e.target; if (!t) return;
+  if (t.id === 'dbNEd') { if (e.key === 'Enter') { e.preventDefault(); dbNEdSave(t.value.trim(), 'down'); } else if (e.key === 'Tab') { e.preventDefault(); dbNEdSave(t.value.trim(), 'right'); } else if (e.key === 'Escape') { S.db.ned = null; render(); } }
+  if (t.id === 'dbTabName') { if (e.key === 'Enter') { e.preventDefault(); t.blur(); } if (e.key === 'Escape') { S.db.tabEd = 0; render(); } }
+}, true);
+document.addEventListener('focusout', (e) => {
+  const t = e.target; if (!t) return;
+  if (t.id === 'dbNEd' && S.db.ned) { const v = t.value.trim(), k = t.dataset.k; setTimeout(() => { if (S.db.ned && S.db.ned.r + ',' + S.db.ned.c === k) dbNEdSave(v); }, 0); }
+  if (t.id === 'dbTabName' && S.db.tabEd) { const id = S.db.tabEd, v = t.value.trim().slice(0, 40); S.db.tabEd = 0; const n = dbNotes().find((x) => x.id === id); if (n && v && v !== n.name) { n.name = v; if (apiOn()) apiCall('/api/board/note', { id: id, name: v }).catch(() => {}); else dbNotesKeepLocal(); } render(); }
+}, true);
+document.addEventListener('click', async (e) => {
+  if (S.view !== 'dboard') return;
+  const b = e.target && e.target.closest && e.target.closest('[data-dbtab],[data-dbtabadd],[data-dbtabren],[data-dbtabdel],[data-dbn]'); if (!b) return;
+  const d = b.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.dbn) { const [r, c] = d.dbn.split(',').map(Number); S.db.ned = { r: r, c: c }; render(); setTimeout(() => { const i = document.getElementById('dbNEd'); if (i) { i.focus(); i.select(); } }, 0); return; }
+  if (d.dbtab !== undefined) { S.db.tab = +d.dbtab; S.db.ned = null; S.db.tabDel = 0; render(); return; }
+  if (d.dbtabadd) {
+    const name = tr3('Заметки', 'Notes', 'Eslatmalar') + ' ' + (dbNotes().length + 1);
+    if (!apiOn()) { const id = Date.now(); S.db.notes.push({ id: id, name: name, data: { cells: {} } }); dbNotesKeepLocal(); S.db.tab = id; S.db.tabEd = id; render(); setTimeout(() => { const i = document.getElementById('dbTabName'); if (i) { i.focus(); i.select(); } }, 0); return; }
+    try { const j = await apiCall('/api/board/note', { name: name, data: { cells: {} } }); if (j && j.ok) { S.db.notes = j.notes; S.db.tab = j.id; S.db.tabEd = j.id; render(); setTimeout(() => { const i = document.getElementById('dbTabName'); if (i) { i.focus(); i.select(); } }, 0); } else toast(tr3('Не получилось создать лист', 'Could not create the sheet', 'Varaq yaratilmadi')); } catch (x) { apiFail(x); }
+    return;
+  }
+  if (d.dbtabren) { S.db.tabEd = +d.dbtabren; render(); setTimeout(() => { const i = document.getElementById('dbTabName'); if (i) { i.focus(); i.select(); } }, 0); return; }
+  if (d.dbtabdel) { const id = +d.dbtabdel; if (S.db.tabDel !== id) { S.db.tabDel = id; render(); return; }
+    S.db.tabDel = 0; S.db.notes = dbNotes().filter((n) => n.id !== id); S.db.tab = 0; render();
+    if (apiOn()) apiCall('/api/board/note', { id: id, del: 1 }).catch(() => {}); else dbNotesKeepLocal(); return; }
+}, true);
+(function () {
+  const st = document.createElement('style');
+  st.textContent = [
+    /* fresher grid: no vertical lines, taller rows, pills */
+    '.dbg{border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.dbg-h{background:var(--card)}.dbg-h button{border-right:0;font-size:10.5px;letter-spacing:.07em;height:36px}',
+    '.dbg-c{border-right:0;min-height:38px}.dbg-r{border-bottom:1px solid var(--dbl)}.dbg-r:hover{background:var(--dbh)}',
+    '.dbg-grp{justify-content:flex-start;padding:0 14px;height:34px;background:var(--card);border-bottom:1px solid var(--dbl);font-size:13px;color:var(--text)}.dbg-grp b{background:var(--dbh);border-radius:10px;padding:1px 8px}',
+    '.dbg-st{padding:4px 6px;background:none!important}.dbsp{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;height:28px;padding:0 9px;border-radius:7px;font:800 11px Inter,system-ui,sans-serif;letter-spacing:.04em}.dbg-st:hover .dbsp{filter:brightness(1.06)}',
+    '.dbtrl{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:6px}.dbg-trailer.trl-lot,.dbg-trailer.trl-rent{background:none}',
+    '.dbg-unit{position:sticky}.dbopen{position:absolute;right:3px;top:50%;transform:translateY(-50%);opacity:0;width:20px;height:20px;border:0;border-radius:5px;background:var(--dbh);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.dbg-r:hover .dbopen{opacity:1}',
+    '.dbg-driver{text-transform:none;font-weight:600}.dbg-on input{text-align:left}',
+    /* note sheets */
+    '.dbsheets{display:flex;align-items:center;gap:4px;overflow-x:auto;padding:4px 0 2px}.dbsh{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 4px;border-radius:8px;border:1px solid transparent;background:none;color:var(--muted);font:500 13px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}',
+    '.dbsh button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0 8px;height:30px}button.dbsh{padding:0 12px}.dbsh.on{background:var(--card);border-color:var(--line);color:var(--text)}.dbsh:hover{color:var(--text)}',
+    '.dbsh-i{padding:0 4px!important;color:var(--muted)!important}.dbsh input{height:26px;border:1px solid var(--mint);border-radius:6px;background:var(--input);color:var(--text);padding:0 8px;font:13px Inter,system-ui,sans-serif;width:150px}.dbsh-add{width:32px;justify-content:center;padding:0!important}',
+    '.dbnote-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.dbnote-h b{font-size:15px}.dbnote-h span{font-size:12.5px;color:var(--muted)}',
+    '.dbnotes .dbg-h button{text-align:center}.dbn-rn{color:var(--muted);font-size:11px;justify-content:center;background:var(--dbh);position:sticky;left:0}.dbn-c{justify-content:flex-start;text-align:left;cursor:cell;border-right:1px solid var(--dbl)!important}.dbn-c:hover{box-shadow:inset 0 0 0 1px var(--muted)}.dbn-h{font-weight:700}',
+    '.dbnotes .dbg-c{min-height:32px}.dbnotes .dbg-r:hover{background:none}'
+  ].join('');
+  document.head.appendChild(st);
+})();
+
+/* ---------- the menu: one "Слежение" (map + tracking + drivers + documents + roads); pin any page to the menu or unpin any item ---------- */
+(function () {
+  const fi = SECTIONS.findIndex((s) => s[0] === 'fleet'), ti = SECTIONS.findIndex((s) => s[0] === 'track');
+  if (ti >= 0) { SECTIONS[ti][3] = ['map', 'track'].concat(fi >= 0 ? SECTIONS[fi][3].filter((v) => v !== 'map') : []); SECTIONS[ti][2] = 'pin'; }
+  if (fi >= 0 && ti >= 0) SECTIONS.splice(SECTIONS.findIndex((s) => s[0] === 'fleet'), 1);
+  const li = SECTIONS.findIndex((s) => s[0] === 'loads'); if (li >= 0 && SECTIONS[li][3].indexOf('dboard') < 0) SECTIONS[li][3].splice(1, 0, 'dboard');
+  Object.keys(SEC_OF).forEach((k) => delete SEC_OF[k]); SECTIONS.forEach((s) => s[3].forEach((v) => { if (!SEC_OF[v]) SEC_OF[v] = s[0]; }));
+  VIEW_NAME.dboard = 'Update Board'; VIEW_ICON.dboard = 'grid'; VIEW_NAME.map = tr3('Карта', 'Map', 'Xarita'); VIEW_NAME.track = tr3('Подключить', 'Connect', 'Ulash');
+})();
+S.nav = { hide: [], pins: [] }; S.navEdit = false;
+try { const v = JSON.parse(localStorage.getItem('mz_nav') || 'null'); if (v) S.nav = { hide: v.hide || [], pins: v.pins || [] }; } catch (e) {}
+function navSave() { try { localStorage.setItem('mz_nav', JSON.stringify(S.nav)); } catch (e) {} }
+function navPinned(v) { return S.nav.pins.indexOf(v) >= 0; }
+const _navTree35 = navTree;
+navTree = function (big) {
+  const cur = SEC_OF[S.view] || 'more';
+  const secs = SECTIONS.filter((s) => s[0] === 'home' || s[0] === 'more' || secItems(s[0]).length);
+  if (S.navEdit) {
+    return '<div class="navedit-h">' + tr3('Что показывать в меню', 'What the menu shows', 'Menyuda nima koʻrinadi') + '</div>' + secs.filter((s) => s[0] !== 'home' && s[0] !== 'more').map((s) => { const on = S.nav.hide.indexOf(s[0]) < 0;
+      return '<button class="navbtn navedit' + (on ? ' on2' : '') + '" data-navhide="' + s[0] + '">' + ic(s[2], 19) + '<span style="flex:1">' + s[1] + '</span><span class="navchk">' + (on ? ic('check', 13, 'currentColor', 2.6) : '') + '</span></button>'; }).join('') +
+      (S.nav.pins.length ? '<div class="navedit-h">' + tr3('Закреплено', 'Pinned', 'Mahkamlangan') + '</div>' + S.nav.pins.map((v) => '<button class="navbtn navedit on2" data-navunpin="' + v + '">' + ic(VIEW_ICON[v] || 'grid', 19) + '<span style="flex:1">' + esc(VIEW_NAME[v] || v) + '</span><span class="navchk">' + ic('x', 12, 'currentColor', 2.4) + '</span></button>').join('') : '') +
+      '<div class="xs muted" style="padding:6px 10px;line-height:1.45">' + tr3('Закрепить страницу: откройте её и нажмите значок булавки вверху.', 'To pin a page: open it and tap the pin at the top.', 'Sahifani mahkamlash: uni oching va yuqoridagi tugmani bosing.') + '</div>' +
+      '<button class="btn primary" data-navedit="0" style="height:38px;margin-top:6px">' + tr3('Готово', 'Done', 'Tayyor') + '</button>';
+  }
+  const main = secs.filter((s) => S.nav.hide.indexOf(s[0]) < 0).map((s) => '<button class="navbtn' + (cur === s[0] && !navPinned(S.view) ? ' on' : '') + '" data-go="' + secGo(s[0]) + '"' + (big ? ' style="height:54px;font-size:16px"' : '') + '>' + ic(s[2], big ? 21 : 19) + '<span>' + s[1] + '</span></button>');
+  const pins = S.nav.pins.filter((v) => VIEWS[v]).map((v) => '<button class="navbtn navpin' + (S.view === v ? ' on' : '') + '" data-go="' + v + '">' + ic(VIEW_ICON[v] || 'grid', 18) + '<span>' + esc(VIEW_NAME[v] || v) + '</span></button>');
+  const more = main.pop();
+  return main.join('') + (pins.length ? '<div class="navsep"></div>' + pins.join('') + '<div class="navsep"></div>' : '') + more + '<button class="navcfg" data-navedit="1">' + ic('sliders', 13, 'currentColor', 2) + tr3('Настроить меню', 'Customize menu', 'Menyuni sozlash') + '</button>';
+};
+/* the pin on top of every page */
+const _secTabs35 = secTabs;
+secTabs = function () {
+  const h = _secTabs35(), v = S.view;
+  if (!VIEWS[v] || v === 'home' || v === 'menu' || v === 'setup' || !isWide()) return h;
+  const pin = '<button class="navpinbtn' + (navPinned(v) ? ' on' : '') + '" data-navpin="' + v + '" title="' + (navPinned(v) ? tr3('Открепить из меню', 'Unpin from the menu', 'Menyudan olib tashlash') : tr3('Закрепить в меню', 'Pin to the menu', 'Menyuga mahkamlash')) + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="' + (navPinned(v) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></svg>' + (navPinned(v) ? tr3('Закреплено', 'Pinned', 'Mahkamlangan') : tr3('Закрепить', 'Pin', 'Mahkamlash')) + '</button>';
+  return '<div class="navsecrow">' + (h || '<span style="flex:1"></span>') + pin + '</div>';
+};
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-navpin],[data-navedit],[data-navhide],[data-navunpin]'); if (!b) return;
+  const d = b.dataset; e.preventDefault(); e.stopPropagation();
+  if (d.navpin) { const i = S.nav.pins.indexOf(d.navpin); if (i >= 0) S.nav.pins.splice(i, 1); else S.nav.pins.push(d.navpin); navSave(); toast(i >= 0 ? tr3('Откреплено', 'Unpinned', 'Olib tashlandi') : tr3('Закреплено в меню', 'Pinned to the menu', 'Menyuga mahkamlandi')); render(); return; }
+  if (d.navedit !== undefined) { S.navEdit = d.navedit === '1'; render(); return; }
+  if (d.navhide) { const i = S.nav.hide.indexOf(d.navhide); if (i >= 0) S.nav.hide.splice(i, 1); else S.nav.hide.push(d.navhide); navSave(); render(); return; }
+  if (d.navunpin) { S.nav.pins = S.nav.pins.filter((v) => v !== d.navunpin); navSave(); render(); return; }
+}, true);
+(function () {
+  const st = document.createElement('style');
+  st.textContent = '.navsep{height:1px;background:var(--line);margin:6px 8px}.navpin{font-size:14px!important}.navcfg{display:flex;align-items:center;gap:6px;margin:8px 6px 0;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}.navcfg:hover{color:var(--text);background:var(--raised)}' +
+    '.navedit-h{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}.navedit{opacity:.55}.navedit.on2{opacity:1}.navchk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line3);display:flex;align-items:center;justify-content:center;color:var(--mint)}.navedit.on2 .navchk{border-color:var(--mint)}' +
+    '.navsecrow{display:flex;gap:8px;align-items:center}.navsecrow .mzsec{flex:1;min-width:0}.navpinbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;flex:none}.navpinbtn:hover{color:var(--text)}.navpinbtn.on{color:var(--mint-t);border-color:var(--mint-bd)}';
+  document.head.appendChild(st);
 })();
 
 
