@@ -8312,7 +8312,7 @@ function dbSettings() {
   const c = S.db.cfg, m = c.mode || 'ask';
   const err = { access: tr3('Нет доступа. В таблице: Настройки доступа → «Все, у кого есть ссылка» → Читатель.', 'No access. In the sheet: Share → “Anyone with the link” → Viewer.', 'Ruxsat yoʻq. Jadvalda: Share → «Havolaga ega hamma» → Viewer.'),
     columns: tr3('Не нашёл колонки. Нужна строка заголовков: Truck или Unit, Driver, Status.', 'Columns not found. A header row is needed: Truck or Unit, Driver, Status.', 'Ustunlar topilmadi. Sarlavha qatori kerak: Truck yoki Unit, Driver, Status.'),
-    link: tr3('Это не ссылка на Google Sheet.', 'This is not a Google Sheet link.', 'Bu Google Sheet havolasi emas.'), read: tr3('Таблица не прочиталась. Попробуйте ещё раз.', 'The sheet could not be read. Try again.', 'Jadval oʻqilmadi.') }[c.err] || '';
+    link: tr3('Это не ссылка на таблицу (Google Sheet или Excel).', 'This is not a link to a sheet (Google Sheet or Excel).', 'Bu jadval havolasi emas (Google Sheet yoki Excel).'), ms: tr3('Microsoft не даёт читать этот Excel по ссылке без входа. Работает всегда: загрузите файл в Google Таблицы (drive.google.com → Создать → Загрузить файл) и вставьте ссылку на Google Sheet, или выберите «Файл» и загрузите .xlsx.', 'Microsoft does not let anyone read this Excel by link without signing in. Always works: upload the file to Google Sheets (drive.google.com → New → File upload) and paste the Google Sheet link, or choose “File” and upload the .xlsx.', 'Microsoft bu Excelni havola orqali kirmasdan oʻqishga ruxsat bermaydi. Har doim ishlaydi: faylni Google Sheetsga yuklang va Google Sheet havolasini qoʻying yoki «Fayl»ni tanlab .xlsx yuklang.'), read: tr3('Таблица не прочиталась. Попробуйте ещё раз.', 'The sheet could not be read. Try again.', 'Jadval oʻqilmadi.') }[c.err] || '';
   const M = [['auto', tr3('Автоматически', 'Automatic', 'Avtomatik'), tr3('Бот меняет статус сам и пишет почему.', 'The bot changes the status and says why.', 'Bot statusni oʻzi oʻzgartiradi va sababini yozadi.')],
     ['ask', tr3('Спрашивать', 'Ask first', 'Soʻrash'), tr3('Бот предлагает, вы подтверждаете.', 'The bot suggests, you confirm.', 'Bot taklif qiladi, siz tasdiqlaysiz.')],
     ['off', tr3('Только предупреждать', 'Warn only', 'Faqat ogohlantirish'), tr3('Статусы не меняются, бот только пишет о расхождениях.', 'Statuses never change, the bot only reports mismatches.', 'Status oʻzgarmaydi, bot faqat nomuvofiqlik haqida yozadi.')]];
@@ -8815,7 +8815,7 @@ function dbLinkOk(v) { return /^https:\/\/(docs\.google\.com\/spreadsheets\/d\/[
 function dbSrcNow() { const c = S.db.cfg || {}; return S.db.src || (c.sheet ? (/docs\.google\.com/.test(c.sheet) ? 'g' : 'x') : 'g'); }
 const DB_STEPS = {
   g: [tr3('Откройте таблицу → «Настройки доступа» → «Все, у кого есть ссылка» → «Читатель».', 'Open the sheet → Share → “Anyone with the link” → “Viewer”.', 'Jadvalni oching → Share → «Havolaga ega hamma» → «Viewer».'), tr3('Скопируйте ссылку из адресной строки и вставьте сюда.', 'Copy the link from the address bar and paste it here.', 'Manzil qatoridagi havolani nusxalab shu yerga qoʻying.')],
-  x: [tr3('В Excel (OneDrive или SharePoint): «Поделиться» → «Все, у кого есть ссылка» → «Копировать ссылку».', 'In Excel (OneDrive or SharePoint): Share → “Anyone with the link” → Copy link.', 'Excelda (OneDrive yoki SharePoint): Share → «Havolaga ega hamma» → Copy link.'), tr3('Вставьте ссылку сюда. Бот будет читать файл каждые 6 минут.', 'Paste the link here. The bot reads the file every 6 minutes.', 'Havolani shu yerga qoʻying. Bot faylni har 6 daqiqada oʻqiydi.')],
+  x: [tr3('В Excel (OneDrive или SharePoint): «Поделиться» → «Все, у кого есть ссылка» → «Копировать ссылку».', 'In Excel (OneDrive or SharePoint): Share → “Anyone with the link” → Copy link.', 'Excelda (OneDrive yoki SharePoint): Share → «Havolaga ega hamma» → Copy link.'), tr3('Вставьте ссылку сюда. Бот будет читать файл каждые 6 минут. Если Microsoft закрыл доступ по ссылке, бот скажет: тогда загрузите файл в Google Таблицы или выберите «Файл».', 'Paste the link here. The bot reads the file every 6 minutes. If Microsoft blocks reading by link, the bot says so: then upload the file to Google Sheets or choose “File”.', 'Havolani shu yerga qoʻying. Bot faylni har 6 daqiqada oʻqiydi. Microsoft havola orqali oʻqishni yopgan boʻlsa, bot aytadi: unda faylni Google Sheetsga yuklang yoki «Fayl»ni tanlang.')],
   f: [tr3('Файл на компьютере (.xlsx или .csv): выберите его ниже.', 'A file on your computer (.xlsx or .csv): choose it below.', 'Kompyuterdagi fayl (.xlsx yoki .csv): pastda tanlang.'), tr3('Бот перенесёт траки один раз. Новый файл можно загрузить когда угодно.', 'The bot moves the trucks once. Upload a new file any time.', 'Bot traklarni bir marta koʻchiradi. Yangi faylni istalgan vaqtda yuklang.')]
 };
 function dbConnect() {
@@ -8833,7 +8833,9 @@ function dbConnect() {
   else if (c.sheet) h += '<span class="dbp-note">' + ic('check', 12, 'var(--mint-t)', 2.6) + ' ' + tr3('Подключено · строк ' + c.rows + ' · прочитано ' + dbAgo(c.last) + ' назад · каждые 6 минут. Таблица главная: что меняют там, меняется здесь.', 'Connected · ' + c.rows + ' rows · read ' + dbAgo(c.last) + ' ago · every 6 minutes. The table is the boss: changes there show up here.', 'Ulangan · ' + c.rows + ' qator · har 6 daqiqada. Jadval asosiy: u yerdagi oʻzgarish bu yerda ham chiqadi.') + '</span>';
   if (rep && rep.n) {
     h += '<div class="dbrep"><b>' + tr3('Нашёл траков: ', 'Trucks found: ', 'Topilgan traklar: ') + rep.n + '</b><span>' + tr3('Колонки: ', 'Columns: ', 'Ustunlar: ') + esc((rep.cols || []).join(', ')) + '</span>' +
-      ((rep.unknown || []).length ? '<span class="dbrep-w">' + tr3('Не понял статусы — на борде они с «?», поставьте вручную: ', 'Statuses not understood — marked “?” on the board, set them by hand: ', 'Tushunilmagan statuslar — bordda «?» bilan: ') + rep.unknown.map((w) => '<i>' + esc(w) + '</i>').join(' ') + '</span>' : '') +
+      ((rep.unknown || []).length ? '<span class="dbrep-w">' + tr3('Не понял эти слова в колонке статуса. Скажите один раз, что они значат, — бот запомнит для вашей таблицы:', 'These status words are new to me. Tell me once what they mean — the bot remembers them for your sheet:', 'Status ustunidagi bu soʻzlar yangi. Bir marta nimani bildirishini ayting — bot jadvalingiz uchun eslab qoladi:') + '</span>' +
+        rep.unknown.map((w) => '<label class="dbteach"><i>' + esc(w) + '</i> → <select data-dbteach="' + esc(w) + '"><option value="">' + tr3('выберите', 'choose', 'tanlang') + '</option>' +
+          DB_ST.map((x) => '<option value="' + x[0] + '">' + esc(x[1]) + '</option>').join('') + '</select></label>').join('') : '') +
       (rep.sample || []).slice(0, 3).map((x) => '<span class="dbrep-r"><b>' + esc(x.unit) + '</b> ' + esc(x.driver || '—') + ' ' + (x.status ? dbChip(x.status) : '<i>' + esc(x.status_raw || '—') + '</i>') + '</span>').join('') + '</div>';
   }
   return h + '</div>';
@@ -9004,7 +9006,7 @@ document.addEventListener('click', (e) => { if (S.view === 'dboard' && S.db.tplO
     '.dbta{height:auto;padding:10px 12px;line-height:1.5;resize:vertical;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}',
     '.dbseg{display:flex;padding:3px;border:1px solid var(--line);border-radius:9px;gap:2px}.dbseg button{flex:1;height:32px;border:0;border-radius:7px;background:none;color:var(--muted);font:500 13px Inter,system-ui,sans-serif;cursor:pointer}.dbseg button.on{background:var(--raised);color:var(--text)}',
     '.dbsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--sub);line-height:1.45}',
-    '.dbrep{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--raised);font-size:12.5px;color:var(--sub)}.dbrep b{color:var(--text);font-size:13.5px}.dbrep-w{color:var(--amber)}.dbrep-w i,.dbrep-r i{font-style:normal;padding:1px 6px;border-radius:5px;background:var(--card);border:1px dashed var(--line3);margin-right:4px}.dbrep-r{display:flex;align-items:center;gap:8px}',
+    '.dbrep{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;background:var(--raised);font-size:12.5px;color:var(--sub)}.dbrep b{color:var(--text);font-size:13.5px}.dbrep-w{color:var(--amber)}.dbrep-w i,.dbrep-r i{font-style:normal;padding:1px 6px;border-radius:5px;background:var(--card);border:1px dashed var(--line3);margin-right:4px}.dbrep-r{display:flex;align-items:center;gap:8px}.dbteach{display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:var(--text)}.dbteach i{font-style:normal;padding:2px 8px;border-radius:6px;background:var(--card);border:1px dashed var(--line3)}.dbteach select{height:32px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--text);padding:0 8px;font:inherit}',
     '.dbnbar{display:flex;align-items:center;gap:2px;flex-wrap:wrap;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.dbnb{min-width:30px;height:28px;padding:0 8px;border:0;border-radius:6px;background:none;color:var(--sub);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.dbnb:hover:not([disabled]){background:var(--raised);color:var(--text)}.dbnb.on{background:var(--raised);color:var(--text)}.dbnb[disabled]{opacity:.4;cursor:default}',
     '.dbnsep{width:1px;height:18px;background:var(--line);margin:0 4px}.dbnsel{min-width:38px;text-align:center;font:600 12px ui-monospace,Menlo,monospace;color:var(--muted)}.dbnsz{min-width:22px;text-align:center;font-size:12px;color:var(--muted)}.dbnfill{width:14px;height:14px;border-radius:3px;border:1.5px solid currentColor}',
     '.dbnpal{display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--card);width:max-content}.dbnpal button{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);cursor:pointer}.dbnpal-x{background:var(--card)!important;color:var(--muted);font-size:12px}',
@@ -9656,6 +9658,34 @@ Object.assign(TIPS29, {
   document.head.appendChild(st);
 })();
 
+
+/* ===== the client teaches the bot his own status words (sheet column), once ===== */
+document.addEventListener('change', async (e) => {
+  const el = e.target && e.target.closest && e.target.closest('[data-dbteach]'); if (!el || !el.value) return;
+  const word = el.getAttribute('data-dbteach'), code = el.value;
+  const j = await dbPost('/api/board/teach', { word: word, code: code });
+  if (j && j.ok) toast(tr3('Запомнил: «' + word + '» = ' + dbSt(code)[1] + (j.taught ? ' · исправлено строк: ' + j.taught : ''), 'Saved: “' + word + '” = ' + dbSt(code)[1] + (j.taught ? ' · rows fixed: ' + j.taught : ''), 'Saqlandi: «' + word + '» = ' + dbSt(code)[1]));
+});
+
+/* ===== self-report: a script error or a blocked resource on a client's phone reaches the bot (and the owner) by itself ===== */
+(function () {
+  const sent = {}; let n = 0;
+  function report(kind, msg, src, line) {
+    try {
+      msg = String(msg || '').slice(0, 300); if (!msg) return;
+      const key = kind + '|' + msg + '|' + (line || 0);
+      if (sent[key] || n >= 6 || !S.api || !apiAuth()) return;
+      sent[key] = 1; n++;
+      fetch(S.api + '/api/err', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, apiHeaders()), keepalive: true,
+        body: JSON.stringify({ kind: kind, msg: msg, src: String(src || '').slice(0, 200), line: line || 0, view: S.view || '', ua: navigator.userAgent.slice(0, 160),
+          v: (document.querySelector('script[src^="app.js"]') || {}).src || '' }) }).catch(() => {});
+    } catch (e) {}
+  }
+  window.addEventListener('error', (e) => { if (e && e.message) report('js', e.message, e.filename, e.lineno); else if (e && e.target && /^(SCRIPT|LINK)$/.test(e.target.tagName || '')) report('load', 'not loaded', e.target.src || e.target.href, 0); }, true);  // pictures and map tiles: ignored (bad network is not a bug)
+  window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; if (r && !(r.name === 'AbortError' || /Failed to fetch|NetworkError|Load failed/i.test(String(r.message || r)))) report('promise', r.message || String(r), '', 0); });
+  document.addEventListener('securitypolicyviolation', (e) => report('csp', (e.violatedDirective || '') + ' ' + (e.blockedURI || ''), e.sourceFile, e.lineNumber));
+  window.__mzReport = report;
+})();
 
 render();
 
