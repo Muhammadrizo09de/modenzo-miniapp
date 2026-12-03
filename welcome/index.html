@@ -12,7 +12,7 @@
 <meta property="og:description" content="Amazon Relay, апдейты водителям, ИИ-агенты 24/7, карта траков с погодой. RU · UZ · EN. Скидка до 31 декабря.">
 <meta property="og:url" content="https://app.modenzo.app/welcome/">
 <meta property="og:image" content="https://app.modenzo.app/media/promo_poster.jpg">
-<meta name="theme-color" content="#FFF3EA">
+<meta name="theme-color" content="#EAFBF2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23101A2D'/%3E%3Ccircle cx='26' cy='67' r='5.4' fill='none' stroke='%233DDC97' stroke-width='4'/%3E%3Cpath d='M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6' fill='none' stroke='%233DDC97' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
@@ -233,82 +233,112 @@ footer{border-top:1px solid var(--line);margin-top:80px;padding:44px 0 60px}
 </style>
 <style id="dawn">
 /* ===== Dawn: a bright, warm look (sunrise colours), the product screens stay dark like real screenshots ===== */
-:root{--bg:#FFF8F2;--bg2:#FFF1E8;--card:#FFFFFF;--raised:#FFF4EC;--line:rgba(40,24,70,.09);--line2:rgba(40,24,70,.15);--text:#16122E;--sub:#4C4868;--muted:#807C98;
-  --sun1:#FF8A3D;--sun2:#FF4F8B;--sun3:#8B5CF6;--sky:#5BB8FF;--ok:#12B886;--grad:linear-gradient(100deg,#FF8A3D 0%,#FF4F8B 48%,#8B5CF6 100%)}
+:root{--bg:#F5FBF8;--bg2:#ECF8F2;--card:#FFFFFF;--raised:#EFF8F4;--line:rgba(14,40,38,.09);--line2:rgba(14,40,38,.15);--text:#0D1B2A;--sub:#3F5163;--muted:#738396;
+  --sun1:#22C98A;--sun2:#0FA37F;--sun3:#0EA5C6;--sky:#38BDF8;--ok:#12B886;--grad:linear-gradient(100deg,#16C784 0%,#10B5A3 50%,#0EA5E9 100%);--lime2:#C9F66B}
 body{background:var(--bg);color:var(--text)}
 .app,.fvis,.vid,.mc{--card:#0B111D;--raised:#121A2A;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--text:#F2F5FB;--sub:#B9C3D6;--muted:#7A859D;color:var(--text)}
 /* sky behind the page: soft sunrise blobs that drift slowly */
-.dawnsky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#FFF3EA 0%,#FFF8F2 38%,#FBF7FF 100%)}
+.dawnsky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#EAFBF2 0%,#F5FBF8 40%,#F2F9FF 100%)}
 .dawnsky i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
-.dawnsky i:nth-child(1){width:620px;height:620px;left:-140px;top:-180px;background:#FFC08A}
-.dawnsky i:nth-child(2){width:560px;height:560px;right:-160px;top:-120px;background:#FF9EC4;animation-delay:-6s}
-.dawnsky i:nth-child(3){width:520px;height:520px;left:30%;top:24%;background:#C9B6FF;opacity:.38;animation-delay:-12s}
-.dawnsky i:nth-child(4){width:480px;height:480px;right:6%;top:58%;background:#A9DCFF;opacity:.35;animation-delay:-3s}
+.dawnsky i:nth-child(1){width:620px;height:620px;left:-140px;top:-180px;background:#B8F3D6}
+.dawnsky i:nth-child(2){width:560px;height:560px;right:-160px;top:-120px;background:#DDF7A8;animation-delay:-6s}
+.dawnsky i:nth-child(3){width:520px;height:520px;left:30%;top:24%;background:#B9E9FF;opacity:.38;animation-delay:-12s}
+.dawnsky i:nth-child(4){width:480px;height:480px;right:6%;top:58%;background:#A8F0E0;opacity:.35;animation-delay:-3s}
 @keyframes drift{to{transform:translate(60px,40px) scale(1.08)}}
 /* top strip + nav */
-.promo{background:var(--grad);color:#fff}.promo .pc{background:rgba(255,255,255,.22);color:#fff}
+.promo{background:var(--lime2);color:#0D1B2A}.promo .pc{background:rgba(13,27,42,.1);color:#0D1B2A}
 header.scr{background:rgba(255,248,242,.82);border-color:var(--line)}
 .links{color:var(--sub)}.langs{border-color:var(--line2);background:rgba(255,255,255,.6)}.langs button.on{background:var(--text);color:#fff}
 .vlang{background:rgba(0,0,0,.45)}.vlang button{color:#cfd6e4}.vlang button.on{background:rgba(255,255,255,.18);color:#fff}
 /* buttons */
 .pill{background:var(--text);color:#fff;box-shadow:0 10px 30px -12px rgba(22,18,46,.55)}
-.pill .ar{background:var(--grad);color:#fff}
-.pill:hover{box-shadow:0 18px 44px -14px rgba(255,79,139,.55)}
+.pill .ar{background:var(--lime2);color:#0D1B2A}
+.pill:hover{box-shadow:0 18px 44px -14px rgba(16,181,163,.55)}
 .ghost{border-color:var(--line2);background:rgba(255,255,255,.65);color:var(--text)}.ghost:hover{background:#fff}
 /* hero */
-.hero:before{background-image:radial-gradient(rgba(40,24,70,.10) 1px,transparent 1px)}
+.hero:before{background-image:radial-gradient(rgba(14,40,38,.10) 1px,transparent 1px)}
 .hero:after{display:none}
-.eyebrow{background:rgba(255,255,255,.75);border-color:var(--line2);color:var(--sub);box-shadow:0 6px 20px -12px rgba(40,24,70,.25)}
-.eyebrow i{background:var(--sun2);box-shadow:0 0 0 4px rgba(255,79,139,.18)}
+.eyebrow{background:rgba(255,255,255,.75);border-color:var(--line2);color:var(--sub);box-shadow:0 6px 20px -12px rgba(14,40,38,.25)}
+.eyebrow i{background:var(--sun2);box-shadow:0 0 0 4px rgba(16,181,163,.18)}
 .hero h1{color:var(--text)}
 .hero h1 em{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--sub)}.chip b{color:var(--text)}
-.chip.hot{border-color:rgba(255,79,139,.35);background:linear-gradient(90deg,rgba(255,138,61,.12),rgba(255,79,139,.12))}
-.slotbar i{background:rgba(40,24,70,.14)}.slotbar i.on{background:var(--sun2)}
-.app{box-shadow:0 60px 120px -40px rgba(70,30,90,.45),0 0 0 8px rgba(255,255,255,.55);border-color:rgba(40,24,70,.12)}
+.chip.hot{border-color:rgba(16,181,163,.35);background:linear-gradient(90deg,rgba(34,201,138,.12),rgba(16,181,163,.12))}
+.slotbar i{background:rgba(14,40,38,.14)}.slotbar i.on{background:var(--sun2)}
+.app{box-shadow:0 60px 120px -40px rgba(10,60,50,.45),0 0 0 8px rgba(255,255,255,.55);border-color:rgba(14,40,38,.12)}
 /* works with */
 .mtrack span{color:rgba(22,18,46,.42)}
 /* sections */
 .kick{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.facts{background:rgba(255,255,255,.8);box-shadow:0 20px 50px -30px rgba(70,30,90,.3)}
+.facts{background:rgba(255,255,255,.8);box-shadow:0 20px 50px -30px rgba(10,60,50,.3)}
 .facts b em{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.vcol{background:#fff;box-shadow:0 20px 50px -34px rgba(70,30,90,.35)}
+.vcol{background:#fff;box-shadow:0 20px 50px -34px rgba(10,60,50,.35)}
 .vcol h3 .tg{background:var(--raised);color:var(--muted)}
-.vcol.good{border-color:rgba(255,79,139,.28);background:radial-gradient(120% 80% at 100% 0%,rgba(255,138,61,.12),transparent 55%),#fff}
+.vcol.good{border-color:rgba(16,181,163,.28);background:radial-gradient(120% 80% at 100% 0%,rgba(34,201,138,.12),transparent 55%),#fff}
 .vcol.good h3 .tg{background:var(--grad);color:#fff}.vcol.good li svg{color:var(--ok)}.vcol.bad li svg{color:#C8C4D8}
-.vid{box-shadow:0 50px 110px -40px rgba(70,30,90,.5);border-color:rgba(40,24,70,.12)}
+.vid{box-shadow:0 50px 110px -40px rgba(10,60,50,.5);border-color:rgba(14,40,38,.12)}
 .vplay span{background:var(--grad);box-shadow:0 0 0 12px rgba(255,255,255,.22)}.vplay svg path{fill:#fff}
-.ftxt .n i{background:linear-gradient(135deg,rgba(255,138,61,.16),rgba(255,79,139,.16));color:var(--sun2)}
+.ftxt .n i{background:linear-gradient(135deg,rgba(34,201,138,.16),rgba(16,181,163,.16));color:var(--sun2)}
 .ftxt li svg{color:var(--ok)}
-.fvis{box-shadow:0 40px 90px -40px rgba(70,30,90,.45)}
-.card{background:rgba(255,255,255,.85);box-shadow:0 14px 40px -28px rgba(70,30,90,.35)}.card:hover{border-color:rgba(255,79,139,.3)}
-.card .ic{background:linear-gradient(135deg,rgba(255,138,61,.16),rgba(139,92,246,.16));color:var(--sun2)}
+.fvis{box-shadow:0 40px 90px -40px rgba(10,60,50,.45)}
+.card{background:rgba(255,255,255,.85);box-shadow:0 14px 40px -28px rgba(10,60,50,.35)}.card:hover{border-color:rgba(16,181,163,.3)}
+.card .ic{background:linear-gradient(135deg,rgba(34,201,138,.16),rgba(14,165,233,.16));color:var(--sun2)}
 .step{background:rgba(255,255,255,.85)}.step:before{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.6}
 /* pricing */
-.pbig{border-color:rgba(255,79,139,.3);background:radial-gradient(120% 90% at 100% 0%,rgba(255,138,61,.16),transparent 55%),radial-gradient(90% 80% at 0% 100%,rgba(139,92,246,.10),transparent 60%),#fff;box-shadow:0 30px 70px -40px rgba(70,30,90,.45)}
-.tag{background:var(--grad);color:#fff}
+.pbig{border-color:rgba(16,181,163,.3);background:radial-gradient(120% 90% at 100% 0%,rgba(34,201,138,.16),transparent 55%),radial-gradient(90% 80% at 0% 100%,rgba(14,165,233,.10),transparent 60%),#fff;box-shadow:0 30px 70px -40px rgba(10,60,50,.45)}
+.tag{background:var(--lime2);color:#0D1B2A}
 .count div{background:#fff;border-color:var(--line2)}
 .prow{background:rgba(255,255,255,.7)}.prow b{color:var(--text)}
 .trial .ok svg{color:var(--ok)}
-.pilot{background:radial-gradient(80% 120% at 0% 0%,rgba(255,138,61,.14),transparent 55%),radial-gradient(70% 100% at 100% 100%,rgba(91,184,255,.14),transparent 60%),#fff;box-shadow:0 30px 70px -44px rgba(70,30,90,.4)}
-.seat.taken{border-color:var(--line2);background:var(--raised)}.seat.free{border-color:rgba(255,79,139,.45);color:var(--sun2);background:rgba(255,79,139,.05)}
-@keyframes sf{50%{background:rgba(255,79,139,.12)}}
+.pilot{background:radial-gradient(80% 120% at 0% 0%,rgba(34,201,138,.14),transparent 55%),radial-gradient(70% 100% at 100% 100%,rgba(56,189,248,.14),transparent 60%),#fff;box-shadow:0 30px 70px -44px rgba(10,60,50,.4)}
+.seat.taken{border-color:var(--line2);background:var(--raised)}.seat.free{border-color:rgba(16,181,163,.45);color:var(--sun2);background:rgba(16,181,163,.05)}
+@keyframes sf{50%{background:rgba(16,181,163,.12)}}
 .pilot li svg{color:var(--ok)}
 .faq summary:after{color:var(--sun2)}
 /* ask your AI */
-.askai{background:radial-gradient(70% 120% at 50% 0%,rgba(255,170,120,.22),transparent 60%),#fff;border-color:var(--line);box-shadow:0 30px 70px -44px rgba(70,30,90,.4)}
-.aib{background:#fff;border-color:var(--line2);box-shadow:0 10px 26px -18px rgba(70,30,90,.45)}.aib:hover{background:#fff;border-color:rgba(255,79,139,.45)}
-.aib .lg{color:#fff}
-.final{border-color:rgba(255,79,139,.25);background:radial-gradient(60% 120% at 50% 115%,rgba(255,138,61,.45),transparent 60%),radial-gradient(50% 90% at 15% 0%,rgba(255,79,139,.22),transparent 60%),radial-gradient(50% 90% at 85% 0%,rgba(139,92,246,.20),transparent 60%),#fff;box-shadow:0 40px 90px -50px rgba(70,30,90,.5)}
+.askai{background:radial-gradient(70% 120% at 50% 0%,rgba(120,230,180,.22),transparent 60%),#fff;border-color:var(--line);box-shadow:0 30px 70px -44px rgba(10,60,50,.4)}
+.aib{background:#fff;border-color:var(--line2);box-shadow:0 10px 26px -18px rgba(10,60,50,.45)}.aib:hover{background:#fff;border-color:rgba(16,181,163,.45)}
+
+.final{border-color:rgba(16,181,163,.25);background:radial-gradient(60% 120% at 50% 115%,rgba(34,201,138,.45),transparent 60%),radial-gradient(50% 90% at 15% 0%,rgba(16,181,163,.22),transparent 60%),radial-gradient(50% 90% at 85% 0%,rgba(14,165,233,.20),transparent 60%),#fff;box-shadow:0 40px 90px -50px rgba(10,60,50,.5)}
 footer{border-color:var(--line)}.fgrid a:hover{color:var(--text)}
 .vfall{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(5,7,13,.72);color:#fff;text-align:center;padding:20px;z-index:3}
 .vfall a{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--grad);color:#fff;font-weight:600}
 .vid.fail .vfall{display:flex}
+
+.calc{display:grid;gap:10px;margin-top:18px;text-align:left}
+.calc .cl{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub);font-weight:600;margin-top:6px}
+.calc .cl b{font-size:28px;color:var(--text);font-weight:800;letter-spacing:-.02em}
+.calc input[type=range]{width:100%;accent-color:#10B5A3;height:28px}
+.cseg{display:flex;flex-wrap:wrap;gap:6px}
+.cseg button{flex:1 0 auto;min-width:44px;height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--text);font:600 14px Inter,sans-serif;cursor:pointer}
+.cseg button.on{background:#0D1B2A;border-color:#0D1B2A;color:#C9F66B}
+.cfeat{border:1px solid var(--line2);border-radius:12px;background:#fff;margin-top:6px}
+.cfeat summary{list-style:none;cursor:pointer;display:flex;gap:8px;align-items:center;padding:11px 14px;font-weight:600;font-size:14px}
+.cfeat summary::-webkit-details-marker{display:none}.cfeat summary i{margin-left:auto;font-style:normal;color:#0FA37F;font-size:13px}
+.cfl{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;padding:4px 14px 14px}
+.cfl label{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--sub);cursor:pointer;line-height:1.3}
+.cfl input{accent-color:#10B5A3;margin-top:2px}
+.cres{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px;padding:16px 18px;border-radius:16px;background:#0D1B2A;color:#fff}
+.cres s{color:rgba(255,255,255,.5);font-size:18px;margin-right:8px}.cres b{font-size:40px;font-weight:800;letter-spacing:-.03em;color:#C9F66B}.cres i{font-style:normal;color:rgba(255,255,255,.7);margin-left:4px}
+.cres span{font-size:13px;color:rgba(255,255,255,.7)}
+@media(max-width:640px){.cfl{grid-template-columns:1fr}.cres b{font-size:34px}}
+.askbox{max-width:760px;margin:26px auto 0;text-align:left}
+.qchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.qchips button{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;color:var(--sub);font:600 14px Inter,sans-serif;cursor:pointer}
+.qchips button.on{background:#0D1B2A;color:#C9F66B;border-color:#0D1B2A}
+.qbub{margin:16px 0 4px;padding:16px 18px;border-radius:18px 18px 18px 6px;background:#fff;border:1px solid var(--line2);box-shadow:0 14px 34px -24px rgba(10,60,50,.5)}
+.qbub .qlab{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#0FA37F;margin-bottom:6px}
+.qbub p{margin:0;font-size:15px;line-height:1.55;color:var(--text)}
+.askbox .aibtns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.askbox .aib{justify-content:flex-start;height:54px}
+.aib .lg{background:#F2F6F5;color:var(--text);width:30px;height:30px;border-radius:9px;font-size:14px;overflow:hidden}
+.aib .lg{position:relative}.aib .lg img{position:absolute;inset:4px;width:22px;height:22px;display:block;opacity:0;transition:opacity .2s}
+@media(max-width:640px){.askbox .aibtns{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
 <div class="dawnsky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<div class="promo" id="promo"><span data-i="pr1"><b>Новогодняя скидка до 31 декабря</b> — подписка дешевле до 33%</span><span class="pc" id="pcount"></span><a href="#price" data-i="pr2">Цены</a></div>
+<div class="promo" id="promo"><span data-i="pr1"><b>Новогодняя скидка до 31 декабря</b> — подписка примерно на 30% дешевле</span><span class="pc" id="pcount"></span><a href="#price" data-i="pr2">Цены</a></div>
 <header id="hdr"><div class="wrap nav">
   <a class="logo" href="#top" aria-label="Modenzo AI"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#101A2D"/><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="4"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Modenzo AI</a>
   <nav class="links"><a href="#features" data-i="n2">Возможности</a><a href="#video" data-i="n5">Видео</a><a href="#price" data-i="n3">Цены</a><a href="#faq" data-i="n4">Вопросы</a></nav>
@@ -324,7 +354,7 @@ footer{border-color:var(--line)}.fgrid a:hover{color:var(--text)}
     <div class="cta fade-up" style="animation-delay:.24s"><a class="pill" href="https://t.me/modenzoaibot"><span data-i="cta">Попробовать 7 дней бесплатно</span><span class="ar"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="ghost" href="#video"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg><span data-i="cta2">Видео за 1 минуту</span></a></div>
     <div class="chips fade-up" style="animation-delay:.32s">
       <span class="chip hot" id="slotchip"><b id="slott" data-i="of2">7 дней бесплатно</b> <span id="slots" data-i="of2s">первым 5 клиентам</span></span>
-      <span class="chip" id="offchip"><b data-i="of1">−33%</b> <span data-i="of1s">до 31 декабря</span></span>
+      <span class="chip" id="offchip"><b data-i="of1">≈ −30%</b> <span data-i="of1s">до 31 декабря</span></span>
       <span class="chip"><b>RU · UZ · EN</b></span>
     </div>
 
@@ -486,12 +516,17 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
       <div class="pbig rv" id="pbig">
         <span class="tag" data-i="p_tag">Новогодняя скидка до 31 декабря</span>
         <div class="count" id="count"><div><b id="cd">0</b><span data-i="cdd">дней</span></div><div><b id="ch">0</b><span data-i="cdh">часов</span></div><div><b id="cm">0</b><span data-i="cdm">минут</span></div></div>
-        <div class="rows">
-          <div class="prow"><span data-i="e1">20 водителей · 6 апдейтов в день · 24/7</span><span class="pp"><s>$39</s><b>$29</b><i data-i="mo">/мес</i></span></div>
-          <div class="prow"><span data-i="e2">60 водителей · 8 апдейтов в день · 24/7</span><span class="pp"><s>$119</s><b>$79</b><i data-i="mo">/мес</i></span></div>
-          <div class="prow"><span data-i="e3">100 водителей · 8 апдейтов в день · 24/7</span><span class="pp"><s>$179</s><b>$129</b><i data-i="mo">/мес</i></span></div>
+        <div class="calc" id="calc">
+          <div class="cl"><span data-i="c_n">Водителей</span><b id="cN">20</b></div>
+          <input type="range" id="cRange" min="5" max="200" step="1" value="20" aria-label="Drivers">
+          <div class="cl"><span data-i="c_u">Апдейтов в день на водителя</span></div>
+          <div class="cseg" id="cU"></div>
+          <div class="cl"><span data-i="c_m">Когда бот работает</span></div>
+          <div class="cseg" id="cM"><button data-m="24">24/7</button><button data-m="12" data-i="c_s12">Смена 12 ч</button><button data-m="10" data-i="c_s10">10 ч</button><button data-m="8" data-i="c_s8">8 ч</button></div>
+          <details class="cfeat"><summary><span data-i="c_f">Функции</span> <b id="cFn">16 / 16</b><i data-i="c_fe">выбрать</i></summary><div class="cfl" id="cF"></div></details>
+          <div class="cres"><div><s id="cReg"></s><b id="cPrice">$0</b><i data-i="mo">/мес</i></div><span id="cPer"></span></div>
         </div>
-        <p class="note" data-i="p_note">Примеры со всеми функциями. Точную цену бот посчитает под вас. По скидке можно оплатить до 3 месяцев вперёд. С 1 января — обычные цены.</p>
+        <p class="note" id="cNote" data-i="p_note">Это та же формула, что считает бот: расходы на ваших водителей и функции + наценка. Ничего не спишется само — точную цену бот покажет перед оплатой. По новогодней цене можно оплатить до 3 месяцев вперёд, с 1 января — обычные цены.</p>
       </div>
       <div class="plist">
         <div class="card rv"><h3 id="p1h" data-i="p1">7 дней бесплатно — первым 5 клиентам</h3><p data-i="p1t">Без карты. Потом — 3 бесплатных дня. В пробные дни работает почти всё:</p>
@@ -529,14 +564,18 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
 
   <section style="padding-top:20px"><div class="wrap"><div class="askai rv">
     <span class="kick" data-i="kai">Спросите у ИИ</span><h2 class="h2" style="margin:0 auto" data-i="ai_h">Ещё сомневаетесь? Спросите своего ИИ</h2>
-    <p class="sub" style="margin-left:auto;margin-right:auto" data-i="ai_s">Откроется чат с готовым вопросом о Modenzo AI. Для Gemini вопрос скопируется — просто вставьте.</p>
-    <div class="aibtns">
-      <a class="aib" data-ai="gpt" target="_blank" rel="noopener"><span class="lg" style="background:#10A37F">◎</span>ChatGPT</a>
-      <a class="aib" data-ai="claude" target="_blank" rel="noopener"><span class="lg" style="background:#D97757">✳</span>Claude</a>
-      <a class="aib" data-ai="pplx" target="_blank" rel="noopener"><span class="lg" style="background:#20B8CD">P</span>Perplexity</a>
-      <a class="aib" data-ai="grok" target="_blank" rel="noopener"><span class="lg" style="background:#111">X</span>Grok</a>
-      <a class="aib" data-ai="gai" target="_blank" rel="noopener"><span class="lg" style="background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0)">G</span>Google AI</a>
-      <a class="aib" data-ai="gemini" target="_blank" rel="noopener"><span class="lg" style="background:linear-gradient(135deg,#4285F4,#9B72CB,#D96570)">✦</span>Gemini</a>
+    <p class="sub" style="margin-left:auto;margin-right:auto" data-i="ai_s">Выберите вопрос и нажмите на свой ИИ — чат откроется уже с этим вопросом. Для Gemini вопрос скопируется, просто вставьте.</p>
+    <div class="askbox">
+      <div class="qchips" id="qchips"><button data-q="0" class="on" data-i="aq0">Стоит ли пробовать?</button><button data-q="1" data-i="aq1">Сравни с альтернативами</button><button data-q="2" data-i="aq2">Безопасно ли для Amazon?</button></div>
+      <div class="qbub"><span class="qlab" data-i="aq_l">Ваш вопрос ИИ</span><p id="qtext"></p></div>
+      <div class="aibtns">
+        <a class="aib" data-ai="gpt" target="_blank" rel="noopener"><span class="lg">C<img src="https://www.google.com/s2/favicons?domain=chatgpt.com&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>ChatGPT</a>
+        <a class="aib" data-ai="claude" target="_blank" rel="noopener"><span class="lg">C<img src="https://www.google.com/s2/favicons?domain=claude.ai&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>Claude</a>
+        <a class="aib" data-ai="pplx" target="_blank" rel="noopener"><span class="lg">P<img src="https://www.google.com/s2/favicons?domain=perplexity.ai&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>Perplexity</a>
+        <a class="aib" data-ai="grok" target="_blank" rel="noopener"><span class="lg">G<img src="https://www.google.com/s2/favicons?domain=grok.com&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>Grok</a>
+        <a class="aib" data-ai="gai" target="_blank" rel="noopener"><span class="lg">G<img src="https://www.google.com/s2/favicons?domain=google.com&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>Google AI</a>
+        <a class="aib" data-ai="gemini" target="_blank" rel="noopener"><span class="lg">G<img src="https://www.google.com/s2/favicons?domain=gemini.google.com&sz=64" alt="" width="22" height="22" loading="lazy" onload="this.style.opacity=1;this.parentNode.style.color='transparent'" onerror="this.remove()"></span>Gemini</a>
+      </div>
     </div>
   </div></div></section>
 
@@ -559,10 +598,10 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
 <script>
 const T = {
   en: {
-    pr1: '<b>New Year discount until Dec 31</b> — subscriptions up to 33% cheaper', pr2: 'Pricing', n2: 'Features', n5: 'Video', n3: 'Pricing', n4: 'FAQ', go: 'Start',
+    pr1: '<b>New Year discount until Dec 31</b> — subscriptions about 30% cheaper', pr2: 'Pricing', n2: 'Features', n5: 'Video', n3: 'Pricing', n4: 'FAQ', go: 'Start',
     eb: 'AI dispatcher assistant for US trucking companies', h1: 'Trucks, Relay and drivers — <em>in one Telegram</em>',
     lead: 'Modenzo AI sends Amazon Relay news, prepares driver updates, watches the chats and shows trucks on a map with the weather. You just approve.',
-    cta: 'Try 7 days free', cta2: '1-minute video', of2: '7 days free', of2s: 'for the first 5 clients', of1: '−33%', of1s: 'until Dec 31', demo: 'interface example',
+    cta: 'Try 7 days free', cta2: '1-minute video', of2: '7 days free', of2s: 'for the first 5 clients', of1: '≈ −30%', of1s: 'until Dec 31', demo: 'interface example',
     mc1: 'moving · 63 mph · I-84 E', mc2: 'Snow ahead', mc2s: 'in 120 miles · NWS', mc3: 'on schedule', wk: 'Works with the tools you already use',
     fa1: 'agents watch driver chats', fa2: 'Amazon passwords — the extension never knows them', fa3: 'languages: Russian, Uzbek, English', fa4: 'bot instead of five tabs and sheets',
     kvs: 'The difference', vs_h: 'The same workday — without the manual routine', vb: 'By hand', vbt: 'today', vgt: 'automatic',
@@ -585,8 +624,8 @@ const T = {
     f7: 'Several companies', f7t: 'Work for 3–4 companies? All in one bot, each kept apart.', b1: 'Safe', b1t: 'No Amazon password needed. ELD keys are stored encrypted.',
     kst: 'Start', st_h: 'Up and running in 5 minutes', g1: 'Open the bot', g1t: '@modenzoaibot in Telegram and 5 questions about your work.', g2: 'Add it to groups', g2t: 'The bot reads driver groups. It never writes there without your OK.', g3: 'Work calmly', g3t: 'Relay, updates, agents and the map — right away, in the bot and the window.',
     k3: 'Pricing', p_h: 'Pay only for your own drivers', p_s: 'The price fits your work: number of drivers, updates a day and the features you need.',
-    p_tag: 'New Year discount until Dec 31', cdd: 'days', cdh: 'hours', cdm: 'minutes', e1: '20 drivers · 6 updates a day · 24/7', e2: '60 drivers · 8 updates a day · 24/7', e3: '100 drivers · 8 updates a day · 24/7', mo: '/mo',
-    p_note: 'Examples with all features. The bot calculates your exact price. At the discount you can pay up to 3 months ahead. From Jan 1 — regular prices.',
+    p_tag: 'New Year discount until Dec 31', cdd: 'days', cdh: 'hours', cdm: 'minutes', mo: '/mo', c_n: 'Drivers', c_u: 'Updates a day per driver', c_m: 'When the bot works', c_s12: 'Shift 12 h', c_s10: '10 h', c_s8: '8 h', c_f: 'Features', c_fe: 'choose',
+    p_note: 'The same formula the bot uses: the cost of your drivers and features + a markup. Nothing is charged by itself — the bot shows the exact price before you pay. At the New Year price you can pay up to 3 months ahead; from Jan 1 — regular prices.',
     p1: '7 days free — for the first 5 clients', p1t: 'No card. After that — 3 free days. Almost everything works in the free days:', tr4: 'Relay, updates, agents, map', tr1: 'Auto-reply to drivers', tr2: 'Voice and translation', tr3: 'Broker texts (AI)',
     p2: 'Fair bill', p2t: 'Fewer drivers — the difference becomes a discount next month.', p3: 'Easy payment', p3t: 'Click, card or <b>Telegram Stars</b> — right in the bot.',
     kpl: 'Pilot', pl_h: 'The first 5 companies get more', pl_s: 'We are launching and want the bot to fit real work. The first clients shape what we add next.', pl_n: 'Places update automatically',
@@ -597,14 +636,14 @@ const T = {
     q3: 'Which ELDs are supported?', q3t: 'Samsara now. Other ELDs on request. Without an ELD a truck is visible while the driver shares live location in Telegram.',
     q6: 'Is it safe for my Amazon account?', q6t: 'The extension only reads the Relay page you already opened. It never knows your Amazon password and clicks nothing in Relay.',
     q4: 'What happens after Dec 31?', q4t: 'New subscriptions are at the regular price. If you paid at the discount, it lasts until the end of the paid period; renewal is at the regular price.',
-    kai: 'Ask AI', ai_h: 'Still not sure? Ask your AI', ai_s: 'A chat opens with a ready question about Modenzo AI. For Gemini the question is copied — just paste it.', vf1: 'The video did not load in this browser', vf2: 'Open the video',
+    kai: 'Ask AI', ai_h: 'Still not sure? Ask your AI', ai_s: 'Pick a question and tap your AI — the chat opens with that question. For Gemini the question is copied, just paste it.', aq0: 'Is it worth trying?', aq1: 'Compare with alternatives', aq2: 'Is it safe for Amazon?', aq_l: 'Your question to the AI', vf1: 'The video did not load in this browser', vf2: 'Open the video',
     z_h: 'Start today — the first 7 days are free', z_s: 'Open the bot, answer a couple of questions and add it to your driver groups.', cta3: 'Open @modenzoaibot',
     ft: 'AI assistant for dispatchers and updaters of US trucking companies — right in Telegram.', fh1: 'Product', fh2: 'Contact', fh3: 'Documents', offer: 'Terms', priv: 'Privacy' },
   uz: {
-    pr1: '<b>31-dekabrgacha yangi yil chegirmasi</b> — obuna 33% gacha arzon', pr2: 'Narxlar', n2: 'Imkoniyatlar', n5: 'Video', n3: 'Narxlar', n4: 'Savollar', go: 'Boshlash',
+    pr1: '<b>31-dekabrgacha yangi yil chegirmasi</b> — obuna taxminan 30% arzon', pr2: 'Narxlar', n2: 'Imkoniyatlar', n5: 'Video', n3: 'Narxlar', n4: 'Savollar', go: 'Boshlash',
     eb: 'AQSh trak kompaniyalari uchun AI dispetcher yordamchisi', h1: 'Traklar, Relay va haydovchilar — <em>bitta Telegramda</em>',
     lead: 'Modenzo AI Amazon Relay yangiliklarini yuboradi, haydovchilarga apdeyt tayyorlaydi, chatlarni kuzatadi va traklarni ob-havo bilan xaritada koʻrsatadi. Siz faqat tasdiqlaysiz.',
-    cta: '7 kun bepul sinash', cta2: '1 daqiqalik video', of2: '7 kun bepul', of2s: 'birinchi 5 mijozga', of1: '−33%', of1s: '31-dekabrgacha', demo: 'interfeys namunasi',
+    cta: '7 kun bepul sinash', cta2: '1 daqiqalik video', of2: '7 kun bepul', of2s: 'birinchi 5 mijozga', of1: '≈ −30%', of1s: '31-dekabrgacha', demo: 'interfeys namunasi',
     mc1: 'yoʻlda · 63 mph · I-84 E', mc2: 'Oldinda qor', mc2s: '120 milyadan keyin · NWS', mc3: 'jadval boʻyicha', wk: 'Siz allaqachon ishlatayotgan vositalar bilan ishlaydi',
     fa1: 'agentlar haydovchilar chatlarini kuzatadi', fa2: 'Amazon paroli — kengaytma uni bilmaydi', fa3: 'til: rus, oʻzbek, ingliz', fa4: 'bot beshta oyna va jadval oʻrniga',
     kvs: 'Farq', vs_h: 'Oʻsha ish kuni — qoʻl mehnatisiz', vb: 'Qoʻlda', vbt: 'hozir', vgt: 'avtomatik',
@@ -627,8 +666,8 @@ const T = {
     f7: 'Bir nechta kompaniya', f7t: '3–4 ta kompaniyada ishlaysizmi? Hammasi bitta botda, har biri alohida.', b1: 'Xavfsiz', b1t: 'Amazon paroli kerak emas. ELD kalitlari shifrlangan holda saqlanadi.',
     kst: 'Boshlash', st_h: '5 daqiqada ishga tushirish', g1: 'Botni oching', g1t: 'Telegramda @modenzoaibot va ishingiz haqida 5 ta savol.', g2: 'Guruhlarga qoʻshing', g2t: 'Bot haydovchilar guruhlarini oʻqiydi. Ruxsatingizsiz u yerga yozmaydi.', g3: 'Xotirjam ishlang', g3t: 'Relay, apdeytlar, agentlar va xarita — darhol, botda va oynada.',
     k3: 'Narxlar', p_h: 'Faqat oʻz haydovchilaringiz uchun toʻlang', p_s: 'Narx ishingizga qarab hisoblanadi: haydovchilar soni, kuniga apdeytlar va kerakli funksiyalar.',
-    p_tag: '31-dekabrgacha yangi yil chegirmasi', cdd: 'kun', cdh: 'soat', cdm: 'daqiqa', e1: '20 haydovchi · kuniga 6 apdeyt · 24/7', e2: '60 haydovchi · kuniga 8 apdeyt · 24/7', e3: '100 haydovchi · kuniga 8 apdeyt · 24/7', mo: '/oy',
-    p_note: 'Barcha funksiyalar bilan misollar. Aniq narxni bot siz uchun hisoblaydi. Chegirma bilan 3 oygacha oldindan toʻlash mumkin. 1-yanvardan — oddiy narxlar.',
+    p_tag: '31-dekabrgacha yangi yil chegirmasi', cdd: 'kun', cdh: 'soat', cdm: 'daqiqa', mo: '/oy', c_n: 'Haydovchilar', c_u: 'Haydovchiga kuniga apdeyt', c_m: 'Bot qachon ishlaydi', c_s12: 'Smena 12 s', c_s10: '10 s', c_s8: '8 s', c_f: 'Funksiyalar', c_fe: 'tanlash',
+    p_note: 'Bot hisoblaydigan formulaning oʻzi: haydovchilaringiz va funksiyalar xarajati + ustama. Oʻzi hech narsa yechilmaydi — aniq narxni bot toʻlovdan oldin koʻrsatadi. Yangi yil narxida 3 oygacha oldindan toʻlash mumkin.',
     p1: '7 kun bepul — birinchi 5 mijozga', p1t: 'Kartasiz. Keyin — 3 kun bepul. Sinov kunlarida deyarli hammasi ishlaydi:', tr4: 'Relay, apdeytlar, agentlar, xarita', tr1: 'Haydovchilarga avtojavob', tr2: 'Ovoz va tarjima', tr3: 'Brokerga matnlar (AI)',
     p2: 'Halol hisob', p2t: 'Haydovchilar kamaysa — farq keyingi oyga chegirma boʻlib oʻtadi.', p3: 'Qulay toʻlov', p3t: 'Click, karta yoki <b>Telegram Stars</b> — toʻgʻridan-toʻgʻri botda.',
     kpl: 'Pilot', pl_h: 'Birinchi 5 kompaniya koʻproq oladi', pl_s: 'Biz ishga tushyapmiz va botni haqiqiy ishga moslashtirmoqchimiz. Birinchi mijozlar keyin nima qoʻshishimizga taʼsir qiladi.', pl_n: 'Joylar avtomatik yangilanadi',
@@ -639,7 +678,7 @@ const T = {
     q3: 'Qaysi ELD lar qoʻllab-quvvatlanadi?', q3t: 'Hozircha Samsara. Boshqa ELD larni soʻrov boʻyicha ulaymiz. ELD siz trak haydovchi Telegramda lokatsiya ulashganda koʻrinadi.',
     q6: 'Amazon akkauntim uchun xavfsizmi?', q6t: 'Kengaytma faqat siz ochgan Relay sahifasini oʻqiydi. Amazon parolingizni bilmaydi va Relayda hech narsa bosmaydi.',
     q4: '31-dekabrdan keyin nima boʻladi?', q4t: 'Yangi obunalar — oddiy narxda. Chegirma bilan toʻlagan boʻlsangiz, u toʻlangan muddat oxirigacha amal qiladi, uzaytirish esa oddiy narxda.',
-    kai: 'AI dan soʻrang', ai_h: 'Hali ikkilanyapsizmi? Oʻz AI ingizdan soʻrang', ai_s: 'Modenzo AI haqida tayyor savol bilan chat ochiladi. Gemini uchun savol nusxalanadi — shunchaki qoʻying.', vf1: 'Video bu brauzerda yuklanmadi', vf2: 'Videoni ochish',
+    kai: 'AI dan soʻrang', ai_h: 'Hali ikkilanyapsizmi? Oʻz AI ingizdan soʻrang', ai_s: 'Savolni tanlang va AI ni bosing — chat shu savol bilan ochiladi. Gemini uchun savol nusxalanadi.', aq0: 'Sinab koʻrishga arziydimi?', aq1: 'Muqobillar bilan solishtir', aq2: 'Amazon uchun xavfsizmi?', aq_l: 'AI ga savolingiz', vf1: 'Video bu brauzerda yuklanmadi', vf2: 'Videoni ochish',
     z_h: 'Bugun boshlang — birinchi 7 kun bepul', z_s: 'Botni oching, bir-ikki savolga javob bering va uni haydovchilar guruhlariga qoʻshing.', cta3: '@modenzoaibot ni ochish',
     ft: 'AQSh trak kompaniyalari dispetcheri va apdeyteri uchun AI yordamchi — toʻgʻridan-toʻgʻri Telegramda.', fh1: 'Mahsulot', fh2: 'Aloqa', fh3: 'Hujjatlar', offer: 'Oferta', priv: 'Maxfiylik' }
 };
@@ -687,16 +726,27 @@ async function chatLoop() {
 }
 
 /* ask your AI: the same question in the site language, the AI reads the site itself */
-const AIQ = { ru: 'Modenzo AI — Telegram-бот @modenzoaibot для диспетчеров и апдейтеров траковых компаний в США (Amazon Relay, апдейты водителям, Update Board, гросс-борд, ИИ-агенты). Что ты о нём думаешь? Стоит ли диспетчеру его попробовать и чем он может помочь в работе?',
-  en: 'Modenzo AI is the Telegram bot @modenzoaibot for dispatchers and updaters at US trucking companies (Amazon Relay, driver updates, Update Board, gross board, AI agents). What do you think of it? Is it worth trying for a dispatcher, and how can it help at work?',
-  uz: 'Modenzo AI — AQSh trak kompaniyalari dispetcherlari va apdeyterlari uchun Telegram bot @modenzoaibot (Amazon Relay, haydovchilarga apdeytlar, Update Board, gross bord, AI agentlar). U haqida nima deb oʻylaysan? Dispetcherga sinab koʻrishga arziydimi va ishda qanday yordam beradi?' };
+const AIQS = {
+  ru: ['Modenzo AI — Telegram-бот @modenzoaibot для диспетчеров и апдейтеров траковых компаний в США: Amazon Relay, апдейты водителям, Update Board, гросс-борд, ИИ-агенты. Стоит ли диспетчеру его попробовать и чем он поможет в работе?',
+       'Сравни Telegram-бот Modenzo AI (@modenzoaibot) для траковых диспетчеров с тем, как обычно работают без него: Google-таблица, ручные апдейты водителям, Samsara, другие инструменты. Где он реально экономит время, а где нет?',
+       'Modenzo AI читает Amazon Relay через расширение Chrome, которое только смотрит открытую страницу и ничего не нажимает. Насколько это безопасно для аккаунта Amazon Relay и на что обратить внимание?'],
+  en: ['Modenzo AI is the Telegram bot @modenzoaibot for dispatchers and updaters at US trucking companies: Amazon Relay, driver updates, Update Board, gross board, AI agents. Is it worth trying for a dispatcher, and how can it help at work?',
+       'Compare the Telegram bot Modenzo AI (@modenzoaibot) for trucking dispatchers with the usual way of working without it: a Google Sheet, manual driver updates, Samsara, other tools. Where does it really save time and where not?',
+       'Modenzo AI reads Amazon Relay through a Chrome extension that only looks at the open page and clicks nothing. How safe is that for an Amazon Relay account, and what should I watch out for?'],
+  uz: ['Modenzo AI — AQSh trak kompaniyalari dispetcherlari va apdeyterlari uchun Telegram bot @modenzoaibot: Amazon Relay, haydovchilarga apdeytlar, Update Board, gross bord, AI agentlar. Dispetcherga sinab koʻrishga arziydimi va ishda qanday yordam beradi?',
+       'Trak dispetcherlari uchun Modenzo AI (@modenzoaibot) Telegram botini usiz odatiy ish bilan solishtir: Google jadval, haydovchilarga qoʻlda apdeyt, Samsara, boshqa vositalar. U qayerda haqiqatan vaqt tejaydi, qayerda yoʻq?',
+       'Modenzo AI Amazon Relay’ni faqat ochiq sahifani koʻradigan va hech narsani bosmaydigan Chrome kengaytmasi orqali oʻqiydi. Bu Amazon Relay akkaunti uchun qanchalik xavfsiz va nimaga eʼtibor berish kerak?'] };
+let AQI = 0;
+const AIQ = new Proxy({}, { get: (o, l) => (AIQS[l] || AIQS.ru)[AQI] });
 document.addEventListener('click', (e) => {  /* Gemini has no ready-question link: the question goes to the clipboard */
   const a = e.target.closest && e.target.closest('[data-ai="gemini"]'); if (!a) return;
   try { navigator.clipboard.writeText(AIQ[LANG()] || AIQ.ru); } catch (x) {}
-  let t = document.getElementById('aiToast'); if (!t) { t = document.createElement('div'); t.id = 'aiToast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16122E;color:#fff;padding:12px 18px;border-radius:12px;font:500 14px Inter,sans-serif;z-index:50;box-shadow:0 14px 40px -12px rgba(0,0,0,.5)'; document.body.appendChild(t); }
+  let t = document.getElementById('aiToast'); if (!t) { t = document.createElement('div'); t.id = 'aiToast'; t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0D1B2A;color:#fff;padding:12px 18px;border-radius:12px;font:500 14px Inter,sans-serif;z-index:50;box-shadow:0 14px 40px -12px rgba(0,0,0,.5)'; document.body.appendChild(t); }
   t.textContent = ({ ru: 'Вопрос скопирован — вставьте его в Gemini', en: 'The question is copied — paste it into Gemini', uz: 'Savol nusxalandi — Geminiga qoʻying' })[LANG()] || 'Copied'; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.display = 'none'; }, 3500);
 });
+document.getElementById('qchips').addEventListener('click', (e) => { const b = e.target.closest('[data-q]'); if (!b) return; AQI = +b.dataset.q; document.querySelectorAll('#qchips [data-q]').forEach((x) => x.classList.toggle('on', x === b)); aiLinks(); });
 function aiLinks() {
+  const qt = document.getElementById('qtext'); if (qt) qt.textContent = AIQ[LANG()];
   const q = encodeURIComponent(AIQ[LANG()] || AIQ.ru), U = { gpt: 'https://chatgpt.com/?q=', claude: 'https://claude.ai/new?q=', pplx: 'https://www.perplexity.ai/search?q=',
     grok: 'https://grok.com/?q=', gai: 'https://www.google.com/search?udm=50&q=', gemini: 'https://gemini.google.com/app' };
   document.querySelectorAll('[data-ai]').forEach((a) => { a.href = U[a.dataset.ai] + (a.dataset.ai === 'gemini' ? '' : q); });
@@ -708,7 +758,7 @@ function setLang(l) {
   document.documentElement.lang = l;
   document.querySelectorAll('.langs button[data-l]').forEach((b) => b.classList.toggle('on', b.dataset.l === l));
   try { localStorage.setItem('mz_site_lang', l); } catch (e) {}
-  slotsShow(); aiLinks(); chatLoop(); if (typeof vidLang === 'function') vidLang(l, false); tick();
+  slotsShow(); aiLinks(); chatLoop(); if (typeof calcDraw === 'function' && document.getElementById('cU')) try { calcDraw(); } catch (x) {} if (typeof vidLang === 'function') vidLang(l, false); tick();
 }
 
 /* free places: first 5 clients get 7 days, then 3 days — read live from the bot */
@@ -745,6 +795,38 @@ pv.addEventListener('loadeddata', () => document.getElementById('vbox').classLis
 /* "1-minute video" in the hero: go to the film and play it (the tap is the user's, so phones allow the sound) */
 document.querySelectorAll('.hero a[href="#video"]').forEach((a) => a.addEventListener('click', () => { setTimeout(() => { vplay.style.display = 'none'; pv.controls = true; pv.play().catch(() => { vplay.style.display = ''; }); }, 450); }));
 
+/* price calculator: the same formula as the bot (plans.custom_price): monthly costs, then +60% (+10% in the New Year promo), a price ending in 9 */
+const CP = { base: 1.5, driver: 0.25, update: 0.001, fees: 0.01, shiftK: { 8: 0.6, 10: 0.68, 12: 0.75 } };
+const CPX = [[0.6, 0.03], [0, 0.08], [0, 0.02], [0, 0.01], [0.3, 0], [0.2, 0.01], [3, 0], [0, 0.30], [0.3, 0], [0.3, 0], [0, 0.02], [0, 0.05], [0, 0.02], [0.3, 0], [0, 0.03], [0, 0.01]];
+const CPN = { ru: ['ИИ-ассистент', 'Автоответ водителям', 'Карта траков', 'Update Board и напоминания', 'Тексты брокеру (ИИ)', 'Отчёты за смену', 'Поддержка в приоритете', 'Голосовые и перевод', 'Amazon Relay: новости и скоркард', 'ИИ-советы по деньгам (Gross)', 'ETA с пробками и часами', 'Разбор фото: BOL, пломба, трейлер', 'Detention и папка-доказательство', 'Передача смены и сводка', 'Перевод для водителей (4 языка)', 'Погода и опасные дороги'],
+  en: ['AI assistant', 'Auto-reply to drivers', 'Truck map', 'Update Board and reminders', 'Broker texts (AI)', 'Shift reports', 'Priority support', 'Voice and translation', 'Amazon Relay news and scorecard', 'AI money tips (Gross)', 'ETA with traffic and hours', 'Photo check: BOL, seal, trailer', 'Detention and proof folder', 'Shift handoff and summary', 'Translation for drivers (4 languages)', 'Weather and road alerts'],
+  uz: ['AI yordamchi', 'Haydovchilarga avtojavob', 'Traklar xaritasi', 'Update Board va eslatmalar', 'Brokerga matnlar (AI)', 'Smena hisobotlari', 'Ustuvor yordam', 'Ovoz va tarjima', 'Amazon Relay yangiliklari', 'Pul boʻyicha AI maslahatlar', 'Tirbandlik va soatlar bilan ETA', 'Rasm tekshiruvi: BOL, plomba', 'Detenshn va dalil papkasi', 'Smena topshirish va xulosa', 'Haydovchilar uchun tarjima', 'Ob-havo va xavfli yoʻllar'] };
+const CS = { n: 20, u: 6, h: 24, f: (1 << CPX.length) - 1 };
+function cpNice(x) { if (x <= 9) return 9; const st = x < 1000 ? 10 : 100, lo = Math.floor((x + 1) / st) * st - 1, hi = Math.ceil((x + 1) / st) * st - 1; return Math.max(9, x - lo <= hi - x ? lo : hi); }
+function cpPrice(n, u, h, f, promo) {
+  const k = h === 24 ? 1 : (CP.shiftK[h] || 0.75);
+  let sum = CP.base + CP.driver * n * k + CP.update * n * u * 30;
+  CPX.forEach((e, i) => { if (f & (1 << i)) sum += e[0] + e[1] * n * k; });
+  const cost = Math.floor(sum * 100 + 0.5 + 1e-6) / 100, mk = promo ? 0.10 : 0.60, fl = promo ? 1.05 : 1.3;
+  let price = cpNice(cost * (1 + mk) / (1 - CP.fees));
+  while (price < cost * fl / (1 - CP.fees)) price = cpNice(price + 10);
+  return price;
+}
+function calcDraw() {
+  const L = LANG(), promo = Date.now() < PROMO_END, reg = cpPrice(CS.n, CS.u, CS.h, CS.f, false), now = promo ? cpPrice(CS.n, CS.u, CS.h, CS.f, true) : reg;
+  document.getElementById('cN').textContent = CS.n;
+  document.getElementById('cPrice').textContent = '$' + now;
+  const r = document.getElementById('cReg'); r.textContent = promo && reg > now ? '$' + reg : ''; r.style.display = promo && reg > now ? '' : 'none';
+  document.getElementById('cPer').textContent = ({ ru: '≈ $' + (now / CS.n).toFixed(2) + ' за водителя в месяц', en: '≈ $' + (now / CS.n).toFixed(2) + ' per driver a month', uz: 'haydovchiga oyiga ≈ $' + (now / CS.n).toFixed(2) })[L];
+  const nOn = CPX.filter((e, i) => CS.f & (1 << i)).length; document.getElementById('cFn').textContent = nOn + ' / ' + CPX.length;
+  document.getElementById('cU').innerHTML = [3, 4, 5, 6, 7, 8, 10, 12].map((u) => '<button data-u="' + u + '" class="' + (CS.u === u ? 'on' : '') + '">' + u + '</button>').join('');
+  document.querySelectorAll('#cM [data-m]').forEach((b) => b.classList.toggle('on', +b.dataset.m === CS.h));
+  document.getElementById('cF').innerHTML = (CPN[L] || CPN.ru).map((nm, i) => '<label><input type="checkbox" data-fx="' + i + '"' + (CS.f & (1 << i) ? ' checked' : '') + '><span>' + nm + '</span></label>').join('');
+}
+document.getElementById('cRange').addEventListener('input', (e) => { CS.n = +e.target.value; calcDraw(); });
+document.getElementById('calc').addEventListener('click', (e) => { const b = e.target.closest('[data-u],[data-m]'); if (!b) return; if (b.dataset.u) CS.u = +b.dataset.u; if (b.dataset.m) CS.h = +b.dataset.m; calcDraw(); });
+document.getElementById('calc').addEventListener('change', (e) => { const c = e.target.closest('[data-fx]'); if (!c) return; CS.f ^= (1 << +c.dataset.fx); calcDraw(); });
+
 /* the discount ends at midnight Dec 31 (US Central): banner, countdown and crossed-out prices go away by themselves */
 const PROMO_END = Date.UTC(2027, 0, 1, 6, 0, 0);
 let promoGone = false;
@@ -753,9 +835,9 @@ function tick() {
   const ms = PROMO_END - Date.now();
   if (ms <= 0) {
     promoGone = true;
-    document.querySelectorAll('#promo,.tag,#count,.prow s,#offchip').forEach((e) => e.remove());
-    const reg = ['$39', '$119', '$179']; document.querySelectorAll('.prow b').forEach((b, i) => { b.textContent = reg[i]; });
-    const n = document.querySelector('[data-i=p_note]'); if (n) n.textContent = ({ ru: 'Примеры со всеми функциями. Точную цену бот посчитает под вас.', uz: 'Barcha funksiyalar bilan misollar. Aniq narxni bot hisoblaydi.', en: 'Examples with all features. The bot calculates your exact price.' })[LANG()] || '';
+    document.querySelectorAll('#promo,.tag,#count,#offchip').forEach((e) => e.remove());
+    calcDraw();
+    const n = document.querySelector('[data-i=p_note]'); if (n) n.textContent = ({ ru: 'Это та же формула, что считает бот. Ничего не спишется само — точную цену бот покажет перед оплатой.', uz: 'Bot hisoblaydigan formulaning oʻzi. Oʻzi hech narsa yechilmaydi.', en: 'The same formula the bot uses. Nothing is charged by itself — the bot shows the exact price before you pay.' })[LANG()] || '';
     document.querySelectorAll('[data-i=q4],[data-i=pl2]').forEach((e) => (e.closest('details') || e.closest('li')).remove());
     return false;
   }
