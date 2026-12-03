@@ -9540,7 +9540,11 @@ async function opsRealSend() {
       OPS.d = opsBlank(); render(); return;
     }
     toast(tr3('Не отправилось: заполните номер груза, трак и 2 стопа', 'Not sent: fill the load number, the truck and 2 stops', 'Yuborilmadi: yuk raqami, trak va 2 stop kerak')); render();
-  } catch (e) { S.busy = ''; apiFail(e); }
+  } catch (e) {
+    S.busy = '';
+    if (/404|405/.test(String(e && e.message))) { try { await navigator.clipboard.writeText(text); } catch (x) {} toast(tr3('Бот ещё не обновлён для отправки из окна: текст скопирован, вставьте его в группу водителя', 'The bot is not updated for sending from the window yet: the text is copied, paste it into the driver group', 'Bot hali yangilanmagan: matn nusxalandi, haydovchi guruhiga qoʻying')); render(); return; }
+    apiFail(e);
+  }
 }
 window.addEventListener('click', (e) => {
   if (S.view !== 'dispatch' || !opsReal()) return;
