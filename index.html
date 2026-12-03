@@ -9491,6 +9491,70 @@ VIEWS.dboard = vDboard;
 })();
 
 
+/* ---------- ops39: real dispatch — drivers and dispatchers from the Update Board, more fields for templates ({booked} {trailer} {phone} {co}), "Yes, send" really sends ---------- */
+function opsReal() {
+  if (!apiOn() || !S.db.rows || !S.db.rows.length) return null;
+  const drivers = S.db.rows.map((r) => ({ n: r.driver || ('Truck ' + r.unit), unit: r.unit, loc: r.loc || '', phone: r.phone || '', trailer: r.trailer || '', co: r.co || '', disp: r.disp || '', cdl: '', med: '' }));
+  const disps = [...new Set(S.db.rows.map((r) => r.disp).filter(Boolean).concat((S.team && S.team.list || []).map((x) => x.nick || x.name).filter(Boolean), [onboarding_nick()].filter(Boolean)))];
+  return { drivers: drivers, disps: disps.length ? disps : ['—'] };
+}
+function onboarding_nick() { try { return (S.me && (S.me.nick || S.me.name)) || ''; } catch (e) { return ''; } }
+const _opsDriver39 = opsDriver;
+opsDriver = function (n) { const R = opsReal(); if (R) { const x = R.drivers.find((d) => d.n === n); if (x) return x; } return _opsDriver39(n); };
+const _vDispatch39 = VIEWS.dispatch;
+VIEWS.dispatch = function () {
+  if (apiOn() && !S.db.rows && !S.db.loading39) { S.db.loading39 = true; setTimeout(async () => { await dbLoad(true); S.db.loading39 = false; if (S.view === 'dispatch') render(); }, 0); }
+  const R = opsReal(); if (!R) return _vDispatch39();
+  const keepD = OPS.drivers, keepP = OPS.disps;
+  OPS.drivers = R.drivers; OPS.disps = R.disps;
+  if (!R.drivers.some((d) => d.n === OPS.d.driver)) { OPS.d.driver = R.drivers[0].n; OPS.d.from = R.drivers[0].loc || ''; OPS.d.disp = R.drivers[0].disp || R.disps[0] || ''; }
+  try { return _vDispatch39().replace('>Брокер</span>', '>Booked from</span>'); } finally { OPS.drivers = keepD; OPS.disps = keepP; }
+};
+/* a driver picked: his dispatcher and location come with him */
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t || !t.dataset || t.dataset.ops !== 'driver' && t.dataset.opf !== 'driver') return;
+  const R = opsReal(); if (!R) return; const dr = R.drivers.find((d) => d.n === t.value); if (!dr) return;
+  if (dr.disp) OPS.d.disp = dr.disp; OPS.d.from = dr.loc || ''; setTimeout(render, 0);
+}, true);
+OPS_PH.push(['booked', 'Booked from'], ['trailer', 'Трейлер'], ['phone', 'Телефон водителя'], ['co', 'Компания']);
+const _opsFill39 = opsFill;
+opsFill = function (body, d, c) {
+  d = d || OPS.d; const dr = opsDriver(d.driver);
+  body = String(body || '').replace(/\{booked\}/g, d.broker || '—').replace(/\{trailer\}/g, dr.trailer || '—').replace(/\{phone\}/g, dr.phone || '—').replace(/\{co\}/g, dr.co || '—');
+  return _opsFill39(body, d, c);
+};
+/* "Yes, send": with the bot connected it really goes — before the demo handlers see the click */
+async function opsRealSend() {
+  const d0 = OPS.d, dr = opsDriver(d0.driver), c = opsCalc(d0), st = d0.stops.filter((s) => s.city || s.fac);
+  const text = opsFill(opsTplFor(d0).body, d0);
+  OPS.sendSheet = false; S.busy = 'send'; render();
+  try {
+    const j = await apiCall('/api/dispatch', { send: 1, src: d0.src || 'broker', no: d0.no, broker: d0.broker, rate: d0.rate, unit: dr.unit, driver: /^Truck /.test(dr.n) ? '' : dr.n, disp: d0.disp, notes: d0.notes, loaded: c.loaded, dh: c.dh,
+      stops: st.map((s) => ({ t: s.t, fac: s.fac, city: s.city, addr: s.addr || '', zip: s.zip || '', time: s.time, ref: s.ref })), text: text });
+    S.busy = '';
+    if (j && j.error === 'perm') { toast(tr3('Нет прав отправлять грузы', 'No rights to dispatch', 'Yuk yuborishga ruxsat yoʻq')); render(); return; }
+    if (j && j.ok) {
+      if (Array.isArray(j.rows)) S.db.rows = j.rows;
+      if (j.sent) toast(tr3('Отправлено в группу ', 'Sent to the group ', 'Guruhga yuborildi: ') + (j.group || dr.unit) + tr3(' · груз на Update Board', ' · the load is on the Update Board', ' · yuk Update Boardda'));
+      else { try { await navigator.clipboard.writeText(text); } catch (x) {} toast(tr3('Группа водителя ' + dr.unit + ' не найдена: текст скопирован, груз на Update Board', 'No group for truck ' + dr.unit + ': text copied, the load is on the Update Board', dr.unit + ' guruhi topilmadi: matn nusxalandi')); }
+      OPS.d = opsBlank(); render(); return;
+    }
+    toast(tr3('Не отправилось: заполните номер груза, трак и 2 стопа', 'Not sent: fill the load number, the truck and 2 stops', 'Yuborilmadi: yuk raqami, trak va 2 stop kerak')); render();
+  } catch (e) { S.busy = ''; apiFail(e); }
+}
+window.addEventListener('click', (e) => {
+  if (S.view !== 'dispatch' || !opsReal()) return;
+  const b = e.target && e.target.closest && e.target.closest('[data-opact="dosend"]'); if (!b) return;
+  e.preventDefault(); e.stopImmediatePropagation(); opsRealSend();
+}, true);
+const _opsSendSheet39 = opsSendSheet;
+opsSendSheet = function () {
+  const h = _opsSendSheet39(); if (!h || !opsReal()) return h;
+  const dr = opsDriver(OPS.d.driver);
+  return h.replace(/В группу водителя <b>[^<]*<\/b> · трак [^<]*/, tr3('В группу <b>UNIT ' + esc(dr.unit) + '</b>. Груз сразу встанет на Update Board (DISPATCHED) и в гросс-борд.', 'To the group <b>UNIT ' + esc(dr.unit) + '</b>. The load goes to the Update Board (DISPATCHED) and the Gross Board.', '<b>UNIT ' + esc(dr.unit) + '</b> guruhiga. Yuk Update Board va Gross bordga tushadi.'));
+};
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
