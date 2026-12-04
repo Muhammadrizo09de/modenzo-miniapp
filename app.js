@@ -2062,9 +2062,9 @@ function liveCard() {
   if (!apiOn()) return '';
   if (S.live === null) { setTimeout(() => liveLoad(true), 0); return ''; }
   if (!S.live.length) return '<div class="card row" style="padding:12px 14px;border-radius:14px;gap:12px;margin-bottom:12px"><span class="small sub" style="flex:1;line-height:1.45">' + tr3('На карте пример. Живые траки появятся, когда заработает ключ ELD, водитель включит локацию в Telegram или расширение Relay увидит грузы в пути.', 'The map shows an example. Live trucks appear once an ELD key works, a driver shares live location in Telegram, or the Relay extension sees trips in transit.', 'Xaritada namuna. ELD kaliti ishlaganda, haydovchi Telegramda lokatsiya ulashganda yoki Relay kengaytmasi yoʻldagi yuklarni koʻrganda jonli traklar chiqadi.') + '</span><button class="btn" data-gome="1" style="height:38px;padding:0 14px;font-size:13px">' + tr3('Компании', 'Companies', 'Kompaniyalar') + '</button></div>';
-  const by = {}; S.live.forEach((t) => { by[t.co] = (by[t.co] || 0) + 1; });
+  const by = {}; S.live.forEach((t) => { const c = t.co || (t.src === 'phone' ? tr3('телефоны', 'phones', 'telefonlar') : tr3('без компании', 'no company', 'kompaniyasiz')); by[c] = (by[c] || 0) + 1; });
   return '<div class="card col" style="padding:12px 14px;border-radius:14px;gap:8px;margin-bottom:12px;border-color:var(--mint-bd)"><b style="font-size:14px">' + tr3('Живые траки (ELD, телефоны, Relay): ', 'Live trucks (ELD, phones, Relay): ', 'Jonli traklar (ELD, telefonlar, Relay): ') + S.live.length + '</b><span class="xs muted">' + Object.keys(by).map((k) => esc(k) + ': ' + by[k]).join(', ') + '</span>' +
-    '<div class="col" style="gap:0;max-height:220px;overflow:auto">' + S.live.filter(liveShown).slice(0, 60).map((t) => '<div class="row" style="gap:10px;padding:7px 0;border-bottom:1px solid var(--line2);font-size:13px"><b style="min-width:54px">' + esc(t.unit) + '</b><span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t.address || (t.lat.toFixed(3) + ', ' + t.lon.toFixed(3))) + '</span><span class="xs muted">' + esc(t.co || '') + (t.src === 'phone' ? ' · ' + tr3('телефон', 'phone', 'telefon') : (t.src === 'relay' ? ' · <span style="color:#FF9F43">Relay GPS</span>' + (t.time ? ' · ' + relAgo(t.time) : '') : '')) + '</span><span class="xs" style="min-width:74px;text-align:right;white-space:nowrap">' + (t.hos && t.hos.drive != null ? 'HOS ' + Math.floor(t.hos.drive / 60) + ':' + String(t.hos.drive % 60).padStart(2, '0') + ' · ' : '') + (t.src === 'phone' && !t.moving ? tr3('стоит ', 'stands ', 'turibdi ') + Math.round((t.for || 0) / 60) + tr3(' мин', ' min', ' daq') : (t.speed != null ? Math.round(t.speed) + ' mph' : '')) + '</span></div>').join('') + '</div></div>';
+    '<div class="col" style="gap:0;max-height:220px;overflow:auto">' + S.live.filter(liveShown).slice(0, 60).map((t) => '<div class="row" data-lsel="' + esc(String(t.unit)) + '" role="button" style="gap:10px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:13px;cursor:pointer"><span class="col" style="min-width:92px;max-width:130px;gap:1px"><b>' + esc(t.unit) + '</b>' + (t.driver ? '<span class="xs" style="color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t.driver) + '</span>' : '') + '</span><span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t.address || (t.lat.toFixed(3) + ', ' + t.lon.toFixed(3))) + '</span><span class="xs muted">' + esc(t.co || '') + (t.src === 'phone' ? ' · ' + tr3('телефон', 'phone', 'telefon') : (t.src === 'relay' ? ' · <span style="color:#FF9F43">Relay GPS</span>' + (t.time ? ' · ' + relAgo(t.time) : '') : '')) + '</span><span class="xs" style="min-width:74px;text-align:right;white-space:nowrap">' + (t.hos && t.hos.drive != null ? 'HOS ' + Math.floor(t.hos.drive / 60) + ':' + String(t.hos.drive % 60).padStart(2, '0') + ' · ' : '') + (t.src === 'phone' && !t.moving ? tr3('стоит ', 'stands ', 'turibdi ') + Math.round((t.for || 0) / 60) + tr3(' мин', ' min', ' daq') : (t.speed != null ? Math.round(t.speed) + ' mph' : '')) + '</span></div>').join('') + '</div></div>';
 }
 /* ---------------- direct link to the bot (API): everything happens inside the window when the bot has an address ---------------- */
 const API_HOST_RE = /^https:\/\/(bot\.modenzo\.app|[a-z0-9-]+\.trycloudflare\.com|[a-z0-9.-]+\.test)(:\d+)?\/?$/;  // our bot only; .test is reserved for tests
@@ -7157,13 +7157,24 @@ function liveHeading(t) {
 }
 function relAgo(ts) { const m = Math.max(0, Math.round((Date.now() / 1000 - (+ts || 0)) / 60)); return m < 2 ? tr3('только что', 'just now', 'hozirgina') : (m < 90 ? m + tr3(' мин назад', ' min ago', ' daq oldin') : Math.round(m / 6) / 10 + tr3(' ч назад', ' h ago', ' soat oldin')); }
 function liveSlow(t) { return t.speed != null && t.speed > 0.5 && t.speed < 15; }
+function liveTruck(col, size) {  // top view: cab + trailer, nose up (rotated by the heading)
+  const s = size || 34;
+  return '<svg width="' + Math.round(s * 0.62) + '" height="' + s + '" viewBox="0 0 22 36" style="filter:drop-shadow(0 2px 3px #0009)">' +
+    '<rect x="3" y="11" width="16" height="23" rx="2.2" fill="' + col + '" stroke="#0B1220" stroke-width="1.4"/><rect x="5.5" y="13.5" width="11" height="18" rx="1.2" fill="#fff" opacity=".22"/>' +
+    '<rect x="4.5" y="1.5" width="13" height="9" rx="3.2" fill="' + col + '" stroke="#0B1220" stroke-width="1.4"/><rect x="6.5" y="3" width="9" height="3" rx="1.2" fill="#0B1220" opacity=".8"/></svg>';
+}
+function liveFirst(n) { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p[0].charAt(0).toUpperCase() + p[0].slice(1).toLowerCase() + ' ' + p[1].charAt(0).toUpperCase() + '.' : (p[0] || ''); }
 function liveIcon(t, hd) {
   const col = t.src === 'relay' ? '#FF9F43' : (liveSlow(t) ? '#F5B83D' : (t.src === 'phone' ? '#5B9DFF' : '#3DDC97')), sel = String(S.mp.lsel) === String(t.unit), moving = t.speed != null && t.speed > 2;
-  const glyph = moving && hd !== null ? '<svg width="28" height="28" viewBox="0 0 30 30" style="transform:rotate(' + Math.round(hd) + 'deg)"><circle cx="15" cy="15" r="12" fill="#0E1626" stroke="' + col + '" stroke-width="3"/><path d="M15 6.5l6.5 14-6.5-3.8-6.5 3.8z" fill="' + col + '"/></svg>'
-    : '<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="' + col + '" stroke="#0E1626" stroke-width="3"/></svg>';
-  return window.L.divIcon({ className: 'mzTk', iconSize: [44, 44], iconAnchor: [22, 22], html: (sel ? '<div class="mzPulse" style="position:absolute;left:4px;top:4px;width:36px;height:36px;border-radius:18px;border:2px solid ' + col + ';opacity:.6"></div>' : '') +
-    '<div style="width:44px;height:44px;display:flex;align-items:center;justify-content:center">' + glyph + '</div><div class="mzLbl" style="position:absolute;left:50%;top:40px;transform:translateX(-50%);font:600 10px Inter,system-ui;color:#EEF3FA;background:#0B1220e6;border:1px solid ' + col + '66;padding:1px 6px;border-radius:7px;white-space:nowrap">' + esc(String(t.unit)) + (moving ? ' · ' + Math.round(t.speed) : '') + '</div>' });
+  const style = S.mp.styles && S.mp.styles[String(t.unit)];
+  const glyph = style && style !== 'std' ? truckSvg(style, 40) : liveTruck(col, 40);
+  const rot = hd !== null && hd !== undefined ? Math.round(hd) : 0;
+  const lbl = esc(String(t.unit)) + (t.driver ? ' · ' + esc(liveFirst(t.driver)) : '') + (moving ? ' · ' + Math.round(t.speed) + ' mph' : '');
+  return window.L.divIcon({ className: 'mzTk', iconSize: [52, 52], iconAnchor: [26, 26], html: '<div style="position:absolute;left:4px;top:4px;width:44px;height:44px;border-radius:22px;background:#0B1220b3;border:2px solid ' + col + (sel ? '' : '66') + '"></div>' + (sel ? '<div class="mzPulse" style="position:absolute;left:0;top:0;width:52px;height:52px;border-radius:26px;border:2px solid ' + col + ';opacity:.7"></div>' : '') +
+    '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(' + rot + 'deg)">' + glyph + '</div>' +
+    '<div class="mzLbl" style="position:absolute;left:50%;top:52px;transform:translateX(-50%);font:600 11px Inter,system-ui;color:#EEF3FA;background:#0B1220ee;border:1px solid ' + col + '88;padding:2px 7px;border-radius:8px;white-space:nowrap;box-shadow:0 2px 6px #0008">' + lbl + '</div>' });
 }
+try { window.OPS_T = Object.assign(window.OPS_T || {}, { liveIcon: liveIcon }); } catch (e) {}
 liveDraw = function () {
   if (!LMAP || !window.L || !S.live || !S.live.length) return;
   const L = window.L;
@@ -7172,7 +7183,7 @@ liveDraw = function () {
   S.live.filter(liveShown).forEach((t) => {
     const hd = liveHeading(t);
     LLIVE.push(L.marker([t.lat, t.lon], { icon: liveIcon(t, hd), riseOnHover: true, zIndexOffset: String(S.mp.lsel) === String(t.unit) ? 900 : 0 }).addTo(LMAP)
-      .bindTooltip(String(t.unit) + ' · ' + String(t.co || '') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : '') + (t.src === 'relay' ? ' · Relay GPS' + (t.trip ? ' · ' + t.trip : '') + (t.time ? ' · ' + relAgo(t.time) : '') : ''))
+      .bindTooltip(String(t.unit) + (t.driver ? ' · ' + String(t.driver) : '') + ' · ' + String(t.co || '') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : '') + (t.src === 'relay' ? ' · Relay GPS' + (t.trip ? ' · ' + t.trip : '') + (t.time ? ' · ' + relAgo(t.time) : '') : ''))
       .on('click', () => { S.mp.lsel = String(t.unit); render(); liveRoute(String(t.unit)); }));
     LIVE_PREV[String(t.unit)] = Object.assign(LIVE_PREV[String(t.unit)] || {}, { lat: t.lat, lon: t.lon });
   });
@@ -7580,7 +7591,7 @@ VIEWS.map = function () {
   const live = (S.live || []).filter(liveShown).length;
   return mzHead(tr3('Карта траков', 'Truck map', 'Traklar xaritasi'), live ? tr3('Траков на карте: ', 'Trucks on the map: ', 'Xaritada traklar: ') + live : '') + '<div style="height:12px"></div>' +
     (live || S.live === null ? '' : emptyCard('📍', tr3('Траков на карте пока нет', 'No trucks on the map yet', 'Xaritada hali trak yoʻq'), tr3('Добавьте ключ ELD, подключите Amazon Relay или отправьте водителю ссылку из «Слежения».', 'Add an ELD key, connect Amazon Relay or send the driver a link from “Tracking”.', 'ELD kalitini qoʻshing, Amazon Relayni ulang yoki «Kuzatuv»dan haydovchiga havola yuboring.'), 'track', tr3('Подключить слежение', 'Connect tracking', 'Kuzatuvni ulash')) + '<div style="height:12px"></div>') +
-    (function () { const lc = liveCard(); return live ? lc : ''; })() + box;  // liveCard also loads the trucks; its "sample" note is not shown
+    box + '<div style="height:12px"></div>' + (function () { const lc = liveCard(); return live ? lc : ''; })();  // the list under the map; liveCard also loads the trucks
 };
 const _fallback26 = mpDrawFallback;
 mpDrawFallback = function (slot) {  // the simple map (when the map service fails) also without sample trucks
