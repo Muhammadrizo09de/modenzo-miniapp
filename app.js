@@ -4322,7 +4322,7 @@ function vDispatch() {
   const stops = d.stops.map((s, i) => '<div class="card col" style="padding:12px;border-radius:16px;gap:10px;border-color:' + (s.t === 'PU' ? 'var(--blue-bd)' : 'var(--mint-bd)') + '">' +
     '<div class="row" style="justify-content:space-between"><span class="row" style="gap:8px"><button class="chip ' + (s.t === 'PU' ? 'c-plan' : 'c-done') + '" data-opstop="type:' + i + '" style="height:26px">' + (s.t === 'PU' ? 'Pick up' : 'Delivery') + '</button><span class="xs muted">Стоп ' + (i + 1) + '</span></span>' +
     (d.stops.length > 2 ? '<button class="back" data-opstop="del:' + i + '" style="width:32px;height:32px;border-radius:10px" aria-label="Удалить стоп">' + ic('x', 16) + '</button>' : '') + '</div>' +
-    '<div class="wrap" style="gap:10px">' + opsField('Склад или код Amazon', 'stop.' + i + '.fac', s.fac, s.t === 'PU' ? 'LGB8 или Walmart DC' : 'ONT5 или название', ' list="opsFacList" autocapitalize="characters"') + opsField('Город, штат', 'stop.' + i + '.city', s.city, 'Rialto, CA', ' list="opsCities"') + '</div>' + '<div id="opsFacB' + i + '">' + (typeof opsFacBadge === 'function' ? opsFacBadge(i) : '') + '</div>' + '<div class="wrap" style="gap:10px">' + opsField('Адрес', 'stop.' + i + '.addr', s.addr, '1568 N Linden Ave') + opsField('ZIP', 'stop.' + i + '.zip', s.zip, '92376', ' inputmode="numeric"') + '</div>' +
+    '<div class="wrap" style="gap:10px">' + opsField('Склад или код Amazon', 'stop.' + i + '.fac', s.fac, s.t === 'PU' ? 'LGB8 или Walmart DC' : 'ONT5 или название', ' list="opsFacList" autocapitalize="characters"') + opsField('Город, штат', 'stop.' + i + '.city', s.city, 'Rialto, CA', ' list="opsCities"') + '</div>' + '<div id="opsFacB' + i + '">' + (typeof opsFacBadge === 'function' ? opsFacBadge(i) : '') + '</div>' + '<div class="wrap" style="gap:10px">' + opsField('Адрес', 'stop.' + i + '.addr', s.addr, '1568 N Linden Ave') + opsField('ZIP', 'stop.' + i + '.zip', s.zip, '92376', ' inputmode="numeric"') + '</div>' + (!s.addr && !s.zip && !AMZ_FAC[String(s.fac || '').trim().toUpperCase()] ? '<div class="xs muted" style="line-height:1.45">' + tr3('Адрес с номером дома или ZIP нужен, чтобы detention считался сам по GPS.', 'A street number or ZIP is needed so detention is counted by GPS on its own.', 'Detention GPS orqali oʻzi hisoblanishi uchun manzil yoki ZIP kerak.') + '</div>' : '') +
     '<div class="wrap" style="gap:10px">' + opsField('Дата и время', 'stop.' + i + '.time', s.time, '11/27 08:00') + opsField(s.t === 'PU' ? 'PU #' : 'Delivery # / ref', 'stop.' + i + '.ref', s.ref, '4471023') + '</div></div>').join('');
   const drOpts = OPS.drivers.map((x) => [x.n, x.n + ' · ' + x.unit]);
   const tplChips = [['ai','ИИ выберет']].concat(OPS.tpls.map((t) => [t.id, t.name])).map((t) => '<button class="pill' + (d.tpl === t[0] ? ' on' : '') + '" data-optpl="' + t[0] + '">' + (t[0] === 'ai' ? ic('spark', 14) + ' ' : '') + esc(t[1]) + '</button>').join('');
@@ -9817,7 +9817,7 @@ document.addEventListener('change', async (e) => {
   const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const on = () => realMode() || !!S.dtForce;
   const rate0 = LSg('mz_dtrate', 50), free0 = LSg('mz_dtfree', 2);
-  S.dt = { open: null, f: 'det', src: 'all', auto: {}, ra: {}, autoAt: 0, autoOk: null, rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
+  S.dt = { open: null, f: 'det', src: 'all', auto: {}, ra: {}, addr: {}, autoAt: 0, autoOk: null, rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
   S.bk = { open: null, meta: LSg('mz_bkmeta', {}), sel: {}, tpl: 'confirm' };
   const autoOf = (key) => Object.assign({}, S.dt.ra[key] || {}, S.dt.auto[key] || {});
   const rec = (key) => Object.assign({}, autoOf(key), S.dt.rec[key] || {});
@@ -9885,8 +9885,13 @@ document.addEventListener('change', async (e) => {
     const k = esc(it.key), end = r.out || Date.now(), amt = dtAmount(r), el = r.arr ? end - r.arr : 0, over = el > S.dt.free * 36e5, pct = Math.min(100, el / Math.max(1, S.dt.free * 36e5) * 100);
     const stBtn = (v, l) => '<button class="pill" data-dta="st" data-dtk="' + k + '" data-dtv="' + v + '" style="height:34px;' + ((r.st || 'new') === v ? 'background:var(--mint-bg);color:var(--mint-t);border-color:var(--mint-bd)' : '') + '">' + l + '</button>';
     const tin = (w, label) => '<label class="col" style="gap:4px;flex:1 1 200px"><span class="xs muted" style="font-weight:600">' + label + '</span><span class="row" style="gap:6px"><input class="dtin" type="datetime-local" data-dtin="' + w + '" data-dtk="' + k + '" value="' + inpT(r[w]) + '"><button class="pill" data-dta="now" data-dtk="' + k + '" data-dtw="' + w + '" style="height:44px;flex:none">' + tr3('Сейчас', 'Now', 'Hozir') + '</button></span></label>';
+    const ad = it.src === 'S' ? S.dt.addr[it.key] : null;
+    const adBox = it.src !== 'S' ? '' : '<div class="col" style="gap:6px"><span class="xs muted" style="font-weight:600">' + tr3('Адрес склада для GPS', 'Facility address for GPS', 'GPS uchun sklad manzili') + '</span>' +
+      (ad && ad.a ? '<span class="small" style="overflow-wrap:anywhere">' + esc(ad.a) + '</span>' : '') +
+      (ad && !ad.ok ? '<span class="xs" style="color:var(--amber);line-height:1.45">' + tr3('Адреса недостаточно: нужна улица с номером или ZIP, иначе GPS не включится (середина города — не склад).', 'The address is not enough: a street number or a ZIP is needed, otherwise GPS stays off (the middle of a city is not a warehouse).', 'Manzil yetarli emas: koʻcha raqami yoki ZIP kerak.') + '</span>' : '') +
+      (S.dt.autoOk ? '<span class="row" style="gap:6px"><input class="dtin" data-dtaddr="' + k + '" placeholder="' + tr3('Склад, улица, город, штат, ZIP', 'Facility, street, city, state, ZIP', 'Sklad, koʻcha, shahar, shtat, ZIP') + '" maxlength="200"><button class="pill" data-dta="addr" data-dtk="' + k + '" style="height:44px;flex:none">' + tr3('Сохранить', 'Save', 'Saqlash') + '</button></span>' : '<span class="xs muted">' + tr3('Появится, когда бот подключится к окну.', 'Appears once the bot is linked to the window.', 'Bot ulanganda chiqadi.') + '</span>') + '</div>';
     return '<div class="dtdet" style="border-top:1px solid var(--line2);padding-top:12px">' +
-      '<div class="col" style="gap:10px">' +
+      '<div class="col" style="gap:10px">' + adBox +
         '<div class="wrap" style="gap:10px">' + tin('arr', tr3('Заехал (check-in)', 'Arrived (check-in)', 'Keldi (check-in)')) + tin('out', tr3('Выехал (check-out)', 'Left (check-out)', 'Ketdi (check-out)')) + '</div>' +
         (autoOf(it.key).arr ? '<span class="chip c-done" style="align-self:flex-start">' + (autoOf(it.key).by === 'gps' ? tr3('Авто: GPS трака', 'Auto: truck GPS', 'Avto: GPS') : tr3('Авто: Relay check-in/out', 'Auto: Relay check-in/out', 'Avto: Relay')) + '</span>' : '') +
           (r.arr ? '<div class="row" style="justify-content:space-between"><b class="mz-big" style="font-size:24px">' + hm(el) + '</b><b class="mz-big" style="font-size:22px;color:' + (amt ? 'var(--mint-t)' : 'var(--muted)') + '">' + usd(amt) + '</b></div>' +
@@ -9907,6 +9912,7 @@ document.addEventListener('change', async (e) => {
       '<div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><span class="col" style="gap:2px;min-width:0"><b style="font-size:15px;overflow-wrap:anywhere">' + esc(it.fac || '—') + ' · ' + (it.kind === 'PU' ? tr3('погрузка', 'pickup', 'yuklash') : tr3('выгрузка', 'delivery', 'tushirish')) + '</b>' +
       '<span class="xs muted">' + (it.src === 'A' ? 'Amazon' : 'Street') + ' · load ' + esc(it.load) + (it.unit ? ' · ' + tr3('трак ', 'truck ', 'trak ') + esc(it.unit) : '') + (it.driver ? ' · ' + esc(it.driver) : '') + '</span></span>' + dtChip(st) + '</div>' +
       '<div class="row" style="justify-content:space-between;gap:10px"><span class="xs muted">' + tr3('Запись на ', 'Appointment ', 'Vaqti ') + esc(it.apptTxt) + (it.broker ? ' · ' + esc(it.broker) : '') + '</span>' + (amt ? '<b class="mz-big" style="font-size:20px;color:var(--mint-t)">' + usd(amt) + '</b>' : '') + '</div>' +
+      ((it.src === 'S' && S.dt.addr[it.key] && !S.dt.addr[it.key].ok && !r.arr) ? '<span class="xs" style="color:var(--amber)">' + tr3('Нужен полный адрес склада: без него GPS не определит приезд', 'Full facility address needed: without it GPS cannot detect the arrival', 'GPS uchun toʻliq manzil kerak') + '</span>' : '') +
       '<button class="btn' + (open ? '' : ' primary') + '" data-dta="open" data-dtk="' + k + '" style="height:42px">' + (open ? tr3('Свернуть', 'Collapse', 'Yopish') : tr3('Подробнее', 'Details', 'Batafsil')) + '</button>' +
       (open ? dtDetails(it, r) : '') + '</div>';
   }
@@ -10029,7 +10035,8 @@ document.addEventListener('change', async (e) => {
       const ev = (j && Array.isArray(j.events)) ? j.events : null; if (!ev) { S.dt.autoOk = false; return; }
       const ms = (x) => { if (!x) return 0; const n = typeof x === 'number' ? x : Date.parse(x); return n > 0 ? (n < 1e12 ? n * 1000 : n) : 0; }, auto = {};
       ev.forEach((e) => { if (!e || !e.load || e.stop === undefined) return; const a = ms(e.arr); if (!a) return; auto[(e.src === 'A' ? 'R:' : 'S:') + e.load + ':' + e.stop] = { arr: a, out: ms(e.out) || 0, by: e.by === 'gps' ? 'gps' : 'relay' }; });
-      S.dt.auto = auto; S.dt.autoOk = true; if (S.view === 'detention' || S.view === 'broker') render();
+      const ad = {}; (Array.isArray(j.stops) ? j.stops : []).forEach((x) => { if (x && x.load) ad['S:' + x.load + ':' + x.stop] = { a: String(x.addr || ''), ok: !!x.ok }; });
+      S.dt.addr = ad; S.dt.auto = auto; S.dt.autoOk = true; if (S.view === 'detention' || S.view === 'broker') render();
     }).catch(() => { S.dt.autoOk = false; });
   }
   VIEWS.detention = function () { if (on()) { dtLoad(); return vDt(); } return _det(); };
@@ -10056,6 +10063,13 @@ document.addEventListener('change', async (e) => {
       if (a === 'open') S.dt.open = S.dt.open === k ? null : k;
       else if (a === 'f') S.dt.f = v;
       else if (a === 'src') S.dt.src = v;
+      else if (a === 'addr') { const inp = document.querySelector('[data-dtaddr="' + k + '"]'), val = inp ? inp.value.trim() : '', p = k.split(':');
+        if (!val) { toast(tr3('Впишите адрес', 'Enter the address', 'Manzilni kiriting')); return; }
+        apiCall('/api/detention/addr', { load: +p[1], stop: p[2], addr: val }).then((j) => {
+          if (j && j.ok) { const ad = {}; (j.stops || []).forEach((x) => { ad['S:' + x.load + ':' + x.stop] = { a: String(x.addr || ''), ok: !!x.ok }; }); S.dt.addr = ad; toast(ad[k] && !ad[k].ok ? tr3('Сохранено, но адреса мало: добавьте улицу с номером или ZIP', 'Saved, but still not enough: add a street number or ZIP', 'Saqlandi, lekin yetarli emas') : tr3('Адрес сохранён, GPS включится сам', 'Address saved, GPS turns on by itself', 'Manzil saqlandi')); }
+          else toast(tr3('Не сохранилось', 'Not saved', 'Saqlanmadi')); render();
+        }).catch(() => toast(tr3('Не сохранилось', 'Not saved', 'Saqlanmadi')));
+        return; }
       else if (a === 'rate') { S.dt.rate = Math.max(5, S.dt.rate + (+v)); dtSave(); }
       else if (a === 'free') { S.dt.free = Math.max(0, Math.min(24, S.dt.free + (+v))); dtSave(); }
       else if (a === 'now') { r[b.dataset.dtw] = Math.floor(Date.now() / 6e4) * 6e4; dtSave(); }
