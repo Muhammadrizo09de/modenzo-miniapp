@@ -8357,7 +8357,7 @@ function dbForm() {
 function vDboard() {
   const head = (extra) => '<div class="dbtop"><div><h1 class="title" style="font-size:24px">Update Board</h1><div class="small muted" style="margin-top:2px">' + tr3('Статус каждого водителя', 'Every driver’s status', 'Har bir haydovchi statusi') + '</div></div>' + (extra || '') + '</div>';
   if (S.db.rows === null) { setTimeout(() => dbLoad(true), 0); return head() + '<div class="dbempty"><span class="mzSpin" style="width:18px;height:18px"></span></div>'; }
-  const c = S.db.cfg, tools = '<div class="dbtools"><button class="dbbtn icon" data-dbsync="1" title="' + tr3('Проверить сейчас', 'Check now', 'Hozir tekshirish') + '">' + (S.db.busy === 'sync' ? '<span class="mzSpin" style="width:14px;height:14px"></span>' : ic('refresh', 16, 'currentColor', 2)) + '</button>' +
+  const c = S.db.cfg, tools = '<div class="dbtools">' + (c.sheet ? dbSrcChip(c) : '') + '<button class="dbbtn icon" data-dbsync="1" title="' + tr3('Проверить сейчас', 'Check now', 'Hozir tekshirish') + '">' + (S.db.busy === 'sync' ? '<span class="mzSpin" style="width:14px;height:14px"></span>' : ic('refresh', 16, 'currentColor', 2)) + '</button>' +
     '<button class="dbbtn icon" data-dbset="1" title="' + tr3('Настройки', 'Settings', 'Sozlamalar') + '">' + ic('sliders', 16, 'currentColor', 2) + '</button>' + (c.on ? '<button class="dbbtn primary" data-dbadd="1">' + ic('plus', 15, 'currentColor', 2.4) + tr3('Трак', 'Truck', 'Trak') + '</button>' : '') + '</div>';
   if (!c.on) return '<div class="col mz-in dbwrap" style="gap:14px">' + head(tools) + '<div class="dbempty"><b>' + tr3('Update Board выключен', 'The Update Board is off', 'Update Board oʻchiq') + '</b><span>' + tr3('Бот не следит за статусами водителей и не пишет о них.', 'The bot does not watch driver statuses or write about them.', 'Bot haydovchi statuslarini kuzatmaydi.') + '</span><button class="dbbtn primary" data-dbon="1">' + tr3('Включить', 'Turn on', 'Yoqish') + '</button></div>' + dbSettings() + '</div>';
   const all = S.db.rows || [], n = (g) => all.filter((r) => dbGroupOf(r) === g).length;
@@ -8823,12 +8823,33 @@ const DB_STEPS = {
   x: [tr3('В Excel (OneDrive или SharePoint): «Поделиться» → «Все, у кого есть ссылка» → «Копировать ссылку».', 'In Excel (OneDrive or SharePoint): Share → “Anyone with the link” → Copy link.', 'Excelda (OneDrive yoki SharePoint): Share → «Havolaga ega hamma» → Copy link.'), tr3('Вставьте ссылку сюда. Бот будет читать файл каждые 6 минут. Если Microsoft закрыл доступ по ссылке, бот скажет: тогда загрузите файл в Google Таблицы или выберите «Файл».', 'Paste the link here. The bot reads the file every 6 minutes. If Microsoft blocks reading by link, the bot says so: then upload the file to Google Sheets or choose “File”.', 'Havolani shu yerga qoʻying. Bot faylni har 6 daqiqada oʻqiydi. Microsoft havola orqali oʻqishni yopgan boʻlsa, bot aytadi: unda faylni Google Sheetsga yuklang yoki «Fayl»ni tanlang.')],
   f: [tr3('Файл на компьютере (.xlsx или .csv): выберите его ниже.', 'A file on your computer (.xlsx or .csv): choose it below.', 'Kompyuterdagi fayl (.xlsx yoki .csv): pastda tanlang.'), tr3('Бот перенесёт траки один раз. Новый файл можно загрузить когда угодно.', 'The bot moves the trucks once. Upload a new file any time.', 'Bot traklarni bir marta koʻchiradi. Yangi faylni istalgan vaqtda yuklang.')]
 };
+function dbSheetOn(c) { return !!(c && c.sheet && c.sheet_on !== 0); }
+function dbSrcChip(c) {  // on the board itself: where the statuses come from, one tap to switch
+  const on = dbSheetOn(c);
+  return '<button class="dbbtn" data-dbsheeton="' + (on ? '0' : '1') + '" title="' + esc(on ? tr3('Статусы из таблицы. Нажмите, чтобы менять вручную', 'Statuses from the table. Tap to edit by hand', 'Statuslar jadvaldan. Qoʻlda oʻzgartirish uchun bosing') : tr3('Статусы меняете вы. Нажмите, чтобы вернуть таблицу', 'You set the statuses. Tap to bring the table back', 'Statuslarni siz oʻzgartirasiz. Jadvalni qaytarish uchun bosing')) + '">' +
+    (S.db.busy === 'src' ? '<span class="mzSpin" style="width:14px;height:14px"></span>' : (on ? '📄 ' + tr3('Из таблицы', 'From table', 'Jadvaldan') : '✍️ ' + tr3('Вручную', 'By hand', 'Qoʻlda'))) + '</button>';
+}
+function dbSrcSwitch(c) {  // in the settings: the same switch with what each choice means
+  const on = dbSheetOn(c), b = (v, t, sub) => '<button class="' + ((v === '1') === on ? 'on' : '') + '" data-dbsheeton="' + v + '" style="display:flex;flex-direction:column;gap:2px;padding:8px 6px"><b>' + t + '</b><span class="xs" style="opacity:.8">' + sub + '</span></button>';
+  return '<div class="dbp-s"><div class="dbp-t">' + tr3('Откуда статусы', 'Where statuses come from', 'Statuslar qayerdan') + '</div>' +
+    '<div class="dbseg">' + b('1', '📄 ' + tr3('Из таблицы', 'From the table', 'Jadvaldan'), tr3('бот читает каждые 6 мин', 'read every 6 min', 'har 6 daqiqada')) + b('0', '✍️ ' + tr3('Меняю сам', 'I set them', 'Oʻzim oʻzgartiraman'), tr3('без таблицы', 'no table', 'jadvalsiz')) + '</div>' +
+    '<span class="dbp-note">' + (on ? tr3('Таблица главная: что меняют там, меняется здесь. Правки на борде заменятся при следующем чтении таблицы.', 'The table leads: what changes there changes here. Edits on the board are replaced at the next read.', 'Jadval asosiy: u yerdagi oʻzgarish bu yerda ham. Borddagi tuzatishlar keyingi oʻqishda almashadi.')
+      : tr3('Таблица на паузе, ссылка сохранена. Меняйте статусы прямо на борде: нажмите на статус трака. Бот по-прежнему предлагает изменения по Relay и сообщениям водителей. Вернуть таблицу — одной кнопкой.', 'The table is paused, the link is kept. Change statuses right on the board: tap a truck’s status. The bot still suggests changes from Relay and driver messages. Bring the table back with one tap.', 'Jadval pauzada, havola saqlangan. Statuslarni bordda oʻzgartiring: trak statusini bosing. Bot Relay va haydovchi xabarlari boʻyicha taklif qilishda davom etadi. Jadvalni bir tugma bilan qaytarasiz.')) + '</span></div>';
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-dbsheeton]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const on = b.dataset.dbsheeton === '1'; if (dbSheetOn(S.db.cfg) === on) return;
+  S.db.busy = 'src'; render();
+  const j = await dbPost('/api/board/cfg', { sheet_on: on }, on ? tr3('Статусы снова из таблицы', 'Statuses come from the table again', 'Statuslar yana jadvaldan') : tr3('Таблица на паузе: меняйте статусы на борде', 'Table paused: change statuses on the board', 'Jadval pauzada: statuslarni bordda oʻzgartiring'));
+  S.db.busy = ''; if (j && j.ok && S.db.cfg) S.db.cfg.sheet_on = on ? 1 : 0; render();
+}, true);
 function dbConnect() {
   const c = S.db.cfg || {}, src = dbSrcNow(), rep = S.db.report;
   const err = { access: tr3('Нет доступа к таблице. Проверьте шаг 1: «Все, у кого есть ссылка».', 'No access to the table. Check step 1: “Anyone with the link”.', 'Jadvalga ruxsat yoʻq. 1-qadamni tekshiring.'), columns: tr3('Не нашёл колонки. Нужна строка заголовков: Truck или Unit, Driver, Status.', 'Columns not found. A header row is needed: Truck or Unit, Driver, Status.', 'Ustunlar topilmadi. Sarlavha qatori kerak: Truck yoki Unit, Driver, Status.'),
     link: tr3('Эта ссылка не похожа на таблицу.', 'This link does not look like a table.', 'Bu havola jadvalga oʻxshamaydi.'), read: tr3('Таблица не прочиталась. Попробуйте ещё раз.', 'The table could not be read. Try again.', 'Jadval oʻqilmadi.') }[c.err] || '';
   const seg = [['g', 'Google Sheets'], ['x', tr3('Excel онлайн', 'Excel online', 'Excel onlayn')], ['f', tr3('Файл', 'File', 'Fayl')]];
-  let h = '<div class="dbp-s"><div class="dbp-t">' + tr3('Ваша таблица', 'Your table', 'Jadvalingiz') + '</div>' +
+  let h = (c.sheet ? dbSrcSwitch(c) : '') + '<div class="dbp-s"><div class="dbp-t">' + tr3('Ваша таблица', 'Your table', 'Jadvalingiz') + '</div>' +
     '<div class="dbseg">' + seg.map((x) => '<button class="' + (src === x[0] ? 'on' : '') + '" data-dbsrc="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>' +
     '<ol class="dbsteps">' + DB_STEPS[src].map((t) => '<li>' + t + '</li>').join('') + '</ol>';
   if (src === 'f') h += '<label class="dbbtn primary" style="align-self:flex-start">' + ic('upload', 14, 'currentColor', 2) + tr3('Выбрать файл', 'Choose file', 'Faylni tanlash') + '<input type="file" id="dbFile" accept=".xlsx,.csv" hidden></label>';
