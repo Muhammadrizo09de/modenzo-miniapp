@@ -9817,9 +9817,10 @@ document.addEventListener('change', async (e) => {
   const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const on = () => realMode() || !!S.dtForce;
   const rate0 = LSg('mz_dtrate', 50), free0 = LSg('mz_dtfree', 2);
-  S.dt = { open: null, f: 'det', src: 'all', auto: {}, autoAt: 0, autoOk: null, rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
+  S.dt = { open: null, f: 'det', src: 'all', auto: {}, ra: {}, autoAt: 0, autoOk: null, rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
   S.bk = { open: null, meta: LSg('mz_bkmeta', {}), sel: {}, tpl: 'confirm' };
-  const rec = (key) => Object.assign({}, S.dt.auto[key] || {}, S.dt.rec[key] || {});
+  const autoOf = (key) => Object.assign({}, S.dt.ra[key] || {}, S.dt.auto[key] || {});
+  const rec = (key) => Object.assign({}, autoOf(key), S.dt.rec[key] || {});
   const dtSave = () => { LSs('mz_dtrec', S.dt.rec); LSs('mz_dtrate', S.dt.rate); LSs('mz_dtfree', S.dt.free); };
   const bkSave = () => LSs('mz_bkmeta', S.bk.meta);
 
@@ -9842,6 +9843,7 @@ document.addEventListener('change', async (e) => {
       if (!x || !x.id || !Array.isArray(x.stops) || /cancel/i.test((x.state || '') + ' ' + (x.status || ''))) return;
       x.stops.forEach((s, i) => {
         const t = Date.parse(s.t || ''); if (!t || t > lim || t < old) return;
+        const ci = Date.parse(s.i || ''), co = Date.parse(s.o || ''); if (ci > 0) S.dt.ra['R:' + x.id + ':' + i] = { arr: ci, out: co > 0 ? co : 0, by: 'relay' }; else delete S.dt.ra['R:' + x.id + ':' + i];
         out.push({ key: 'R:' + x.id + ':' + i, src: 'A', load: x.id, driver: x.driver || '', unit: x.tractor || '', fac: ((s.c || '') + ' ' + (s.p || '')).trim() || ('Stop ' + (i + 1)), kind: s.k || (i === 0 ? 'PU' : 'DEL'), appt: t, apptTxt: rlFmt(s.t, s.z), broker: 'Amazon Relay', phone: '', rate: +x.pay || 0 });
       });
     });
@@ -9886,7 +9888,7 @@ document.addEventListener('change', async (e) => {
     return '<div class="dtdet" style="border-top:1px solid var(--line2);padding-top:12px">' +
       '<div class="col" style="gap:10px">' +
         '<div class="wrap" style="gap:10px">' + tin('arr', tr3('Заехал (check-in)', 'Arrived (check-in)', 'Keldi (check-in)')) + tin('out', tr3('Выехал (check-out)', 'Left (check-out)', 'Ketdi (check-out)')) + '</div>' +
-        (S.dt.auto[it.key] && S.dt.auto[it.key].arr ? '<span class="chip c-done" style="align-self:flex-start">' + (S.dt.auto[it.key].by === 'gps' ? tr3('Авто: GPS трака', 'Auto: truck GPS', 'Avto: GPS') : tr3('Авто: Relay check-in/out', 'Auto: Relay check-in/out', 'Avto: Relay')) + '</span>' : '') +
+        (autoOf(it.key).arr ? '<span class="chip c-done" style="align-self:flex-start">' + (autoOf(it.key).by === 'gps' ? tr3('Авто: GPS трака', 'Auto: truck GPS', 'Avto: GPS') : tr3('Авто: Relay check-in/out', 'Auto: Relay check-in/out', 'Avto: Relay')) + '</span>' : '') +
           (r.arr ? '<div class="row" style="justify-content:space-between"><b class="mz-big" style="font-size:24px">' + hm(el) + '</b><b class="mz-big" style="font-size:22px;color:' + (amt ? 'var(--mint-t)' : 'var(--muted)') + '">' + usd(amt) + '</b></div>' +
           '<span style="height:8px;border-radius:4px;background:var(--line2);display:block"><span style="display:block;height:8px;border-radius:4px;width:' + pct + '%;background:' + (over ? 'var(--red)' : 'var(--amber)') + '"></span></span>' +
           '<span class="xs muted">' + tr3('Бесплатно ' + S.dt.free + ' ч, дальше $' + S.dt.rate + '/ч (шаг 15 мин)', S.dt.free + ' h free, then $' + S.dt.rate + '/h (15-min steps)', S.dt.free + ' soat bepul, keyin $' + S.dt.rate + '/soat') + '</span>' :
@@ -9926,7 +9928,7 @@ document.addEventListener('change', async (e) => {
       '<div class="wrap" style="gap:6px">' + FL.map((f) => '<button class="pill" data-dta="f" data-dtv="' + f[0] + '" style="height:34px;' + (S.dt.f === f[0] ? 'background:var(--mint-bg);color:var(--mint-t);border-color:var(--mint-bd)' : '') + '">' + f[1] + ' · ' + f[2] + '</button>').join('') + '</div>' +
       '<input class="dtin" data-dtsearch="dt" placeholder="' + tr3('Поиск: склад, load, водитель, трак', 'Search: facility, load, driver, truck', 'Qidiruv: sklad, load, haydovchi') + '">' +
       (show.length ? '<div class="dtgrid">' + show.map((x) => dtCard(x.it)).join('') + '</div>' : '<div class="card small sub" style="padding:16px;border-radius:18px">' + (S.dt.f === 'det' ? tr3('Пока нет грузов с detention. Груз появится здесь, когда водитель простоит дольше бесплатного времени. Грузы без времени заезда — во вкладке «Нужны времена».', 'No loads with detention yet. A load appears here once the driver waits longer than the free time. Loads without arrival time are under “Times needed”.', 'Hozircha detention yoʻq.') : tr3('В этом списке пока пусто.', 'Nothing in this list yet.', 'Bu roʻyxat hozircha boʻsh.')) + '</div>') +
-      '<span class="xs muted" style="line-height:1.5">' + (S.dt.autoOk ? tr3('Времена заезда и выезда приходят автоматически: Amazon — из Relay, Street — по GPS трака. Вписанное вручную главнее.', 'Arrival and departure times come automatically: Amazon from Relay, Street from truck GPS. Anything you enter by hand wins.', 'Vaqtlar avtomatik keladi.') : tr3('Автоматические времена (Relay check-in/out и GPS трака) от бота пока не приходят: заезд и выезд вписываете вы. Записи хранятся на этом устройстве.', 'Automatic times (Relay check-in/out and truck GPS) are not coming from the bot yet: you enter arrival and departure by hand. Records are kept on this device.', 'Avtomatik vaqtlar hozircha kelmayapti.')) + '</span></div>';
+      '<span class="xs muted" style="line-height:1.5">' + (S.dt.autoOk ? tr3('Amazon: время check-in и check-out берётся из Relay. Street: из GPS трака. Вписанное вручную главнее.', 'Amazon: check-in and check-out come from Relay. Street: from truck GPS. Anything you enter by hand wins.', 'Amazon: Relay dan. Street: GPS dan.') : tr3('Amazon: check-in и check-out берутся из Relay автоматически. Street: GPS-времена от бота пока не приходят, заезд и выезд вписываете вы. Записи хранятся на этом устройстве.', 'Amazon: check-in and check-out come from Relay automatically. Street: GPS times from the bot are not coming yet, you enter arrival and departure by hand. Records are kept on this device.', 'Amazon: Relay dan avtomatik. Street: qoʻlda.')) + '</span></div>';
   }
 
   /* ---- brokers: from the Street loads on the board ---- */
@@ -9943,7 +9945,7 @@ document.addEventListener('change', async (e) => {
       g.gross = g.loads.reduce((a, l) => a + (+l.rate || 0), 0); g.open = g.loads.filter((l) => l.st !== 'dn').length;
       g.last = g.loads.reduce((a, l) => Math.max(a, Date.parse(l.put || '') || 0), 0);
       g.det = { claim: 0, sent: 0, paid: 0 };
-      Object.keys(Object.assign({}, S.dt.auto, S.dt.rec)).forEach((k) => {
+      Object.keys(Object.assign({}, S.dt.ra, S.dt.auto, S.dt.rec)).forEach((k) => {
         const p = k.split(':'); if (p[0] !== 'S') return; const l = byLoad[p[1]]; if (!l || String(l.broker || '').trim().toLowerCase() !== g.key) return;
         const r = rec(k), a = dtAmount(r); if (!a) return; if (r.st === 'paid') g.det.paid += a; else if (r.st === 'sent') g.det.sent += a; else if (r.st !== 'no') g.det.claim += a;
       });
@@ -9966,7 +9968,7 @@ document.addEventListener('change', async (e) => {
     if (tpl === 'late') return 'Hi ' + to + ',\n\nLoad ' + ld + ': we may be late to ' + de + ' (appointment ' + tm(l && l.dlt) + ').\nReason: ______. New ETA: ______.\nPlease confirm that the appointment can be moved.\nThank you!';
     if (tpl === 'pay') return 'Hi ' + to + ',\n\nChecking the payment status for load ' + ld + ' (' + pu + ' to ' + de + '), rate ' + rt + '.\nCould you please confirm the payment date?\nThank you!';
     if (tpl === 'det') {
-      const k = l ? Object.keys(Object.assign({}, S.dt.auto, S.dt.rec)).filter((x) => x.indexOf('S:' + (l.dbid || l.no) + ':') === 0)[0] : null, r = k ? rec(k) : null;
+      const k = l ? Object.keys(Object.assign({}, S.dt.ra, S.dt.auto, S.dt.rec)).filter((x) => x.indexOf('S:' + (l.dbid || l.no) + ':') === 0)[0] : null, r = k ? rec(k) : null;
       if (r && r.arr) { const it = dtItems().filter((x) => x.key === k)[0]; if (it) return dtText(it, r); }
       return 'Hi ' + to + ',\n\nLoad ' + ld + ': our driver ' + who + ' (truck ' + tk + ') waited at ______ from ______ to ______.\nDetention: ______h x $' + S.dt.rate + '/h = $______.\nPlease confirm that the detention will be added to the payment.\nThank you!';
     }
