@@ -8658,20 +8658,30 @@ document.addEventListener('click', async (e) => {
   Object.keys(SEC_OF).forEach((k) => delete SEC_OF[k]); SECTIONS.forEach((s) => s[3].forEach((v) => { if (!SEC_OF[v]) SEC_OF[v] = s[0]; }));
   VIEW_NAME.dboard = 'Update Board'; VIEW_ICON.dboard = 'grid'; VIEW_NAME.map = tr3('Карта', 'Map', 'Xarita'); VIEW_NAME.track = tr3('Подключить', 'Connect', 'Ulash');
 })();
+const NAV_MAX_PINS = 5, NAV_MIN_SECS = 3;  // limits so the side menu stays tidy
 S.nav = { hide: [], pins: [] }; S.navEdit = false;
-try { const v = JSON.parse(localStorage.getItem('mz_nav') || 'null'); if (v) S.nav = { hide: v.hide || [], pins: v.pins || [] }; } catch (e) {}
+try { const v = JSON.parse(localStorage.getItem('mz_nav') || 'null'); if (v) S.nav = { hide: v.hide || [], pins: (v.pins || []).slice(0, NAV_MAX_PINS) }; } catch (e) {}
 function navSave() { try { localStorage.setItem('mz_nav', JSON.stringify(S.nav)); } catch (e) {} }
 function navPinned(v) { return S.nav.pins.indexOf(v) >= 0; }
 const _navTree35 = navTree;
 navTree = function (big) {
   const cur = SEC_OF[S.view] || 'more';
   const secs = SECTIONS.filter((s) => s[0] === 'home' || s[0] === 'more' || secItems(s[0]).length);
-  if (S.navEdit) {
-    return '<div class="navedit-h">' + tr3('Что показывать в меню', 'What the menu shows', 'Menyuda nima koʻrinadi') + '</div>' + secs.filter((s) => s[0] !== 'home' && s[0] !== 'more').map((s) => { const on = S.nav.hide.indexOf(s[0]) < 0;
-      return '<button class="navbtn navedit' + (on ? ' on2' : '') + '" data-navhide="' + s[0] + '">' + ic(s[2], 19) + '<span style="flex:1">' + s[1] + '</span><span class="navchk">' + (on ? ic('check', 13, 'currentColor', 2.6) : '') + '</span></button>'; }).join('') +
-      (S.nav.pins.length ? '<div class="navedit-h">' + tr3('Закреплено', 'Pinned', 'Mahkamlangan') + '</div>' + S.nav.pins.map((v) => '<button class="navbtn navedit on2" data-navunpin="' + v + '">' + ic(VIEW_ICON[v] || 'grid', 19) + '<span style="flex:1">' + esc(VIEW_NAME[v] || v) + '</span><span class="navchk">' + ic('x', 12, 'currentColor', 2.4) + '</span></button>').join('') : '') +
-      '<div class="xs muted" style="padding:6px 10px;line-height:1.45">' + tr3('Закрепить страницу: откройте её и нажмите значок булавки вверху.', 'To pin a page: open it and tap the pin at the top.', 'Sahifani mahkamlash: uni oching va yuqoridagi tugmani bosing.') + '</div>' +
-      '<button class="btn primary" data-navedit="0" style="height:38px;margin-top:6px">' + tr3('Готово', 'Done', 'Tayyor') + '</button>';
+  if (S.navEdit) {  // the editor: main sections on / off, then every page as a list to pin (at most NAV_MAX_PINS)
+    const full = S.nav.pins.length >= NAV_MAX_PINS, shownSecs = secs.filter((s) => s[0] !== 'home' && s[0] !== 'more' && S.nav.hide.indexOf(s[0]) < 0).length;
+    const secRow = (s) => { const on = S.nav.hide.indexOf(s[0]) < 0, last = on && shownSecs <= NAV_MIN_SECS;
+      return '<button class="navbtn navedit' + (on ? ' on2' : '') + '" data-navhide="' + s[0] + '"' + (last ? ' data-navlast="1"' : '') + '>' + ic(s[2], 18) + '<span style="flex:1">' + s[1] + '</span><span class="navchk">' + (on ? ic('check', 13, 'currentColor', 2.6) : '') + '</span></button>'; };
+    const pageRow = (v) => { const on = navPinned(v), off = !on && full;
+      return '<button class="navbtn navedit navpg' + (on ? ' on2' : '') + (off ? ' navoff' : '') + '" data-navtog="' + v + '"' + (off ? ' aria-disabled="true"' : '') + '>' + ic(VIEW_ICON[v] || 'grid', 16) + '<span style="flex:1">' + esc(VIEW_NAME[v] || v) + '</span><span class="navchk">' + (on ? ic('check', 13, 'currentColor', 2.6) : '') + '</span></button>'; };
+    const seenName = {};
+    const groups = secs.filter((s) => s[0] !== 'home').map((s) => { const items = (s[0] === 'more' ? (s[3] || []) : secItems(s[0])).filter((v) => { if (!VIEWS[v] || !VIEW_NAME[v] || v === 'menu' || v === 'home' || seenName[VIEW_NAME[v]]) return false; seenName[VIEW_NAME[v]] = 1; return true; });
+      return items.length ? '<div class="navedit-g">' + s[1] + '</div>' + items.map(pageRow).join('') : ''; }).join('');
+    return '<div class="navedit-wrap">' +
+      '<div class="navedit-h">' + tr3('Разделы меню', 'Menu sections', 'Menyu boʻlimlari') + '</div>' + secs.filter((s) => s[0] !== 'home' && s[0] !== 'more').map(secRow).join('') +
+      '<div class="navedit-h" style="display:flex;justify-content:space-between"><span>' + tr3('Быстрый доступ', 'Quick access', 'Tez kirish') + '</span><span>' + S.nav.pins.length + ' / ' + NAV_MAX_PINS + '</span></div>' +
+      '<div class="xs muted" style="padding:0 10px 6px;line-height:1.45">' + (full ? tr3('Максимум ' + NAV_MAX_PINS + ': уберите одну страницу, чтобы добавить другую.', 'At most ' + NAV_MAX_PINS + ': remove a page to add another.', 'Koʻpi bilan ' + NAV_MAX_PINS + ': boshqasini qoʻshish uchun bittasini olib tashlang.') : tr3('Отметьте страницы, которые нужны под рукой.', 'Tick the pages you want at hand.', 'Qoʻl ostida kerakli sahifalarni belgilang.')) + '</div>' +
+      groups + '</div>' +
+      '<div class="navedit-foot"><button class="btn" data-navreset="1" style="height:36px;flex:1;font-size:13px">' + tr3('Сброс', 'Reset', 'Asl') + '</button><button class="btn primary" data-navedit="0" style="height:36px;flex:1.4;font-size:13px">' + tr3('Готово', 'Done', 'Tayyor') + '</button></div>';
   }
   const main = secs.filter((s) => S.nav.hide.indexOf(s[0]) < 0).map((s) => '<button class="navbtn' + (cur === s[0] && !navPinned(S.view) ? ' on' : '') + '" data-go="' + secGo(s[0]) + '"' + (big ? ' style="height:54px;font-size:16px"' : '') + '>' + ic(s[2], big ? 21 : 19) + '<span>' + s[1] + '</span></button>');
   const pins = S.nav.pins.filter((v) => VIEWS[v]).map((v) => '<button class="navbtn navpin' + (S.view === v ? ' on' : '') + '" data-go="' + v + '">' + ic(VIEW_ICON[v] || 'grid', 18) + '<span>' + esc(VIEW_NAME[v] || v) + '</span></button>');
@@ -8687,10 +8697,15 @@ secTabs = function () {
   return '<div class="navsecrow">' + (h || '<span style="flex:1"></span>') + pin + '</div>';
 };
 document.addEventListener('click', (e) => {
-  const b = e.target && e.target.closest && e.target.closest('[data-navpin],[data-navedit],[data-navhide],[data-navunpin]'); if (!b) return;
+  const b = e.target && e.target.closest && e.target.closest('[data-navpin],[data-navedit],[data-navhide],[data-navunpin],[data-navtog],[data-navreset]'); if (!b) return;
   const d = b.dataset; e.preventDefault(); e.stopPropagation();
+  const fullMsg = () => toast(tr3('В быстром доступе максимум ' + NAV_MAX_PINS + ' страниц. Уберите одну в «Настроить меню».', 'Quick access holds at most ' + NAV_MAX_PINS + ' pages. Remove one in “Customize menu”.', 'Tez kirishda koʻpi bilan ' + NAV_MAX_PINS + ' sahifa.'));
+  if (d.navtog) { const i = S.nav.pins.indexOf(d.navtog); if (i >= 0) S.nav.pins.splice(i, 1); else if (S.nav.pins.length >= NAV_MAX_PINS) { fullMsg(); return; } else S.nav.pins.push(d.navtog); navSave(); render(); return; }
+  if (d.navreset) { S.nav = { hide: [], pins: [] }; navSave(); render(); toast(tr3('Меню как было', 'Menu reset', 'Menyu asl holatda')); return; }
+  if (d.navpin && !navPinned(d.navpin) && S.nav.pins.length >= NAV_MAX_PINS) { fullMsg(); return; }
   if (d.navpin) { const i = S.nav.pins.indexOf(d.navpin); if (i >= 0) S.nav.pins.splice(i, 1); else S.nav.pins.push(d.navpin); navSave(); toast(i >= 0 ? tr3('Откреплено', 'Unpinned', 'Olib tashlandi') : tr3('Закреплено в меню', 'Pinned to the menu', 'Menyuga mahkamlandi')); render(); return; }
   if (d.navedit !== undefined) { S.navEdit = d.navedit === '1'; render(); return; }
+  if (d.navhide && d.navlast) { toast(tr3('Оставьте в меню хотя бы ' + NAV_MIN_SECS + ' раздела', 'Keep at least ' + NAV_MIN_SECS + ' sections in the menu', 'Menyuda kamida ' + NAV_MIN_SECS + ' boʻlim qoldiring')); return; }
   if (d.navhide) { const i = S.nav.hide.indexOf(d.navhide); if (i >= 0) S.nav.hide.splice(i, 1); else S.nav.hide.push(d.navhide); navSave(); render(); return; }
   if (d.navunpin) { S.nav.pins = S.nav.pins.filter((v) => v !== d.navunpin); navSave(); render(); return; }
 }, true);
@@ -8698,6 +8713,10 @@ document.addEventListener('click', (e) => {
   const st = document.createElement('style');
   st.textContent = '.navsep{height:1px;background:var(--line);margin:6px 8px}.navpin{font-size:14px!important}.navcfg{display:flex;align-items:center;gap:6px;margin:8px 6px 0;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer}.navcfg:hover{color:var(--text);background:var(--raised)}' +
     '.navedit-h{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 10px 4px}.navedit{opacity:.55}.navedit.on2{opacity:1}.navchk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line3);display:flex;align-items:center;justify-content:center;color:var(--mint)}.navedit.on2 .navchk{border-color:var(--mint)}' +
+    '.navedit-wrap{max-height:calc(100vh - 290px);overflow-y:auto;overscroll-behavior:contain;margin:0 -4px;padding:0 4px;scrollbar-width:thin}.navedit-g{font:600 10.5px Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);opacity:.75;padding:8px 10px 2px}' +
+    '.app.wide .side nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}.navpin{height:38px!important}' +
+    '.navpg{height:34px!important;font-size:13.5px!important}.navoff{opacity:.3!important;cursor:not-allowed}.navedit-foot{display:flex;gap:8px;margin-top:8px}' +
+    '.navpin span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '.navsecrow{display:flex;gap:8px;align-items:center}.navsecrow .mzsec{flex:1;min-width:0}.navpinbtn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font:500 12.5px Inter,system-ui,sans-serif;cursor:pointer;flex:none}.navpinbtn:hover{color:var(--text)}.navpinbtn.on{color:var(--mint-t);border-color:var(--mint-bd)}';
   document.head.appendChild(st);
 })();
