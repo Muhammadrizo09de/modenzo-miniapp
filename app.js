@@ -5624,7 +5624,7 @@ function pkPayCard(p, price, sent) {
       '<span class="xs muted" style="line-height:1.5">' + tr3('Получатель — зарегистрированный самозанятый (Узбекистан), условия в <a href="https://app.modenzo.app/offer.html" target="_blank" rel="noopener" style="color:var(--mint)">публичной оферте</a>. У каждой оплаты свой номер, после подтверждения бот пришлёт квитанцию. 10 дней можно отказаться и вернуть неиспользованное: /cancel. Вопрос — /support, отвечает человек.', 'The recipient is a registered self-employed person (Uzbekistan); terms are in the <a href="https://app.modenzo.app/offer.html" target="_blank" rel="noopener" style="color:var(--mint)">public offer</a>. Every payment has its own number; after it is confirmed the bot sends a receipt. Within 10 days you can cancel and get the unused part back: /cancel. Questions: /support, a person answers.', 'Oluvchi — roʻyxatdan oʻtgan oʻzini oʻzi band qilgan shaxs (Oʻzbekiston), shartlar <a href="https://app.modenzo.app/offer.html" target="_blank" rel="noopener" style="color:var(--mint)">ommaviy ofertada</a>. Har bir toʻlovning oʻz raqami bor, tasdiqlangach bot kvitansiya yuboradi. 10 kun ichida voz kechib, ishlatilmagan qismini qaytarish mumkin: /cancel. Savol — /support, odam javob beradi.') + '</span></div>' +
     (m === 'click' ? '<input id="pkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" value="' + esc(p.phone || '') + '" style="height:50px;border-radius:14px;border:1px solid var(--line3);background:var(--raised);color:var(--text);font:inherit;font-size:17px;padding:0 14px" aria-label="Номер Click">' : '') +
     '<button class="btn primary" data-pk="send" style="height:52px;font-size:15px">' + (sent ? 'Отправить заявку ещё раз' : how[1]) + '</button>' +
-    (sent ? '<span class="xs" style="color:var(--mint-t)">✓ Заявка отправлена: продолжение в чате с ботом.</span>' : '') +
+    (sent ? (S.pst ? payStepsCard(true) : '<span class="xs" style="color:var(--mint-t)">✓ Заявка отправлена: продолжение в чате с ботом.</span>') : '') +
     '<span class="xs muted" style="line-height:1.45">🔒 Ничего не спишется само. Для перевода нужны только номер карты и имя: никто не попросит у вас CVV, срок карты или код из SMS.' + (inTrial() ? ' Оплатите сейчас, и оставшиеся пробные дни добавятся к месяцу.' : '') + '</span>');
 }
 function vPick() {
@@ -9032,6 +9032,61 @@ Object.assign(UZ, {
   "истёк": "muddati oʻtgan",
   "В конце месяца неиспользованное становится скидкой в следующий счёт. Пример: 60 водителей 10 дней, потом 40 до конца месяца: из $69 использовано ≈ $55.27, скидка ≈ $13.73.": "Oy oxirida ishlatilmagan qism keyingi hisobga chegirma boʻladi. Misol: 10 kun 60 haydovchi, keyin oy oxirigacha 40: $69 dan ≈ $55.27 ishlatilgan, chegirma ≈ $13.73."
 });
+/* ---------- pay steps (Dec 2026): after a payment request the client sees where the payment is, then «Готово» ---------- */
+(function () { try { const q = new URLSearchParams(location.search);
+  S.pst = q.get('pst') || ''; S.pmt = q.get('pmt') || ''; S.pcd = q.get('pcd') || ''; S.pu = +(q.get('pu') || 0) || 0;
+} catch (e) { S.pst = ''; } })();
+function payStepsCard(compact) {
+  const st = S.pst; if (!st) return '';
+  const how = {
+    click: tr3('Оплатите счёт в приложении Click', 'Pay the bill in the Click app', 'Click ilovasida hisobni toʻlang'),
+    carduz: tr3('Переведите на карту и пришлите чек в бот (скриншот или PDF)', 'Transfer to the card and send the receipt to the bot (screenshot or PDF)', 'Kartaga oʻtkazing va chekni botga yuboring (skrinshot yoki PDF)'),
+    card: tr3('Переведите на карту Visa и пришлите чек в бот', 'Transfer to the Visa card and send the receipt to the bot', 'Visa kartaga oʻtkazing va chekni botga yuboring'),
+    stars: tr3('Оплатите Telegram Stars в чате с ботом', 'Pay with Telegram Stars in the bot chat', 'Bot chatida Telegram Stars bilan toʻlang')
+  }[S.pmt] || tr3('Выберите способ оплаты в чате с ботом', 'Pick how to pay in the bot chat', 'Bot chatida toʻlov usulini tanlang');
+  const check = S.pmt === 'stars' ? tr3('Подписка включится сама через пару секунд', 'The subscription turns on by itself in seconds', 'Obuna bir necha soniyada oʻzi yoqiladi')
+    : tr3('Владелец видит поступление и подтверждает, обычно до пары часов', 'The owner sees the money and confirms, usually within a couple of hours', 'Egasi pulni koʻrib tasdiqlaydi, odatda bir-ikki soat ichida');
+  const done = st === 'd', cur = done ? 4 : st === 'r' ? 3 : 2;
+  const steps = [
+    [tr3('Заявка отправлена', 'Request sent', 'Ariza yuborildi'), S.pcd ? tr3('Номер оплаты ', 'Payment number ', 'Toʻlov raqami ') + S.pcd : ''],
+    [tr3('Оплата', 'Payment', 'Toʻlov'), how],
+    [tr3('Проверка оплаты', 'Payment check', 'Toʻlovni tekshirish'), st === 'r' ? tr3('Чек получен. ', 'Receipt received. ', 'Chek olindi. ') + check : check],
+    [tr3('Готово — можно пользоваться', 'Done — ready to use', 'Tayyor — foydalanish mumkin'), tr3('Придёт квитанция в чат с ботом', 'A receipt comes to the bot chat', 'Bot chatiga kvitansiya keladi')]
+  ];
+  const until = S.pu ? new Date(S.pu * 1000).toLocaleDateString(S.lang === 'en' ? 'en-US' : 'ru-RU') : '';
+  const row = (x, i) => { const n = i + 1, ok = n < cur || done, on = n === cur && !done;
+    return '<div class="row" style="gap:12px;align-items:flex-start"><span style="flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;' +
+      (ok ? 'background:var(--mint);color:#04140d' : on ? 'border:2px solid var(--mint);color:var(--mint)' : 'border:2px solid var(--line3);color:var(--muted)') + '">' + (ok ? '✓' : n) + '</span>' +
+      '<span class="col" style="flex:1;gap:2px;min-width:0"><b style="font-size:14px;' + (ok || on ? '' : 'color:var(--muted)') + '">' + x[0] + (on ? ' <span class="mzSpin" style="width:12px;height:12px;vertical-align:-1px"></span>' : '') + '</b>' + (x[1] && (on || n === 1 || (done && n === 4)) ? '<span class="xs muted" style="line-height:1.45">' + esc(x[1]) + '</span>' : '') + '</span></div>'; };
+  let h = '<div class="card col" data-paysteps="' + st + '" style="padding:16px;border-radius:18px;gap:12px;border-color:' + (done ? 'var(--mint)' : 'var(--mint-bd)') + (done ? ';background:var(--mint-bg)' : '') + '">' +
+    '<b style="font-size:16px">' + (done ? '🎉 ' + tr3('Подписка включена', 'Subscription is on', 'Obuna yoqildi') + (until ? tr3(' до ', ' until ', ' — ') + until : '') : tr3('Оплата подписки', 'Subscription payment', 'Obuna toʻlovi')) + '</b>' +
+    steps.map(row).join('');
+  if (done && !compact) {
+    h += '<span class="small sub" style="line-height:1.5">' + tr3('Что дальше, по шагам:', 'What next, step by step:', 'Keyingi qadamlar:') + '</span>' +
+      '<div class="col" style="gap:8px">' +
+      '<button class="btn" data-go="groups" style="height:44px;justify-content:flex-start;padding:0 14px">1. ' + tr3('Добавьте бота в группы водителей', 'Add the bot to driver groups', 'Botni haydovchi guruhlariga qoʻshing') + '</button>' +
+      '<button class="btn" data-go="track" style="height:44px;justify-content:flex-start;padding:0 14px">2. ' + tr3('Подключите слежение за траками', 'Connect truck tracking', 'Trak kuzatuvini ulang') + '</button>' +
+      '<button class="btn" data-go="updates" style="height:44px;justify-content:flex-start;padding:0 14px">3. ' + tr3('Включите апдейты по расписанию', 'Turn on scheduled updates', 'Jadval boʻyicha apdeytlarni yoqing') + '</button></div>';
+  } else if (!done) {
+    h += '<div class="row" style="gap:8px">' + (apiOn() ? '<button class="btn" data-act="payrefresh" style="height:40px;flex:1">' + tr3('Обновить статус', 'Refresh status', 'Holatni yangilash') + '</button>' : '') +
+      '<button class="btn" data-act="paychat" style="height:40px;flex:1">' + tr3('Открыть чат с ботом', 'Open the bot chat', 'Bot chatini ochish') + '</button></div>' +
+      '<span class="xs muted" style="line-height:1.45">' + tr3('Вопрос по оплате: /support в боте — отвечает человек. Отказ и возврат 10 дней: /cancel', 'Payment question: /support in the bot — a person answers. Cancel and refund within 10 days: /cancel', 'Toʻlov savoli: botda /support — odam javob beradi. 10 kun ichida voz kechish: /cancel') + '</span>';
+  }
+  return h + '</div>';
+}
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest && e.target.closest('[data-act="payrefresh"],[data-act="paychat"]'); if (!b) return;
+  e.stopPropagation();
+  if (b.dataset.act === 'payrefresh') { if (typeof refreshState === 'function') refreshState(); return; }
+  const u = 'https://t.me/' + (S.bot || 'modenzoaibot');
+  try { if (tg && tg.openTelegramLink) { tg.openTelegramLink(u); if (tg.close) setTimeout(() => tg.close(), 300); } else window.open(u, '_blank'); } catch (x) { window.open(u, '_blank'); }
+}, true);
+setInterval(async () => { try {  // reload only when the payment step really changed (no jumps while the client reads)
+  if (!(S.pst === 'w' || S.pst === 'r') || !apiOn() || document.visibilityState !== 'visible') return;
+  const j = await apiCall('/api/state?view=' + encodeURIComponent(S.view)); const p = (j && j.params) || {};
+  if ((p.pst || '') !== S.pst && typeof refreshState === 'function') refreshState();
+} catch (e) {} }, 30000);
+['home', 'plans', 'billing'].forEach((v) => { const f = VIEWS[v]; if (!f) return; VIEWS[v] = function () { const h = f(); const c = payStepsCard(false); return c ? h.replace(/^(<div[^>]*>)/, '$1' + c) : h; }; });
 })();
 
 
