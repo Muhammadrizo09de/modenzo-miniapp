@@ -8,3 +8,4 @@
 | 2026-11-21 | 2026-11-21-3-checks-on-time.mp4 | Tip: 3 checks before "on time" (GPS, HOS, stop TZ), 16.5 s | 17986443362898679 |
 
 | 2026-12-04 | 2026-12-04-24-7-dispatcher-ru.mp4 | Сутки диспетчера (RU, голос Gemini Sulafat через Speko, 27 с), реклама | 18362947528171793 |
+| 2026-12-04 | 2026-12-04-desktop-panel-uz.mp4 | Desktop panel demo (UZ captions, EN app: map, alerts, updates, Relay, schedule), 38.6 s, music | pending |
