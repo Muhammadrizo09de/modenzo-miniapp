@@ -5615,10 +5615,10 @@ function pkPayCard(p, price, sent) {
   const m = p.pay || 'click', tab = (k, label, sub) => '<button class="seg' + (m === k ? ' on' : '') + '" data-pkpay="' + k + '" style="min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;padding:6px 4px"><b>' + label + '</b><span class="xs">' + sub + '</span></button>';
   const how = {
     click: ['Укажите номер, к которому привязан Click. Счёт придёт в приложение Click, оплачиваете там. Подписка включится, как только владелец увидит оплату.', 'Получить счёт в Click · ' + (S.fx ? '≈ ' + uzs(price) : '$' + price)],
-    card: ['Для Казахстана, России и других стран. Бот пришлёт номер карты Visa и код платежа. Переводите $' + price + ', присылаете чек в бот, владелец проверяет поступление и включает подписку, обычно за пару часов.', 'Получить реквизиты в боте · $' + price],
+    card: ['Перевод на карту Uzcard или Humo в сумах, или на Visa в долларах из других стран. Бот пришлёт номер карты и код платежа. После перевода просто пришлите чек в бот (скриншот или PDF), владелец проверит поступление и включит подписку, обычно за пару часов.', 'Получить реквизиты в боте · ' + (S.fx ? '≈ ' + uzs(price) + ' / $' + price : '$' + price)],
     stars: ['Оплата прямо в Telegram, подписка включится сама за секунду. Звёзды можно купить в Telegram или у узбекских продавцов за сумы. Выходит дороже примерно на треть из-за комиссии Telegram.', 'Оплатить Telegram Stars · ≈ ' + pkStars(price).toLocaleString('ru-RU') + ' ⭐']
   }[m];
-  return opsCard('<b style="font-size:15px">Оплата</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + tab('click', 'Click', 'Узбекистан') + tab('card', 'Карта Visa', 'другие страны') + tab('stars', 'Stars', 'в Telegram') + '</div>' +
+  return opsCard('<b style="font-size:15px">Оплата</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + tab('click', 'Click', 'Узбекистан') + tab('card', 'Карта', 'Uzcard, Humo, Visa') + tab('stars', 'Stars', 'в Telegram') + '</div>' +
     '<span class="small sub" style="line-height:1.45">' + how[0] + '</span>' +
     (m === 'click' ? '<input id="pkPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+998 90 123 45 67" value="' + esc(p.phone || '') + '" style="height:50px;border-radius:14px;border:1px solid var(--line3);background:var(--raised);color:var(--text);font:inherit;font-size:17px;padding:0 14px" aria-label="Номер Click">' : '') +
     '<button class="btn primary" data-pk="send" style="height:52px;font-size:15px">' + (sent ? 'Отправить заявку ещё раз' : how[1]) + '</button>' +
@@ -5951,7 +5951,7 @@ pkPayCard = function (p, price, sent) {
   let h = _pkPayCard12(p, price, sent);
   const title = '<b style="font-size:15px">Оплата</b>';
   if (h.indexOf(title) >= 0) h = h.replace(title, title + periodBox(p, price));
-  if (!S.cardOn) h = h.replace(/data-pkpay="card"([^>]*)>([\s\S]*?)<span class="xs">другие страны<\/span>/, 'data-pkpay="soon" aria-disabled="true" style="opacity:.6;$1>$2<span class="xs">скоро</span>').replace('style="opacity:.6; style="', 'style="opacity:.6;');
+  if (!S.cardOn) h = h.replace(/data-pkpay="card"([^>]*)>([\s\S]*?)<span class="xs">Uzcard, Humo, Visa<\/span>/, 'data-pkpay="soon" aria-disabled="true" style="opacity:.6;$1>$2<span class="xs">скоро</span>').replace('style="opacity:.6; style="', 'style="opacity:.6;');
   const mo = p.mo || 1;
   if (mo > 1) {
     const r = cpPeriod(cpCostOf(pkC(p)), price, mo);
