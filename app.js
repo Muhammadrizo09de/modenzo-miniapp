@@ -9817,8 +9817,9 @@ document.addEventListener('change', async (e) => {
   const LSs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const on = () => realMode() || !!S.dtForce;
   const rate0 = LSg('mz_dtrate', 50), free0 = LSg('mz_dtfree', 2);
-  S.dt = { open: null, f: 'all', rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
+  S.dt = { open: null, f: 'det', src: 'all', auto: {}, autoAt: 0, autoOk: null, rec: LSg('mz_dtrec', {}), rate: +rate0 > 0 ? +rate0 : 50, free: +free0 >= 0 ? +free0 : 2 };
   S.bk = { open: null, meta: LSg('mz_bkmeta', {}), sel: {}, tpl: 'confirm' };
+  const rec = (key) => Object.assign({}, S.dt.auto[key] || {}, S.dt.rec[key] || {});
   const dtSave = () => { LSs('mz_dtrec', S.dt.rec); LSs('mz_dtrate', S.dt.rate); LSs('mz_dtfree', S.dt.free); };
   const bkSave = () => LSs('mz_bkmeta', S.bk.meta);
 
@@ -9854,7 +9855,7 @@ document.addEventListener('change', async (e) => {
     return out;
   }
   function dtState(it) {
-    const r = S.dt.rec[it.key] || {}, amt = dtAmount(r);
+    const r = rec(it.key), amt = dtAmount(r);
     if (r.st === 'paid' || r.st === 'sent' || r.st === 'no') return r.st;
     if (!r.arr) return 'times';
     if (!r.out) return amt > 0 ? 'run' : 'wait';
@@ -9885,7 +9886,8 @@ document.addEventListener('change', async (e) => {
     return '<div class="dtdet" style="border-top:1px solid var(--line2);padding-top:12px">' +
       '<div class="col" style="gap:10px">' +
         '<div class="wrap" style="gap:10px">' + tin('arr', tr3('Заехал (check-in)', 'Arrived (check-in)', 'Keldi (check-in)')) + tin('out', tr3('Выехал (check-out)', 'Left (check-out)', 'Ketdi (check-out)')) + '</div>' +
-        (r.arr ? '<div class="row" style="justify-content:space-between"><b class="mz-big" style="font-size:24px">' + hm(el) + '</b><b class="mz-big" style="font-size:22px;color:' + (amt ? 'var(--mint-t)' : 'var(--muted)') + '">' + usd(amt) + '</b></div>' +
+        (S.dt.auto[it.key] && S.dt.auto[it.key].arr ? '<span class="chip c-done" style="align-self:flex-start">' + (S.dt.auto[it.key].by === 'gps' ? tr3('Авто: GPS трака', 'Auto: truck GPS', 'Avto: GPS') : tr3('Авто: Relay check-in/out', 'Auto: Relay check-in/out', 'Avto: Relay')) + '</span>' : '') +
+          (r.arr ? '<div class="row" style="justify-content:space-between"><b class="mz-big" style="font-size:24px">' + hm(el) + '</b><b class="mz-big" style="font-size:22px;color:' + (amt ? 'var(--mint-t)' : 'var(--muted)') + '">' + usd(amt) + '</b></div>' +
           '<span style="height:8px;border-radius:4px;background:var(--line2);display:block"><span style="display:block;height:8px;border-radius:4px;width:' + pct + '%;background:' + (over ? 'var(--red)' : 'var(--amber)') + '"></span></span>' +
           '<span class="xs muted">' + tr3('Бесплатно ' + S.dt.free + ' ч, дальше $' + S.dt.rate + '/ч (шаг 15 мин)', S.dt.free + ' h free, then $' + S.dt.rate + '/h (15-min steps)', S.dt.free + ' soat bepul, keyin $' + S.dt.rate + '/soat') + '</span>' :
           '<span class="small sub" style="line-height:1.45">' + tr3('Впишите время заезда и выезда со слов водителя или по GPS — сумма посчитается сама.', 'Enter the arrival and departure times from the driver or GPS and the amount is counted for you.', 'Haydovchi yoki GPS boʻyicha kirish va chiqish vaqtini kiriting.') + '</span>') +
@@ -9898,7 +9900,7 @@ document.addEventListener('change', async (e) => {
         '<span class="small sub" style="line-height:1.45">' + tr3('Текст брокеру появится, когда вы впишете время заезда.', 'The text for the broker appears once you enter the arrival time.', 'Broker uchun matn kirish vaqtidan keyin chiqadi.') + '</span>') + '</div></div>';
   }
   function dtCard(it) {
-    const r = S.dt.rec[it.key] || {}, st = dtState(it), amt = dtAmount(r), open = S.dt.open === it.key, k = esc(it.key);
+    const r = rec(it.key), st = dtState(it), amt = dtAmount(r), open = S.dt.open === it.key, k = esc(it.key);
     return '<div class="card col' + (open ? ' dtopen' : '') + '" data-dtq="' + esc((it.fac + ' ' + it.load + ' ' + it.driver + ' ' + it.unit + ' ' + it.broker).toLowerCase()) + '" style="padding:14px 16px;border-radius:18px;gap:10px;' + (st === 'run' ? 'border-color:var(--red-bd)' : '') + '">' +
       '<div class="row" style="justify-content:space-between;gap:10px;align-items:flex-start"><span class="col" style="gap:2px;min-width:0"><b style="font-size:15px;overflow-wrap:anywhere">' + esc(it.fac || '—') + ' · ' + (it.kind === 'PU' ? tr3('погрузка', 'pickup', 'yuklash') : tr3('выгрузка', 'delivery', 'tushirish')) + '</b>' +
       '<span class="xs muted">' + (it.src === 'A' ? 'Amazon' : 'Street') + ' · load ' + esc(it.load) + (it.unit ? ' · ' + tr3('трак ', 'truck ', 'trak ') + esc(it.unit) : '') + (it.driver ? ' · ' + esc(it.driver) : '') + '</span></span>' + dtChip(st) + '</div>' +
@@ -9907,10 +9909,11 @@ document.addEventListener('change', async (e) => {
       (open ? dtDetails(it, r) : '') + '</div>';
   }
   function vDt() {
-    const all = dtItems().map((it) => ({ it: it, st: dtState(it), amt: dtAmount(S.dt.rec[it.key]) })).sort((a, b) => (DT_ORDER[a.st] - DT_ORDER[b.st]) || (b.it.appt - a.it.appt));
-    const sum = (f) => all.filter(f).reduce((a, x) => a + x.amt, 0), n = (f) => all.filter(f).length;
-    const FL = [['all', tr3('Все', 'All', 'Hammasi'), all.length], ['act', tr3('Сейчас', 'Now', 'Hozir'), n((x) => x.st === 'wait' || x.st === 'run')], ['claim', tr3('К запросу', 'To claim', 'Soʻrash'), n((x) => x.st === 'claim' || x.st === 'run')], ['times', tr3('Нужны времена', 'Times needed', 'Vaqt kerak'), n((x) => x.st === 'times')], ['sent', tr3('Отправлено', 'Sent', 'Yuborilgan'), n((x) => x.st === 'sent')], ['paid', tr3('Оплачено', 'Paid', 'Toʻlangan'), n((x) => x.st === 'paid')]];
-    const show = all.filter((x) => S.dt.f === 'all' || (S.dt.f === 'act' && (x.st === 'wait' || x.st === 'run')) || (S.dt.f === 'claim' && (x.st === 'claim' || x.st === 'run')) || S.dt.f === x.st);
+    const all = dtItems().map((it) => ({ it: it, st: dtState(it), amt: dtAmount(rec(it.key)) })).sort((a, b) => (DT_ORDER[a.st] - DT_ORDER[b.st]) || (b.it.appt - a.it.appt));
+    const bySrc = all.filter((x) => S.dt.src === 'all' || x.it.src === S.dt.src);
+    const sum = (f) => bySrc.filter(f).reduce((a, x) => a + x.amt, 0), n = (f) => bySrc.filter(f).length;
+    const FL = [['det', tr3('С detention', 'With detention', 'Detention bor'), n((x) => x.st === 'run' || x.st === 'claim' || x.st === 'sent' || x.st === 'paid')], ['all', tr3('Все', 'All', 'Hammasi'), bySrc.length], ['act', tr3('Сейчас', 'Now', 'Hozir'), n((x) => x.st === 'wait' || x.st === 'run')], ['claim', tr3('К запросу', 'To claim', 'Soʻrash'), n((x) => x.st === 'claim' || x.st === 'run')], ['times', tr3('Нужны времена', 'Times needed', 'Vaqt kerak'), n((x) => x.st === 'times')], ['sent', tr3('Отправлено', 'Sent', 'Yuborilgan'), n((x) => x.st === 'sent')], ['paid', tr3('Оплачено', 'Paid', 'Toʻlangan'), n((x) => x.st === 'paid')]];
+    const show = bySrc.filter((x) => S.dt.f === 'all' || (S.dt.f === 'det' && (x.st === 'run' || x.st === 'claim' || x.st === 'sent' || x.st === 'paid')) || (S.dt.f === 'act' && (x.st === 'wait' || x.st === 'run')) || (S.dt.f === 'claim' && (x.st === 'claim' || x.st === 'run')) || S.dt.f === x.st);
     const head = mzHead(tr3('Detention', 'Detention', 'Detention'), tr3('Грузы, по которым можно получить деньги за простой', 'Loads where you can claim money for waiting', 'Kutish uchun pul soʻrash mumkin boʻlgan yuklar'));
     if (!all.length) return '<div class="col mz-in" style="gap:14px">' + head + emptyCard('⏱', tr3('Пока нет грузов для detention', 'No loads for detention yet', 'Hozircha detention uchun yuk yoʻq'), tr3('Здесь появятся грузы с записью (appointment) на погрузку или выгрузку за последние 3 недели: Amazon из Relay и Street с доски. Добавьте груз или подключите Relay.', 'Loads with a pickup or delivery appointment in the last 3 weeks appear here: Amazon from Relay and Street from the board. Add a load or connect Relay.', 'Soʻnggi 3 haftadagi yuklar shu yerda chiqadi.'), workMode() === 's' ? 'dispatch' : 'relayext', workMode() === 's' ? tr3('Добавить груз', 'Add a load', 'Yuk qoʻshish') : tr3('Подключить Relay', 'Connect Relay', 'Relayni ulash')) + '</div>';
     return '<div class="col mz-in" style="gap:14px">' + head +
@@ -9919,10 +9922,11 @@ document.addEventListener('change', async (e) => {
         '<span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">' + tr3('ОПЛАЧЕНО', 'PAID', 'TOʻLANGAN') + '</span><b class="mz-big" style="font-size:34px">' + usd(sum((x) => x.st === 'paid')) + '</b></span>' +
         '<span class="row" style="gap:6px;margin-left:auto;flex-wrap:wrap"><span class="xs muted">' + tr3('Ставка', 'Rate', 'Narx') + '</span><button class="pill" data-dta="rate" data-dtv="-5" style="height:30px">−</button><b>$' + S.dt.rate + '/' + tr3('ч', 'h', 's') + '</b><button class="pill" data-dta="rate" data-dtv="5" style="height:30px">+</button>' +
         '<span class="xs muted" style="margin-left:6px">' + tr3('Бесплатно', 'Free', 'Bepul') + '</span><button class="pill" data-dta="free" data-dtv="-0.5" style="height:30px">−</button><b>' + S.dt.free + ' ' + tr3('ч', 'h', 's') + '</b><button class="pill" data-dta="free" data-dtv="0.5" style="height:30px">+</button></span></div>' +
+      (workMode() === 'b' ? '<div class="wrap" style="gap:6px">' + [['all', tr3('Все грузы', 'All loads', 'Hamma yuk')], ['A', 'Amazon'], ['S', 'Street']].map((f) => '<button class="pill" data-dta="src" data-dtv="' + f[0] + '" style="height:34px;' + (S.dt.src === f[0] ? 'background:var(--mint-bg);color:var(--mint-t);border-color:var(--mint-bd)' : '') + '">' + f[1] + '</button>').join('') + '</div>' : '') +
       '<div class="wrap" style="gap:6px">' + FL.map((f) => '<button class="pill" data-dta="f" data-dtv="' + f[0] + '" style="height:34px;' + (S.dt.f === f[0] ? 'background:var(--mint-bg);color:var(--mint-t);border-color:var(--mint-bd)' : '') + '">' + f[1] + ' · ' + f[2] + '</button>').join('') + '</div>' +
       '<input class="dtin" data-dtsearch="dt" placeholder="' + tr3('Поиск: склад, load, водитель, трак', 'Search: facility, load, driver, truck', 'Qidiruv: sklad, load, haydovchi') + '">' +
-      (show.length ? '<div class="dtgrid">' + show.map((x) => dtCard(x.it)).join('') + '</div>' : '<div class="card small sub" style="padding:16px;border-radius:18px">' + tr3('В этом списке пока пусто.', 'Nothing in this list yet.', 'Bu roʻyxat hozircha boʻsh.') + '</div>') +
-      '<span class="xs muted" style="line-height:1.5">' + tr3('Записи хранятся на этом устройстве. Автоматический расчёт по GPS бот подключит позже: пока времена заезда и выезда вписываете вы.', 'Records are kept on this device. Automatic counting from GPS comes later: for now you enter the arrival and departure times.', 'Yozuvlar shu qurilmada saqlanadi.') + '</span></div>';
+      (show.length ? '<div class="dtgrid">' + show.map((x) => dtCard(x.it)).join('') + '</div>' : '<div class="card small sub" style="padding:16px;border-radius:18px">' + (S.dt.f === 'det' ? tr3('Пока нет грузов с detention. Груз появится здесь, когда водитель простоит дольше бесплатного времени. Грузы без времени заезда — во вкладке «Нужны времена».', 'No loads with detention yet. A load appears here once the driver waits longer than the free time. Loads without arrival time are under “Times needed”.', 'Hozircha detention yoʻq.') : tr3('В этом списке пока пусто.', 'Nothing in this list yet.', 'Bu roʻyxat hozircha boʻsh.')) + '</div>') +
+      '<span class="xs muted" style="line-height:1.5">' + (S.dt.autoOk ? tr3('Времена заезда и выезда приходят автоматически: Amazon — из Relay, Street — по GPS трака. Вписанное вручную главнее.', 'Arrival and departure times come automatically: Amazon from Relay, Street from truck GPS. Anything you enter by hand wins.', 'Vaqtlar avtomatik keladi.') : tr3('Автоматические времена (Relay check-in/out и GPS трака) от бота пока не приходят: заезд и выезд вписываете вы. Записи хранятся на этом устройстве.', 'Automatic times (Relay check-in/out and truck GPS) are not coming from the bot yet: you enter arrival and departure by hand. Records are kept on this device.', 'Avtomatik vaqtlar hozircha kelmayapti.')) + '</span></div>';
   }
 
   /* ---- brokers: from the Street loads on the board ---- */
@@ -9939,9 +9943,9 @@ document.addEventListener('change', async (e) => {
       g.gross = g.loads.reduce((a, l) => a + (+l.rate || 0), 0); g.open = g.loads.filter((l) => l.st !== 'dn').length;
       g.last = g.loads.reduce((a, l) => Math.max(a, Date.parse(l.put || '') || 0), 0);
       g.det = { claim: 0, sent: 0, paid: 0 };
-      Object.keys(S.dt.rec).forEach((k) => {
+      Object.keys(Object.assign({}, S.dt.auto, S.dt.rec)).forEach((k) => {
         const p = k.split(':'); if (p[0] !== 'S') return; const l = byLoad[p[1]]; if (!l || String(l.broker || '').trim().toLowerCase() !== g.key) return;
-        const r = S.dt.rec[k], a = dtAmount(r); if (!a) return; if (r.st === 'paid') g.det.paid += a; else if (r.st === 'sent') g.det.sent += a; else if (r.st !== 'no') g.det.claim += a;
+        const r = rec(k), a = dtAmount(r); if (!a) return; if (r.st === 'paid') g.det.paid += a; else if (r.st === 'sent') g.det.sent += a; else if (r.st !== 'no') g.det.claim += a;
       });
       g.meta = S.bk.meta[g.key] || {};
       g.loads.sort((a, b) => (Date.parse(b.put || '') || 0) - (Date.parse(a.put || '') || 0));
@@ -9962,7 +9966,7 @@ document.addEventListener('change', async (e) => {
     if (tpl === 'late') return 'Hi ' + to + ',\n\nLoad ' + ld + ': we may be late to ' + de + ' (appointment ' + tm(l && l.dlt) + ').\nReason: ______. New ETA: ______.\nPlease confirm that the appointment can be moved.\nThank you!';
     if (tpl === 'pay') return 'Hi ' + to + ',\n\nChecking the payment status for load ' + ld + ' (' + pu + ' to ' + de + '), rate ' + rt + '.\nCould you please confirm the payment date?\nThank you!';
     if (tpl === 'det') {
-      const k = l ? Object.keys(S.dt.rec).filter((x) => x.indexOf('S:' + (l.dbid || l.no) + ':') === 0)[0] : null, r = k ? S.dt.rec[k] : null;
+      const k = l ? Object.keys(Object.assign({}, S.dt.auto, S.dt.rec)).filter((x) => x.indexOf('S:' + (l.dbid || l.no) + ':') === 0)[0] : null, r = k ? rec(k) : null;
       if (r && r.arr) { const it = dtItems().filter((x) => x.key === k)[0]; if (it) return dtText(it, r); }
       return 'Hi ' + to + ',\n\nLoad ' + ld + ': our driver ' + who + ' (truck ' + tk + ') waited at ______ from ______ to ______.\nDetention: ______h x $' + S.dt.rate + '/h = $______.\nPlease confirm that the detention will be added to the payment.\nThank you!';
     }
@@ -9977,8 +9981,8 @@ document.addEventListener('change', async (e) => {
       '<div class="col" style="gap:10px"><div class="wrap" style="gap:10px">' + fld('mc', 'MC', '123456') + fld('days', tr3('Платит за (дней)', 'Pays in (days)', 'Toʻlov (kun)'), '30', 'number') + '</div>' +
         '<div class="wrap" style="gap:10px">' + fld('phone', tr3('Телефон', 'Phone', 'Telefon'), g.phone || '+1 …') + fld('email', 'Email', 'dispatch@…') + '</div>' +
         fld('note', tr3('Заметка', 'Note', 'Izoh'), tr3('Например: просит POD в тот же день', 'E.g. wants the POD the same day', 'Masalan: POD shu kuni kerak')) +
-        '<div class="grid2"><button class="btn" data-bka="mc" data-bkk="' + k + '" style="height:42px">' + ic('search', 17, 'currentColor', 2) + tr3('Проверить MC', 'Check MC', 'MCni tekshirish') + '</button><a class="btn" href="https://t.me/modenzoaibot" target="_blank" rel="noopener" style="text-decoration:none;height:42px">' + ic('send', 17, 'currentColor', 2) + tr3('Открыть бота', 'Open the bot', 'Botni ochish') + '</a></div>' +
-        '<span class="xs muted" style="line-height:1.5">' + (mc ? tr3('«Проверить MC» копирует команду /mc ' + mc + ': вставьте её в чат с ботом (данные FMCSA).', '“Check MC” copies /mc ' + mc + ': paste it into the bot chat (FMCSA data).', '/mc ' + mc + ' nusxalanadi: botga yuboring.') : tr3('Впишите MC, и кнопка скопирует команду для бота.', 'Enter the MC and the button copies the command for the bot.', 'MC kiriting.')) + '</span>' +
+        '<div class="grid2"><button class="btn primary" data-bka="mcopen" data-bkk="' + k + '" style="height:42px">' + ic('search', 17, 'currentColor', 2) + tr3('Проверить в FMCSA', 'Check on FMCSA', 'FMCSA da tekshirish') + '</button><button class="btn" data-bka="mc" data-bkk="' + k + '" style="height:42px">' + ic('copy', 17) + tr3('Команда для бота', 'Bot command', 'Bot buyrugʻi') + '</button></div>' +
+        '<span class="xs muted" style="line-height:1.5">' + (mc ? tr3('«Проверить в FMCSA» открывает официальную страницу брокера (статус, лицензия, страховка). «Команда для бота» копирует /mc ' + mc + '.', '“Check on FMCSA” opens the official broker page (status, authority, insurance). “Bot command” copies /mc ' + mc + '.', 'FMCSA rasmiy sahifasini ochadi.') : tr3('Впишите MC, и кнопки откроют проверку FMCSA или скопируют команду для бота.', 'Enter the MC and the buttons open the FMCSA check or copy the bot command.', 'MC kiriting.')) + '</span>' +
         '<div class="col" style="gap:6px"><span class="xs muted" style="font-weight:600">' + tr3('Грузы с этим брокером', 'Loads with this broker', 'Shu broker yuklari') + '</span>' + g.loads.slice(0, 8).map((x) => '<div class="row" style="justify-content:space-between;gap:8px;border-top:1px solid var(--line2);padding-top:8px"><span class="col" style="gap:1px;min-width:0"><b class="small">' + esc(x.no) + '</b><span class="xs muted" style="overflow-wrap:anywhere">' + esc(x.pu || '—') + ' → ' + esc(x.del || '—') + '</span></span><span class="col" style="gap:1px;align-items:flex-end"><b class="small">' + (x.rate ? usd(x.rate) : '—') + '</b><span class="xs muted">' + (BK_ST[x.st] ? tr3(BK_ST[x.st][1], BK_ST[x.st][0], BK_ST[x.st][0]) : '') + '</span></span></div>').join('') + (g.loads.length > 8 ? '<span class="xs muted">+ ' + (g.loads.length - 8) + '</span>' : '') + '</div></div>' +
       '<div class="col" style="gap:8px"><span class="xs muted" style="font-weight:600">' + tr3('Готовые тексты брокеру', 'Ready texts for the broker', 'Broker uchun tayyor matnlar') + '</span>' +
         '<select class="dtin" data-bkin="sel" data-bkk="' + k + '">' + g.loads.map((x, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(x.no) + ' · ' + esc((x.pu || '') + ' → ' + (x.del || '')) + '</option>').join('') + '</select>' +
@@ -9997,12 +10001,16 @@ document.addEventListener('change', async (e) => {
         (phone ? '<a class="btn" href="tel:' + esc(String(phone).replace(/[^\d+]/g, '')) + '" style="height:42px;text-decoration:none">' + ic('send', 17, 'currentColor', 2) + tr3('Позвонить', 'Call', 'Qoʻngʻiroq') + '</a>' : '<span></span>') + '</div>' +
       (open ? bkDetails(g) : '') + '</div>';
   }
+  function bkMcBox() {
+    return '<div class="card col" style="padding:14px 16px;border-radius:18px;gap:8px"><b style="font-size:15px">' + tr3('Проверить брокера по MC', 'Check a broker by MC', 'Brokerni MC boʻyicha tekshirish') + '</b><div class="row" style="gap:8px"><input class="dtin" id="bkMcQ" inputmode="numeric" maxlength="10" placeholder="MC 123456" style="flex:1"><button class="btn primary" data-bka="mcq" style="height:44px;flex:none;padding:0 14px">FMCSA</button></div><span class="xs muted" style="line-height:1.5">' + tr3('Откроется официальная страница FMCSA: активен ли брокер, есть ли лицензия и страховка. Перед грузом от нового брокера проверяйте всегда.', 'Opens the official FMCSA page: is the broker active, has authority and insurance. Always check a new broker before taking a load.', 'FMCSA sahifasi ochiladi.') + '</span></div>';
+  }
   function vBk() {
     const list = bkList(), head = mzHead(tr3('Брокеры', 'Brokers', 'Brokerlar'), tr3('Кто платит, сколько заработано и что написать', 'Who pays, how much you earned and what to write', 'Kim toʻlaydi, qancha topildi, nima yozish'));
-    if (!list.length) return '<div class="col mz-in" style="gap:14px">' + head + emptyCard('🤝', tr3('Брокеров пока нет', 'No brokers yet', 'Hozircha broker yoʻq'), tr3('Брокеры появятся сами, когда вы добавите Street-груз из rate con. Для каждого будут видны грузы, заработок, срок оплаты, контакты и готовые тексты.', 'Brokers appear by themselves once you add a Street load from a rate con. For each one you see loads, gross, payment time, contacts and ready texts.', 'Street yuk qoʻshilganda brokerlar oʻzi chiqadi.'), 'dispatch', tr3('Добавить груз', 'Add a load', 'Yuk qoʻshish')) + '</div>';
+    if (!list.length) return '<div class="col mz-in" style="gap:14px">' + head + bkMcBox() + emptyCard('🤝', tr3('Брокеров пока нет', 'No brokers yet', 'Hozircha broker yoʻq'), tr3('Брокеры появятся сами, когда вы добавите Street-груз из rate con. Для каждого будут видны грузы, заработок, срок оплаты, контакты и готовые тексты.', 'Brokers appear by themselves once you add a Street load from a rate con. For each one you see loads, gross, payment time, contacts and ready texts.', 'Street yuk qoʻshilganda brokerlar oʻzi chiqadi.'), 'dispatch', tr3('Добавить груз', 'Add a load', 'Yuk qoʻshish')) + '</div>';
     const tot = list.reduce((a, g) => a + g.gross, 0);
     return '<div class="col mz-in" style="gap:14px">' + head +
       '<div class="mz-hero row" style="gap:18px;flex-wrap:wrap"><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">' + tr3('БРОКЕРОВ', 'BROKERS', 'BROKERLAR') + '</span><b class="mz-big" style="font-size:34px">' + list.length + '</b></span><span class="col" style="gap:2px"><span class="xs muted" style="font-weight:600">' + tr3('ЗАРАБОТАНО', 'GROSS', 'DAROMAD') + '</span><b class="mz-big" style="font-size:34px;color:var(--mint-t)">' + usd(tot) + '</b></span></div>' +
+      bkMcBox() +
       '<input class="dtin" data-dtsearch="bk" placeholder="' + tr3('Поиск: брокер, MC, телефон', 'Search: broker, MC, phone', 'Qidiruv: broker, MC, telefon') + '">' +
       '<div class="dtgrid">' + list.map(bkCard).join('') + '</div>' +
       '<span class="xs muted" style="line-height:1.5">' + tr3('Список строится из Street-грузов на доске. MC, срок оплаты, контакты и заметки хранятся на этом устройстве.', 'The list is built from the Street loads on the board. MC, payment time, contacts and notes are kept on this device.', 'Roʻyxat doskadagi Street yuklaridan tuziladi.') + '</span></div>';
@@ -10010,7 +10018,19 @@ document.addEventListener('change', async (e) => {
 
   /* ---- hook into the existing pages ---- */
   const _det = VIEWS.detention, _brk = VIEWS.broker;
-  VIEWS.detention = function () { return on() ? vDt() : _det(); };
+  /* times the bot sends by itself: Relay check-in/out for Amazon, truck GPS (geofence) for Street.
+     GET /api/detention -> { events: [ { src:'A'|'S', load:<relay id | street dbid>, stop:<stop index | 'PU' | 'DEL'>, arr:<ISO or ms>, out:<ISO or ms or null>, by:'relay'|'gps' } ] } */
+  function dtLoad() {
+    if (!on() || !apiOn() || Date.now() - S.dt.autoAt < 60000) return;
+    S.dt.autoAt = Date.now();
+    apiCall('/api/detention').then((j) => {
+      const ev = (j && Array.isArray(j.events)) ? j.events : null; if (!ev) { S.dt.autoOk = false; return; }
+      const ms = (x) => { if (!x) return 0; const n = typeof x === 'number' ? x : Date.parse(x); return n > 0 ? (n < 1e12 ? n * 1000 : n) : 0; }, auto = {};
+      ev.forEach((e) => { if (!e || !e.load || e.stop === undefined) return; const a = ms(e.arr); if (!a) return; auto[(e.src === 'A' ? 'R:' : 'S:') + e.load + ':' + e.stop] = { arr: a, out: ms(e.out) || 0, by: e.by === 'gps' ? 'gps' : 'relay' }; });
+      S.dt.auto = auto; S.dt.autoOk = true; if (S.view === 'detention' || S.view === 'broker') render();
+    }).catch(() => { S.dt.autoOk = false; });
+  }
+  VIEWS.detention = function () { if (on()) { dtLoad(); return vDt(); } return _det(); };
   VIEWS.broker = function () { return on() ? vBk() : _brk(); };
 
   const st = document.createElement('style');
@@ -10033,6 +10053,7 @@ document.addEventListener('change', async (e) => {
       const a = b.dataset.dta, k = b.dataset.dtk, v = b.dataset.dtv, r = k ? (S.dt.rec[k] = S.dt.rec[k] || {}) : null;
       if (a === 'open') S.dt.open = S.dt.open === k ? null : k;
       else if (a === 'f') S.dt.f = v;
+      else if (a === 'src') S.dt.src = v;
       else if (a === 'rate') { S.dt.rate = Math.max(5, S.dt.rate + (+v)); dtSave(); }
       else if (a === 'free') { S.dt.free = Math.max(0, Math.min(24, S.dt.free + (+v))); dtSave(); }
       else if (a === 'now') { r[b.dataset.dtw] = Math.floor(Date.now() / 6e4) * 6e4; dtSave(); }
@@ -10045,6 +10066,10 @@ document.addEventListener('change', async (e) => {
       if (a === 'open') S.bk.open = S.bk.open === k ? null : k;
       else if (a === 'tpl') S.bk.tpl = v;
       else if (a === 'copy') { copyText('bkT' + k); return; }
+      else if (a === 'mcopen' || a === 'mcq') { const mc = a === 'mcq' ? String((document.getElementById('bkMcQ') || {}).value || '').replace(/\D/g, '') : String((S.bk.meta[k] || {}).mc || '').replace(/\D/g, '');
+        if (!mc) { toast(tr3('Сначала впишите MC', 'Enter the MC first', 'Avval MC kiriting')); return; }
+        const url = 'https://safer.fmcsa.dot.gov/query.asp?searchtype=ANY&query_type=queryCarrierSnapshot&query_param=MC_MX&query_string=' + mc;
+        try { if (window.Telegram && Telegram.WebApp && Telegram.WebApp.openLink) Telegram.WebApp.openLink(url); else window.open(url, '_blank', 'noopener'); } catch (x) { window.open(url, '_blank', 'noopener'); } return; }
       else if (a === 'mc') { const mc = String((S.bk.meta[k] || {}).mc || '').replace(/\D/g, ''); if (!mc) { toast(tr3('Сначала впишите MC', 'Enter the MC first', 'Avval MC kiriting')); return; }
         const t = '/mc ' + mc; try { navigator.clipboard.writeText(t); } catch (x) {} toast(tr3('Скопировано: ' + t + '. Вставьте в чат с ботом.', 'Copied: ' + t + '. Paste it into the bot chat.', 'Nusxalandi: ' + t)); return; }
       render();
