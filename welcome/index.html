@@ -526,7 +526,7 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
           <details class="cfeat"><summary><span data-i="c_f">Функции</span> <b id="cFn">16 / 16</b><i data-i="c_fe">выбрать</i></summary><div class="cfl" id="cF"></div></details>
           <div class="cres"><div><s id="cReg"></s><b id="cPrice">$0</b><i data-i="mo">/мес</i></div><span id="cPer"></span></div>
         </div>
-        <p class="note" id="cNote" data-i="p_note">Это та же формула, что считает бот: расходы на ваших водителей и функции + наценка. Ничего не спишется само — точную цену бот покажет перед оплатой. По новогодней цене можно оплатить до 3 месяцев вперёд, с 1 января — обычные цены.</p>
+        <p class="note" id="cNote" data-i="p_note">Это та же формула, что считает бот: расходы на ваших водителей и функции + наценка. Ничего не спишется само — точную цену бот покажет перед оплатой. Новогодняя цена — на первый оплаченный месяц, с 1 января — обычные цены.</p>
       </div>
       <div class="plist">
         <div class="card rv"><h3 id="p1h" data-i="p1">7 дней бесплатно — первым 5 клиентам</h3><p data-i="p1t">Без карты. Потом — 3 бесплатных дня. В пробные дни работает почти всё:</p>
@@ -544,7 +544,7 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
       <div style="font-size:13px;color:var(--muted)" id="seatTxt" data-i="pl_n">Места обновляются автоматически</div></div>
     <ul>
       <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i="pl1">7 дней бесплатно вместо 3</span></li>
-      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i="pl2">Новогодняя цена — до 3 месяцев вперёд</span></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i="pl2">Новогодняя цена на первый месяц</span></li>
       <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i="pl3">Поддержка прямо в боте</span></li>
       <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i="pl4">Ваши пожелания — в первую очередь</span></li>
     </ul>
@@ -625,11 +625,11 @@ const T = {
     kst: 'Start', st_h: 'Up and running in 5 minutes', g1: 'Open the bot', g1t: '@modenzoaibot in Telegram and 5 questions about your work.', g2: 'Add it to groups', g2t: 'The bot reads driver groups. It never writes there without your OK.', g3: 'Work calmly', g3t: 'Relay, updates, agents and the map — right away, in the bot and the window.',
     k3: 'Pricing', p_h: 'Pay only for your own drivers', p_s: 'The price fits your work: number of drivers, updates a day and the features you need.',
     p_tag: 'New Year discount until Dec 31', cdd: 'days', cdh: 'hours', cdm: 'minutes', mo: '/mo', c_n: 'Drivers', c_u: 'Updates a day per driver', c_m: 'When the bot works', c_s12: 'Shift 12 h', c_s10: '10 h', c_s8: '8 h', c_f: 'Features', c_fe: 'choose',
-    p_note: 'The same formula the bot uses: the cost of your drivers and features + a markup. Nothing is charged by itself — the bot shows the exact price before you pay. At the New Year price you can pay up to 3 months ahead; from Jan 1 — regular prices.',
+    p_note: 'The same formula the bot uses: the cost of your drivers and features + a markup. Nothing is charged by itself — the bot shows the exact price before you pay. The New Year price is for the first paid month; from Jan 1 — regular prices.',
     p1: '7 days free — for the first 5 clients', p1t: 'No card. After that — 3 free days. Almost everything works in the free days:', tr4: 'Relay, updates, agents, map', tr1: 'Auto-reply to drivers', tr2: 'Voice and translation', tr3: 'Broker texts (AI)',
     p2: 'Fair bill', p2t: 'Fewer drivers — the difference becomes a discount next month.', p3: 'Easy payment', p3t: 'Click, card or <b>Telegram Stars</b> — right in the bot.',
     kpl: 'Pilot', pl_h: 'The first 5 companies get more', pl_s: 'We are launching and want the bot to fit real work. The first clients shape what we add next.', pl_n: 'Places update automatically',
-    pl1: '7 free days instead of 3', pl2: 'New Year price — up to 3 months ahead', pl3: 'Support right in the bot', pl4: 'Your requests come first',
+    pl1: '7 free days instead of 3', pl2: 'New Year price for the first month', pl3: 'Support right in the bot', pl4: 'Your requests come first',
     k4: 'FAQ', q_h: 'The short version', q1: 'Why is it better than LoadFetcher?', q1t: 'Relay messages in the same clear format, plus driver updates, AI agents for the chats, the map, Street loads and money — in one bot and in three languages.',
     q2: 'Do I need a computer?', q2t: 'The bot and the window work on the phone. Reading Amazon Relay needs a computer with Chrome where Relay is open.',
     q5: 'Will the bot write to drivers without me?', q5t: 'No. The bot writes to driver groups only after your “Send”. The agents write only to you.',
@@ -667,11 +667,11 @@ const T = {
     kst: 'Boshlash', st_h: '5 daqiqada ishga tushirish', g1: 'Botni oching', g1t: 'Telegramda @modenzoaibot va ishingiz haqida 5 ta savol.', g2: 'Guruhlarga qoʻshing', g2t: 'Bot haydovchilar guruhlarini oʻqiydi. Ruxsatingizsiz u yerga yozmaydi.', g3: 'Xotirjam ishlang', g3t: 'Relay, apdeytlar, agentlar va xarita — darhol, botda va oynada.',
     k3: 'Narxlar', p_h: 'Faqat oʻz haydovchilaringiz uchun toʻlang', p_s: 'Narx ishingizga qarab hisoblanadi: haydovchilar soni, kuniga apdeytlar va kerakli funksiyalar.',
     p_tag: '31-dekabrgacha yangi yil chegirmasi', cdd: 'kun', cdh: 'soat', cdm: 'daqiqa', mo: '/oy', c_n: 'Haydovchilar', c_u: 'Haydovchiga kuniga apdeyt', c_m: 'Bot qachon ishlaydi', c_s12: 'Smena 12 s', c_s10: '10 s', c_s8: '8 s', c_f: 'Funksiyalar', c_fe: 'tanlash',
-    p_note: 'Bot hisoblaydigan formulaning oʻzi: haydovchilaringiz va funksiyalar xarajati + ustama. Oʻzi hech narsa yechilmaydi — aniq narxni bot toʻlovdan oldin koʻrsatadi. Yangi yil narxida 3 oygacha oldindan toʻlash mumkin.',
+    p_note: 'Bot hisoblaydigan formulaning oʻzi: haydovchilaringiz va funksiyalar xarajati + ustama. Oʻzi hech narsa yechilmaydi — aniq narxni bot toʻlovdan oldin koʻrsatadi. Yangi yil narxi birinchi toʻlangan oy uchun.',
     p1: '7 kun bepul — birinchi 5 mijozga', p1t: 'Kartasiz. Keyin — 3 kun bepul. Sinov kunlarida deyarli hammasi ishlaydi:', tr4: 'Relay, apdeytlar, agentlar, xarita', tr1: 'Haydovchilarga avtojavob', tr2: 'Ovoz va tarjima', tr3: 'Brokerga matnlar (AI)',
     p2: 'Halol hisob', p2t: 'Haydovchilar kamaysa — farq keyingi oyga chegirma boʻlib oʻtadi.', p3: 'Qulay toʻlov', p3t: 'Click, karta yoki <b>Telegram Stars</b> — toʻgʻridan-toʻgʻri botda.',
     kpl: 'Pilot', pl_h: 'Birinchi 5 kompaniya koʻproq oladi', pl_s: 'Biz ishga tushyapmiz va botni haqiqiy ishga moslashtirmoqchimiz. Birinchi mijozlar keyin nima qoʻshishimizga taʼsir qiladi.', pl_n: 'Joylar avtomatik yangilanadi',
-    pl1: '3 kun oʻrniga 7 kun bepul', pl2: 'Yangi yil narxi — 3 oygacha oldindan', pl3: 'Yordam toʻgʻridan-toʻgʻri botda', pl4: 'Istaklaringiz — birinchi navbatda',
+    pl1: '3 kun oʻrniga 7 kun bepul', pl2: 'Birinchi oy uchun yangi yil narxi', pl3: 'Yordam toʻgʻridan-toʻgʻri botda', pl4: 'Istaklaringiz — birinchi navbatda',
     k4: 'Savollar', q_h: 'Asosiysi haqida qisqacha', q1: 'LoadFetcherdan nimasi yaxshi?', q1t: 'Relay xabarlari xuddi shunday tushunarli formatda, ustiga haydovchilarga apdeytlar, chatlar boʻyicha AI agentlar, xarita, Street yuklar va pul — bitta botda va uch tilda.',
     q2: 'Kompyuter kerakmi?', q2t: 'Bot va oyna telefonda ishlaydi. Amazon Relayni oʻqish uchun Relay ochiq turgan Chrome li kompyuter kerak.',
     q5: 'Bot haydovchilarga mensiz yozadimi?', q5t: 'Yoʻq. Bot haydovchilar guruhiga faqat sizning «Yuborish»ingizdan keyin yozadi. Agentlar faqat sizga yozadi.',

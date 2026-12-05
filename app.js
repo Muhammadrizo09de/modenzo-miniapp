@@ -7683,7 +7683,7 @@ Object.assign(UZ, { 'Главная': 'Bosh sahifa', 'Слежение': 'Kuzatu
 
 
 /* ---------- ops27: New Year discount until Dec 31 (midnight US Central): +10% instead of +60%, the regular price crossed out next to it,
-   up to 3 months at that price. On Jan 1 everything returns by itself. Same rules as the bot (plans.py). ---------- */
+   for one month (no prepaying more months at it). On Jan 1 everything returns by itself. Same rules as the bot (plans.py). ---------- */
 const PROMO_END = Date.UTC(2027, 0, 1, 6, 0, 0);
 function promoOn() { return Date.now() < PROMO_END; }
 const cpPriceReg = cpPrice;
@@ -7697,7 +7697,7 @@ cpPrice = function (c) {
   return p;
 };
 const _cpPeriod27 = cpPeriod;
-cpPeriod = function (cost, price, mo) { if (!promoOn()) return _cpPeriod27(cost, price, mo); const m = mo === 3 ? 3 : 1; return [price * m, price, 0]; };
+cpPeriod = function (cost, price, mo) { if (!promoOn()) return _cpPeriod27(cost, price, mo); return [price, price, 0]; };  // promo: one month only
 function promoTag(reg, now, big) {
   if (!promoOn() || !(reg > now)) return '';
   return '<span class="row" style="gap:8px;align-items:baseline;flex-wrap:wrap"><s class="muted" style="font-size:' + (big ? 20 : 14) + 'px">$' + reg + '</s><span class="chip" style="height:22px;background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;border:0;font-weight:700">−' + Math.round((1 - now / reg) * 100) + '%</span></span>';
@@ -7707,15 +7707,15 @@ function promoCard(reg, now) {
   return '<div class="card row" style="padding:14px 16px;border-radius:18px;gap:12px;border-color:rgba(61,220,151,.45);background:radial-gradient(120% 140% at 100% 0%,rgba(61,220,151,.18),transparent 60%),var(--card)"><span style="font-size:26px">🎄</span><span class="col" style="flex:1;gap:3px;min-width:0"><b style="font-size:15px">' +
     tr3('Новогодняя скидка до 31 декабря', 'New Year discount until Dec 31', '31-dekabrgacha yangi yil chegirmasi') + '</b><span class="small sub" style="line-height:1.45">' +
     (reg > now ? tr3('Обычно ', 'Usually ', 'Odatda ') + '<s>$' + reg + '</s> → <b style="color:var(--mint-t)">$' + now + tr3('/мес', '/month', '/oy') + '</b>. ' : '') +
-    tr3('По этой цене можно оплатить до 3 месяцев. С 1 января — обычные цены.', 'Up to 3 months can be paid at this price. From Jan 1 — regular prices.', 'Bu narxda 3 oygacha toʻlash mumkin. 1-yanvardan — oddiy narxlar.') + '</span></span></div>';
+    tr3('Эта цена — на первый оплаченный месяц. Следующие месяцы и все цены с 1 января — обычные.', 'This price is for the first paid month. The next months and all prices from Jan 1 are regular.', 'Bu narx birinchi toʻlangan oy uchun. Keyingi oylar va 1-yanvardan barcha narxlar oddiy.') + '</span></span></div>';
 }
 const _periodBox27 = periodBox;
 periodBox = function (p, price) {
   if (!promoOn()) return _periodBox27(p, price);
-  if ((p.mo || 1) !== 3) p.mo = 1;
+  p.mo = 1;  // the New Year price: one month only
   const chip = (m) => '<button class="seg' + ((p.mo || 1) === m ? ' on' : '') + '" data-pkmo="' + m + '" style="min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 2px"><b style="font-size:13px">' + m + tr3(' мес', ' mo', ' oy') + '</b><span class="xs">$' + price * m + '</span></button>';
-  return '<div class="col" style="gap:8px"><span class="small" style="font-weight:600">' + tr3('На сколько оплатить', 'How long to pay for', 'Qancha muddatga') + '</span><div class="grid2" style="gap:6px">' + chip(1) + chip(3) + '</div>' +
-    '<span class="xs muted" style="line-height:1.45">🎄 ' + tr3('По новогодней цене — до 3 месяцев вперёд. 6 и 12 месяцев вернутся после 31 декабря.', 'At the New Year price — up to 3 months ahead. 6 and 12 months come back after Dec 31.', 'Yangi yil narxida — 3 oygacha. 6 va 12 oy 31-dekabrdan keyin qaytadi.') + '</span></div>';
+  return '<div class="col" style="gap:8px"><span class="small" style="font-weight:600">' + tr3('На сколько оплатить', 'How long to pay for', 'Qancha muddatga') + '</span><div class="grid2" style="gap:6px">' + chip(1) + '</div>' +
+    '<span class="xs muted" style="line-height:1.45">🎄 ' + tr3('По новогодней цене — один месяц. Оплата сразу за 3, 6 и 12 месяцев со скидкой вернётся после 31 декабря.', 'At the New Year price — one month. Paying 3, 6 or 12 months at once with a discount comes back after Dec 31.', 'Yangi yil narxida — bir oy. 3, 6 va 12 oyga chegirma bilan toʻlov 31-dekabrdan keyin qaytadi.') + '</span></div>';
 };
 /* the regular price crossed out next to every big price on the price pages */
 const _custom27 = VIEWS.custom;
