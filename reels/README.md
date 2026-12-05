@@ -10,7 +10,7 @@
 | 2026-12-04 | 2026-12-04-24-7-dispatcher-ru.mp4 | Сутки диспетчера (RU, голос Gemini Sulafat через Speko, 27 с), реклама | 18362947528171793 |
 | 2026-12-04 | 2026-12-04-desktop-panel-uz.mp4 | Desktop panel demo (UZ captions, EN app: map, alerts, updates, Relay, schedule), 38.6 s, music | 18457322731121162 |
 | 2026-12-05 | 2026-12-05-chaos-to-one-screen-uz.mp4 | Chaos (Telegram+Excel) -> one screen, UZ voice Gemini Sulafat via Speko, dark style, 42.6 s | 18207226918332137 |
-| 2026-12-05 | 2026-12-05-dear-santa-dispatcher.mp4 | Dear Santa: a dispatcher's Christmas list (trend 'Dear Santa'/'Christmas list'), EN, 14 s loop, music box Jingle Bells (PD) | 18622531789064120 |
+| 2026-12-05 | 2026-12-05-dear-santa-dispatcher.mp4 | Dear Santa: a dispatcher's Christmas list (trend 'Dear Santa'/'Christmas list'), EN, 14 s loop, music box Jingle Bells (PD) | 18622531789064120 (deleted by owner, replaced by voiced version) |
 | 2026-12-05 | 2026-12-05-promo-ai-dispatcher-en.mp4 | Promo 16:9 (night road → 8 fast feature cuts → wall → route-M logo) in a 9:16 brand frame, EN, 11.6 s, code-made music/SFX | 18104815778427304 |
 
 ## Photo posts
