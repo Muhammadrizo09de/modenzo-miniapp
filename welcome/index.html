@@ -796,8 +796,8 @@ pv.addEventListener('loadeddata', () => document.getElementById('vbox').classLis
 document.querySelectorAll('.hero a[href="#video"]').forEach((a) => a.addEventListener('click', () => { setTimeout(() => { vplay.style.display = 'none'; pv.controls = true; pv.play().catch(() => { vplay.style.display = ''; }); }, 450); }));
 
 /* price calculator: the same formula as the bot (plans.custom_price): monthly costs, then +60% (+10% in the New Year promo), a price ending in 9 */
-const CP = { base: 1.5, driver: 0.70, update: 0.001, fees: 0.035, shiftK: { 8: 0.6, 10: 0.68, 12: 0.75 } };  // = plans.py (Gemini 2027 prices, tax 1% + Click 2.5%)
-const CPX = [[1.0, 0.10], [0, 0.72], [0, 0.02], [0, 0.01], [0, 0.16], [0.2, 0.20], [3, 0], [0, 0.35], [0.3, 0], [0.5, 0], [0, 0], [0, 0.05], [0, 0.02], [0, 0.15], [0, 0.28], [0, 0.01]];
+const CP = { base: 1.5, driver: 0.40, update: 0.001, fees: 0.035, shiftK: { 8: 0.6, 10: 0.68, 12: 0.75 } };  // = plans.py (Gemini 2027 prices, two AI tiers, tax 1% + Click 2.5%)
+const CPX = [[1.0, 0.10], [0, 0.12], [0, 0.02], [0, 0.01], [0, 0.12], [0.1, 0.05], [3, 0], [0, 0.08], [0.3, 0], [0.3, 0], [0, 0], [0, 0.02], [0, 0.02], [0, 0.06], [0, 0.06], [0, 0.01]];
 const CPN = { ru: ['ИИ-ассистент', 'Автоответ водителям', 'Карта траков', 'Update Board и напоминания', 'Тексты брокеру (ИИ)', 'Отчёты за смену', 'Поддержка в приоритете', 'Голосовые и перевод', 'Amazon Relay: новости и скоркард', 'ИИ-советы по деньгам (Gross)', 'ETA с пробками и часами (скоро, бесплатно)', 'Документы водителей по фото (CDL, медкарта)', 'Detention и папка-доказательство', 'Передача смены (ИИ)', 'Перевод для водителей (4 языка)', 'Погода и опасные дороги'],
   en: ['AI assistant', 'Auto-reply to drivers', 'Truck map', 'Update Board and reminders', 'Broker texts (AI)', 'Shift reports', 'Priority support', 'Voice and translation', 'Amazon Relay news and scorecard', 'AI money tips (Gross)', 'ETA with traffic and hours (soon, free)', 'Driver documents from photos (CDL, medical card)', 'Detention and proof folder', 'Shift handoff (AI)', 'Translation for drivers (4 languages)', 'Weather and road alerts'],
   uz: ['AI yordamchi', 'Haydovchilarga avtojavob', 'Traklar xaritasi', 'Update Board va eslatmalar', 'Brokerga matnlar (AI)', 'Smena hisobotlari', 'Ustuvor yordam', 'Ovoz va tarjima', 'Amazon Relay yangiliklari', 'Pul boʻyicha AI maslahatlar', 'ETA (tez orada, bepul)', 'Haydovchi hujjatlari rasm orqali', 'Detenshn va dalil papkasi', 'Smena topshirish (AI)', 'Haydovchilar uchun tarjima', 'Ob-havo va xavfli yoʻllar'] };
@@ -810,6 +810,7 @@ function cpPrice(n, u, h, f, promo) {
   const cost = Math.floor(sum * 100 + 0.5 + 1e-6) / 100, mk = promo ? 0.10 : 0.60, fl = promo ? 1.05 : 1.3;
   let price = cpNice(cost * (1 + mk) / (1 - CP.fees));
   while (price < cost * fl / (1 - CP.fees)) price = cpNice(price + 10);
+  if (promo) { const reg = cpPrice(n, u, h, f, false); if (price >= reg && reg - 5 >= cost * fl / (1 - CP.fees)) price = reg - 5; }  // same as plans.py
   return price;
 }
 function calcDraw() {
