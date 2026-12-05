@@ -11,3 +11,13 @@
 | 2026-12-04 | 2026-12-04-desktop-panel-uz.mp4 | Desktop panel demo (UZ captions, EN app: map, alerts, updates, Relay, schedule), 38.6 s, music | 18457322731121162 |
 | 2026-12-05 | 2026-12-05-chaos-to-one-screen-uz.mp4 | Chaos (Telegram+Excel) -> one screen, UZ voice Gemini Sulafat via Speko, dark style, 42.6 s | 18207226918332137 |
 | 2026-12-05 | 2026-12-05-dear-santa-dispatcher.mp4 | Dear Santa: a dispatcher's Christmas list (trend 'Dear Santa'/'Christmas list'), EN, 14 s loop, music box Jingle Bells (PD) | 18622531789064120 |
+| 2026-12-05 | 2026-12-05-promo-ai-dispatcher-en.mp4 | Promo 16:9 (night road → 8 fast feature cuts → wall → route-M logo) in a 9:16 brand frame, EN, 11.6 s, code-made music/SFX | 18104815778427304 |
+
+## Photo posts
+| Date | Files | Topic | Media id |
+|---|---|---|---|
+| 2026-12-05 | ../ig/2026-12-05/post_ad.jpg | Ad photo 4:5 "Know who's late before the broker calls" | 18125505331992736 |
+| 2026-12-05 | ../ig/2026-12-05/carousel_01..07.jpg | Carousel "What your AI dispatcher does at 3 AM" (Update Board, map, ETA, detention, voice, CTA) | 18151265389574627 |
+
+## Stories 2026-12-05 (24 h)
+Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update Board, to-dos, map, ETA, detention, voice, agents, Relay, wide version, start in 1 minute, free trial), 2 "new post" stories, all 7 earlier reels. 22 stories in total.
