@@ -21,4 +21,4 @@
 
 ## Stories 2026-12-05 (24 h)
 Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update Board, to-dos, map, ETA, detention, voice, agents, Relay, wide version, start in 1 minute, free trial), 2 "new post" stories, all 7 earlier reels. 22 stories in total.
-| 2026-12-05 | 2026-12-05-dear-santa-voice.mp4 | Dear Santa with voice (dispatcher Enceladus + Santa Algenib, Gemini via Speko), EN, 36.6 s | pending |
+| 2026-12-05 | 2026-12-05-dear-santa-voice.mp4 | Dear Santa with voice (dispatcher Enceladus + Santa Algenib, Gemini via Speko), EN, 36.6 s | 17999327103067625 |
