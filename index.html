@@ -1754,7 +1754,7 @@ function vMap() {
   const top = '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="row" style="gap:10px"><h1 class="title" style="font-size:24px">Слежка</h1><span class="chip c-dev">бета · демо</span></span><span class="row" style="gap:6px">' + [[1,'Реально'],[60,'×60']].map((x) => '<button class="seg' + (S.mp.mult === x[0] ? ' on' : '') + '" data-mpm="' + x[0] + '" style="height:32px;padding:0 10px;font-size:12px">' + x[1] + '</button>').join('') + '</span></div>' +
     '<div class="xs muted" style="line-height:1.5">12 траков с примерными данными. Живые траки, маршруты и скорость появятся после подключения ELD и сервера.</div>' + tzStrip();
   const overlay = '<div style="position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="btn' + (S.mp.tint ? ' primary' : '') + '" data-act="mptint" style="height:36px;padding:0 10px;font-size:12px;background:' + (S.mp.tint ? '' : '#0E1626ee') + '">Пояса</button><button class="btn" data-act="mpfit" title="Все траки" aria-label="Все траки" style="height:36px;width:36px;padding:0;background:#0E1626ee">' + ic('target', 18, 'currentColor', 2) + '</button>' + (sel ? '<button class="btn' + (S.mp.follow ? ' primary' : '') + '" data-act="mpfollow" style="height:36px;padding:0 10px;font-size:12px;background:' + (S.mp.follow ? '' : '#0E1626ee') + '">' + (S.mp.follow ? 'Слежу' : 'Следить') + '</button>' : '') + '</div>' +
-    '<div style="position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:10px;padding:6px 10px;border-radius:10px;background:#0B1220dd;font-size:11px;color:var(--sub)">' + ['ok','tight','late'].map((v) => '<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:4px;background:' + MP_V[v][1] + '"></span>' + MP_V[v][0] + '</span>').join('') + '</div>';
+    '<div style="position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:10px;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:11px;color:var(--sub)">' + ['ok','tight','late'].map((v) => '<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:4px;background:' + MP_V[v][1] + '"></span>' + MP_V[v][0] + '</span>').join('') + '</div>';
   const mapBox = '<div style="position:relative;width:100%;height:' + (isWide() ? 'calc(100vh - 170px)' : '56vh') + ';min-height:360px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--input)"><div id="mapSlot" style="position:absolute;inset:0"></div>' + overlay + '</div>';
   if (isWide()) return top + '<div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start">' + mapBox + '<div class="col" style="gap:10px;max-height:calc(100vh - 170px);overflow:auto;padding-right:2px">' + (panel || list) + '</div></div>';
   return (!screenWide() ? '<div class="card row" style="padding:10px 14px;border-radius:14px;gap:10px"><span style="font-size:18px">💻</span><span class="xs muted" style="flex:1;line-height:1.4">Карта удобнее в Расширенном окне на компьютере.</span></div>' : '') + top + mapBox + (panel || list);
@@ -7351,7 +7351,7 @@ function livePanel() {
 const _liveCard21 = liveCard;
 liveCard = function () { return livePanel() + _liveCard21(); };
 document.addEventListener('click', (e) => {
-  const b = e.target && e.target.closest && e.target.closest('[data-lsel]'); if (!b) return;
+  const b = e.target && e.target.closest && e.target.closest('[data-lsel]'); if (!b || b.closest('.board')) return;  // load board rows use data-lsel too
   e.stopPropagation(); S.mp.lsel = b.dataset.lsel || ''; if (!S.mp.lsel) wxDraw(null); render(); if (S.mp.lsel) liveRoute(S.mp.lsel); else liveExtras();
 }, true);
 /* live list rows open the same panel */
@@ -8352,6 +8352,7 @@ document.addEventListener('click', (e) => {
     if (!w) toast(tr3('Браузер не дал открыть окно: разрешите всплывающие окна для этого сайта', 'The browser blocked the window: allow pop-ups for this site', 'Brauzer oynani bloklad: qalqib chiquvchi oynalarga ruxsat bering'));
     else try { w.focus(); } catch (e) {}
   }
+  window.mzOpenView = openView;
   function viewOf(e) {
     const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
     const b = t && t.closest ? t.closest('[data-go]') : null;
@@ -9131,6 +9132,173 @@ document.addEventListener('click', (e) => {
   };
   setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.ugA [data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
   try { window.UBG = { get: () => G, tsv, pasteBlock, load }; } catch (e) {}
+})();
+
+
+/* ===== v2026-12-10d: open-in-window button, cleaner truck markers, distance tool on the truck panel ===== */
+(function () {
+  const st = document.createElement('style'); st.id = 'mz44';
+  st.textContent =
+    '.mzWinBtn{flex:none;margin-left:auto;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--sub);font:600 13px Inter,system-ui;display:inline-flex;align-items:center;gap:6px;cursor:pointer}' +
+    '.mzWinBtn:hover{color:var(--text);border-color:var(--line3);background:var(--raised)}' +
+    '.mzsec .mzWinBtn{height:30px;align-self:center;margin-right:2px}' +
+    '.mzWinRow{display:flex;justify-content:flex-end;margin:0 0 10px}' +
+    'html.mz-solo .mzWinBtn,html.mz-solo .mzWinRow{display:none!important}' +
+    /* truck markers: small dot or heading arrow + a neat label chip */
+    '.mzTk2{position:relative;width:22px;height:22px}' +
+    '.mzTk2 .mzDot{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:7px;background:var(--c);box-shadow:0 0 0 2.5px var(--card),0 1px 4px rgba(0,0,0,.45)}' +
+    '.mzTk2 .mzArr{position:absolute;left:0;top:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}' +
+    '.mzTk2 .mzHalo{position:absolute;left:-7px;top:-7px;width:36px;height:36px;border-radius:18px;background:var(--c);opacity:.18;animation:mzHalo 1.8s ease-out infinite}' +
+    '@keyframes mzHalo{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.25);opacity:0}}' +
+    '.mzTk2 .mzLbl{position:absolute;left:24px;top:1px;display:flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:6px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.25);font:600 11px Inter,system-ui;color:var(--text);white-space:nowrap}' +
+    '.mzTk2 .mzLbl i{font-style:normal;font-weight:500;color:var(--muted)}' +
+    '.mzTk2.on .mzLbl{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 2px 8px rgba(0,0,0,.3)}' +
+    '.mzTk2.on .mzDot{width:16px;height:16px;left:3px;top:3px}' +
+    '.mzTk{background:none!important;border:0!important}' +
+    '.mzLowZ .mzTk2 .mzLbl i{display:none}' +
+    /* distance tool */
+    '.mzMeas{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}' +
+    '.mzMeas .mzMIn{display:flex;gap:6px}' +
+    '.mzMeas input{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--input);color:var(--text);font:500 13px Inter,system-ui}' +
+    '.mzMeas .btn{height:36px;padding:0 10px;font-size:12.5px}' +
+    '.mzMG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}' +
+    '.mzMG div{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}' +
+    '.mzMG b{font-size:15px}' +
+    '.mzPickOn #mapSlot,.mzPickOn #mapSlot .leaflet-container{cursor:crosshair!important}' +
+    '.mzMeasPin{background:none!important;border:0!important}';
+  document.head.appendChild(st);
+
+  const solo = () => document.documentElement.classList.contains('mz-solo');
+
+  /* ---------- 1. visible "open in a separate window" button ---------- */
+  function addWinBtn() {
+    try {
+      const v = S.view;
+      if (solo() || !isWide() || !VIEWS[v] || v === 'setup' || v === 'menu' || !window.mzOpenView) return;
+      if (document.querySelector('.mzWinBtn')) return;
+      const html = '<button class="mzWinBtn" data-mzwin="' + v + '" title="' + tr3('Открыть этот раздел в отдельном окне (или Ctrl + клик по разделу в меню)', 'Open this section in a separate window (or Ctrl + click it in the menu)', 'Alohida oynada ochish') + '">' + ic('layers', 15, 'currentColor', 2) + '<span>' + tr3('В отдельном окне', 'Separate window', 'Alohida oynada') + '</span></button>';
+      const sec = document.querySelector('#app .mzsec');
+      if (sec) { sec.insertAdjacentHTML('beforeend', html); return; }
+      const c = document.querySelector('#app .content');
+      if (c) c.insertAdjacentHTML('afterbegin', '<div class="mzWinRow">' + html + '</div>');
+    } catch (e) {}
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-mzwin]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { window.mzOpenView(b.dataset.mzwin); } catch (x) {}
+  }, true);
+
+  /* ---------- 2. truck markers ---------- */
+  const arrow = (col) => '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 1.8l6.6 15.4-6.6-3.6-6.6 3.6z" fill="' + col + '" stroke="var(--card)" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  function chip(col, sel, moving, hd, label, sub, rotAttr) {
+    return window.L.divIcon({ className: 'mzTk', iconSize: [22, 22], iconAnchor: [11, 11], html:
+      '<div class="mzTk2' + (sel ? ' on' : '') + '" style="--c:' + col + '">' + (sel ? '<span class="mzHalo"></span>' : '') +
+      (moving ? '<span class="mzArr"' + (rotAttr ? ' data-rot="1"' : '') + ' style="transform:rotate(' + Math.round(hd || 0) + 'deg)">' + arrow(col) + '</span>' : '<span class="mzDot"' + (rotAttr ? ' data-rot="1"' : '') + '></span>') +
+      '<span class="mzLbl">' + label + (sub ? '<i>' + sub + '</i>' : '') + '</span></div>' });
+  }
+  liveIcon = function (t, hd) {
+    const col = t.src === 'relay' ? '#FF9F43' : (liveSlow(t) ? '#F5B83D' : (t.src === 'phone' ? '#5B9DFF' : '#3DDC97'));
+    const sel = String(S.mp.lsel) === String(t.unit), moving = t.speed != null && t.speed > 2;
+    return chip(col, sel, moving && hd != null, hd, esc(String(t.unit)), moving ? Math.round(t.speed) + ' mph' : (t.speed != null ? tr3('стоит', 'stopped', 'turibdi') : ''), false);
+  };
+  mpIcon = function (k, hd) {
+    const s = mpState(k), moving = s.st === 'roll';
+    return chip(mpRing(k), S.mp.sel === k.u, moving, hd, esc(String(k.u)), moving ? k.mph + ' mph' : '', true);
+  };
+
+  /* ---------- 3. distance tool for the selected live truck ---------- */
+  const MS = {};          // unit -> { q, ll, name, busy, err, air, road, pts }
+  let PICK = '', MLAY = [];
+  function hos(h) {      // drive hours -> hours on the road with a 30-min break per 8 h and a 10-h rest per 11 h
+    if (!h) return 0;
+    const rests = Math.max(0, Math.ceil(h / 11) - 1), breaks = Math.max(0, Math.ceil(h / 8) - 1 - rests);
+    return h + rests * 10 + breaks * 0.5;
+  }
+  function clock(h) {
+    const d = new Date(Date.now() + h * 3600e3);
+    return d.toLocaleString(S.lang === 'en' ? 'en-US' : 'ru-RU', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function measBlock(u) {
+    const m = MS[u] || {};
+    let body = '';
+    if (m.busy) body = '<span class="xs muted">' + tr3('Считаю…', 'Measuring…', 'Hisoblanmoqda…') + '</span>';
+    else if (m.err) body = '<span class="xs" style="color:var(--amber)">' + esc(m.err) + '</span>';
+    else if (m.air != null) {
+      const mi = m.road || Math.round(m.air * 1.2), h = mi / 55, H = hos(h);
+      body = '<span class="xs muted">' + tr3('До', 'To', 'Gacha') + ' <b style="color:var(--text)">' + esc(m.name || '') + '</b></span>' +
+        '<div class="mzMG"><div><span class="xs muted">' + tr3('По прямой', 'Straight line', 'Toʻgʻri chiziq') + '</span><b>' + Math.round(m.air) + ' mi</b></div>' +
+        '<div><span class="xs muted">' + (m.road ? tr3('По дорогам', 'By road', 'Yoʻl boʻyicha') : tr3('По дорогам ≈', 'By road ≈', 'Yoʻl ≈')) + '</span><b>' + mi + ' mi</b></div>' +
+        '<div><span class="xs muted">' + tr3('Руль при 55 mph', 'Driving at 55 mph', '55 mph da') + '</span><b>' + hm(h) + '</b></div>' +
+        '<div><span class="xs muted">' + tr3('С отдыхом по HOS', 'With HOS rest', 'HOS dam bilan') + '</span><b>' + hm(H) + '</b></div></div>' +
+        '<span class="xs muted">' + tr3('Приедет примерно: ', 'Arrives about: ', 'Taxminan yetib keladi: ') + '<b style="color:var(--text)">' + clock(H) + '</b> ' + tr3('(ваше время; HOS считаю грубо: 11 ч руля, 10 ч отдых, 30 мин перерыв)', '(your time; rough HOS: 11 h drive, 10 h rest, 30 min break)', '(taxminiy)') + '</span>';
+    }
+    return '<div class="mzMeas" data-mzmu="' + esc(u) + '"><div class="row" style="gap:6px;justify-content:space-between"><b class="small">' + tr3('Сколько ехать от этого трака', 'Distance from this truck', 'Bu trakdan masofa') + '</b>' +
+      (m.air != null || m.err ? '<button class="btn" data-mzmeas="clr" style="height:28px;padding:0 8px;font-size:12px">' + tr3('Сбросить', 'Clear', 'Tozalash') + '</button>' : '') + '</div>' +
+      '<div class="mzMIn"><input id="mzMeasQ" placeholder="' + tr3('Город, адрес или ZIP', 'City, address or ZIP', 'Shahar, manzil yoki ZIP') + '" value="' + esc(m.q || '') + '"><button class="btn primary" data-mzmeas="go">' + tr3('Посчитать', 'Measure', 'Hisoblash') + '</button></div>' +
+      '<button class="btn' + (PICK === u ? ' primary' : '') + '" data-mzmeas="pick" style="justify-content:center">' + ic('target', 15, 'currentColor', 2) + '&nbsp;' + (PICK === u ? tr3('Нажмите точку на карте…', 'Click a point on the map…', 'Xaritada nuqtani bosing…') : tr3('Выбрать точку на карте', 'Pick a point on the map', 'Xaritada nuqta tanlash')) + '</button>' +
+      body + '</div>';
+  }
+  const _lp = livePanel;
+  livePanel = function () {
+    const h = String(_lp()).replace(/undefined(<\/div>)$/, '$1'); const u = S.mp.lsel; if (!h || !u) return h;
+    return h.replace(/<\/div>$/, measBlock(u) + '</div>');
+  };
+  function truckLL(u) { const t = (S.live || []).filter((x) => String(x.unit) === String(u))[0]; return t ? [t.lat, t.lon] : null; }
+  function measDraw() {
+    MLAY.forEach((x) => { try { x.remove(); } catch (e) {} }); MLAY = [];
+    const L = window.L; if (!LMAP || !L) return;
+    const u = S.mp.lsel, m = u && MS[u], from = u && truckLL(u); if (!m || !m.ll || !from) return;
+    MLAY.push(L.polyline([from, m.ll], { color: '#EEF3FA', weight: 2, opacity: 0.7, dashArray: '4 6' }).addTo(LMAP));
+    if (m.pts) MLAY.push(L.polyline(m.pts, { color: '#5B9DFF', weight: 4, opacity: 0.85 }).addTo(LMAP));
+    MLAY.push(L.marker(m.ll, { icon: L.divIcon({ className: 'mzMeasPin', iconSize: [18, 18], iconAnchor: [9, 9], html: '<div style="width:18px;height:18px;border-radius:9px;background:#5B9DFF;box-shadow:0 0 0 3px var(--card),0 2px 6px rgba(0,0,0,.4)"></div>' }), zIndexOffset: 800 }).bindTooltip((m.road || Math.round(m.air)) + ' mi').addTo(LMAP));
+  }
+  async function measure(u, q, ll) {
+    const from = truckLL(u); if (!from) return;
+    MS[u] = { q: q || '', busy: true }; render();
+    if (!ll) ll = await geoFind(q);
+    if (!ll) { MS[u] = { q: q, err: tr3('Не нашёл «' + q + '» на карте. Попробуйте «город, штат» или ZIP.', 'Could not find “' + q + '”. Try “city, state” or a ZIP.', 'Topilmadi') }; if (S.view === 'map') render(); return; }
+    const name = q || (ll[0].toFixed(3) + ', ' + ll[1].toFixed(3));
+    MS[u] = { q: q || '', ll: ll, name: name, air: hav(from, ll), busy: false };
+    if (S.view === 'map') render();
+    const rt = await rtFetch([from, ll]);
+    if (MS[u] && MS[u].ll === ll && rt) { MS[u].road = rt.mi; MS[u].pts = rt.pts; if (S.view === 'map') render(); }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-mzmeas]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const u = S.mp.lsel; if (!u) return;
+    const a = b.dataset.mzmeas;
+    if (a === 'go') { const q = ((document.getElementById('mzMeasQ') || {}).value || '').trim(); if (q) measure(u, q); else { const i = document.getElementById('mzMeasQ'); if (i) i.focus(); } }
+    else if (a === 'pick') { PICK = PICK === u ? '' : u; render(); }
+    else if (a === 'clr') { delete MS[u]; PICK = ''; render(); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target || e.target.id !== 'mzMeasQ') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const q = e.target.value.trim(); if (q && S.mp.lsel) measure(S.mp.lsel, q);
+  }, true);
+  window.mzMeasure = measure;
+
+  const _le = liveExtras;
+  liveExtras = function () { _le.apply(this, arguments); measDraw(); };
+
+  const _r = render;
+  render = function () {
+    const out = _r.apply(this, arguments);
+    addWinBtn();
+    try {
+      document.documentElement.classList.toggle('mzPickOn', !!PICK && S.view === 'map');
+      if (S.view === 'map') {
+        if (LMAP && !LMAP._mz44) {
+          LMAP._mz44 = true;
+          LMAP.on('click', (ev) => { if (!PICK || PICK !== S.mp.lsel) return; const u = PICK; PICK = ''; measure(u, '', [+ev.latlng.lat.toFixed(5), +ev.latlng.lng.toFixed(5)]); });
+        }
+        measDraw();
+      }
+    } catch (e) {}
+    return out;
+  };
 })();
 
 
