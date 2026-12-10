@@ -1636,7 +1636,7 @@ function vMap() {
   const top = '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="row" style="gap:10px"><h1 class="title" style="font-size:24px">Карта траков</h1><span class="chip c-dev">бета · демо</span></span><span class="row" style="gap:6px">' + [[1,'Реально'],[60,'×60']].map((x) => '<button class="seg' + (S.mp.mult === x[0] ? ' on' : '') + '" data-mpm="' + x[0] + '" style="height:32px;padding:0 10px;font-size:12px">' + x[1] + '</button>').join('') + '</span></div>' +
     '<div class="xs muted" style="line-height:1.5">12 траков с примерными данными. Живые траки, маршруты и скорость появятся после подключения ELD и сервера.</div>' + tzStrip();
   const overlay = '<div style="position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><button class="btn' + (S.mp.tint ? ' primary' : '') + '" data-act="mptint" style="height:36px;padding:0 10px;font-size:12px;background:' + (S.mp.tint ? '' : '#0E1626ee') + '">Пояса</button><button class="btn" data-act="mpfit" title="Все траки" aria-label="Все траки" style="height:36px;width:36px;padding:0;background:#0E1626ee">' + ic('target', 18, 'currentColor', 2) + '</button>' + (sel ? '<button class="btn' + (S.mp.follow ? ' primary' : '') + '" data-act="mpfollow" style="height:36px;padding:0 10px;font-size:12px;background:' + (S.mp.follow ? '' : '#0E1626ee') + '">' + (S.mp.follow ? 'Слежу' : 'Следить') + '</button>' : '') + '</div>' +
-    '<div style="position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:10px;padding:6px 10px;border-radius:10px;background:#0B1220dd;font-size:11px;color:var(--sub)">' + ['ok','tight','late'].map((v) => '<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:4px;background:' + MP_V[v][1] + '"></span>' + MP_V[v][0] + '</span>').join('') + '</div>';
+    '<div style="position:absolute;left:10px;bottom:10px;z-index:500;display:flex;gap:10px;padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line);font-size:11px;color:var(--sub)">' + ['ok','tight','late'].map((v) => '<span class="row" style="gap:5px"><span style="width:8px;height:8px;border-radius:4px;background:' + MP_V[v][1] + '"></span>' + MP_V[v][0] + '</span>').join('') + '</div>';
   const mapBox = '<div style="position:relative;width:100%;height:' + (isWide() ? 'calc(100vh - 170px)' : '56vh') + ';min-height:360px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--input)"><div id="mapSlot" style="position:absolute;inset:0"></div>' + overlay + '</div>';
   if (isWide()) return top + '<div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start">' + mapBox + '<div class="col" style="gap:10px;max-height:calc(100vh - 170px);overflow:auto;padding-right:2px">' + (panel || list) + '</div></div>';
   return (!screenWide() ? '<div class="card row" style="padding:10px 14px;border-radius:14px;gap:10px"><span style="font-size:18px">💻</span><span class="xs muted" style="flex:1;line-height:1.4">Карта удобнее в Расширенном окне на компьютере.</span></div>' : '') + top + mapBox + (panel || list);
@@ -7254,7 +7254,7 @@ function livePanel() {
 const _liveCard21 = liveCard;
 liveCard = function () { return livePanel() + _liveCard21(); };
 document.addEventListener('click', (e) => {
-  const b = e.target && e.target.closest && e.target.closest('[data-lsel]'); if (!b) return;
+  const b = e.target && e.target.closest && e.target.closest('[data-lsel]'); if (!b || b.closest('.board')) return;  // load board rows use data-lsel too
   e.stopPropagation(); S.mp.lsel = b.dataset.lsel || ''; if (!S.mp.lsel) wxDraw(null); render(); if (S.mp.lsel) liveRoute(S.mp.lsel); else liveExtras();
 }, true);
 /* live list rows open the same panel */
@@ -7668,7 +7668,7 @@ opsTourStart = function () {
   try { localStorage.setItem('mz_tour_done', '1'); } catch (e) {}
   const old = document.getElementById('mzTourMap'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', tourSheet());
-  try { translateDom(document.getElementById('mzTourMap')); } catch (e) {}
+  try { if (S.lang !== 'ru') translateDom(document.getElementById('mzTourMap')); } catch (e) {}
 };
 VIEWS.tour = () => { setTimeout(opsTourStart, 0); return VIEWS.home(); };
 document.addEventListener('click', (e) => {
@@ -10114,6 +10114,677 @@ document.addEventListener('change', async (e) => {
   }, true);
 
   try { window.__dt = { vDt: vDt, vBk: vBk, dtItems: dtItems, dtAmount: dtAmount, bkList: bkList }; } catch (e) {}
+})();
+
+/* ===== v2026-12-10: Ctrl+click opens a function in its own window, clear Update Board, board size (zoom only the board),
+   sliding pill in menus, nicer loaders, full trial for one client (trf=1), owner analytics link ===== */
+(function () {
+  const Q41 = new URLSearchParams(location.search);
+  const SOLO = Q41.get('solo') === '1';
+  /* full trial: the bot sends trf=1 (with tr = end time and td = days) for a client who gets every function in the trial */
+  S.trf = Q41.get('trf') === '1';
+  const st = document.createElement('style');
+  st.textContent =
+    /* separate window: only the function, no side menu and no bottom tabs */
+    'html.mz-solo .app .side,html.mz-solo .tabbar{display:none!important}html.mz-solo .app .content{max-width:none!important;padding-bottom:28px!important}' +
+    '.mzSoloBar{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}' +
+    '.mzSoloBar b{font-size:15px}.mzSoloBar .xs{margin-left:auto}' +
+    /* board size */
+    '.mzZbar{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);align-self:flex-end}' +
+    '.mzZbar span{font-size:12px;color:var(--muted);padding:0 6px}.mzZbar button{height:30px;min-width:34px;padding:0 8px;border-radius:8px;border:0;background:var(--raised);color:var(--text);font-weight:700;font-size:14px}' +
+    '.mzZbar button[data-bz="0"]{min-width:56px;font-size:12px;font-variant-numeric:tabular-nums}.mzZbar button:hover{background:var(--line)}' +
+    '.mzZoom{transform-origin:0 0}' +
+    /* Update Board: radar legend, pins, cards */
+    '.mzLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}.mzLeg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}' +
+    '.mzPin{position:absolute;display:flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--input);color:var(--text);cursor:pointer;transition:transform .15s,box-shadow .15s}' +
+    '.mzPin:hover{z-index:3;box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}.mzPin small{font-weight:500;color:var(--muted);font-size:11px}' +
+    '.mzPin.on small{color:inherit;opacity:.8}' +
+    '.mzTkTimes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}' +
+    '.mzTkTimes>div{padding:8px 10px;border-radius:12px;background:var(--input);display:flex;flex-direction:column;gap:2px}' +
+    '.mzTkTimes span{font-size:11px;color:var(--muted)}.mzTkTimes b{font-size:17px;font-variant-numeric:tabular-nums}' +
+    '.mzTkState{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;flex:none}' +
+    /* sliding pill (side menu and section tabs) */
+    'aside.side nav,.mzsec{position:relative}aside.side nav>button,.mzsec>button{position:relative;z-index:1}' +
+    '.mzPill{position:absolute;z-index:0;border-radius:12px;pointer-events:none;background:linear-gradient(90deg,rgba(61,220,151,.20),rgba(61,220,151,.05));box-shadow:inset 0 0 0 1px rgba(61,220,151,.28);transition:transform .38s cubic-bezier(.3,1.3,.5,1),width .38s cubic-bezier(.3,1.3,.5,1),height .38s}' +
+    'aside.side nav .mzPill::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:3px;border-radius:3px;background:var(--mint);box-shadow:0 0 10px var(--mint)}' +
+    '.mzsec .mzPill{border-radius:11px;background:var(--mint-bg);box-shadow:inset 0 0 0 1px var(--mint-bd)}' +
+    'html[data-theme="light"] .mzPill{background:linear-gradient(90deg,rgba(20,148,95,.16),rgba(20,148,95,.04))}' +
+    '#app aside.side nav button.mzPillOn,#app .mzsec button.mzPillOn{background:transparent!important;box-shadow:none!important}' +
+    /* loaders: gradient ring instead of a flat circle, skeleton shimmer, typing dots */
+    '.mzSpin{border:0!important;background:conic-gradient(from 0deg,transparent 0 20%,var(--mint));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}' +
+    '.mzSkel{position:relative;overflow:hidden;background:var(--raised);border-radius:10px}.mzSkel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:mzSk 1.3s infinite}@keyframes mzSk{to{transform:translateX(100%)}}' +
+    '.mzDots{display:inline-flex;gap:4px}.mzDots i{width:6px;height:6px;border-radius:50%;background:var(--mint);animation:mzDt 1s infinite ease-in-out}.mzDots i:nth-child(2){animation-delay:.15s}.mzDots i:nth-child(3){animation-delay:.3s}@keyframes mzDt{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}' +
+    /* a page opens softly */
+    '@keyframes mzIn41{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.mzIn41{animation:mzIn41 .28s ease-out both}' +
+    '@media (prefers-reduced-motion:reduce){.mzPill{transition:none}.mzIn41{animation:none}.mzSkel::after,.mzDots i{animation:none}}';
+  document.head.appendChild(st);
+  if (SOLO) document.documentElement.classList.add('mz-solo');
+
+  /* ---------- 1. Ctrl+click (Cmd+click on Mac) or middle click on any function opens it in its own window ---------- */
+  function viewUrl(v) {
+    const q = new URLSearchParams(location.search);
+    q.set('view', v); q.set('solo', '1');
+    if (S.k) q.set('k', S.k);
+    if (S.api) q.set('api', S.api);
+    if (S.bot && !q.get('bot')) q.set('bot', S.bot);
+    if (S.lang) q.set('lang', S.lang);
+    return location.origin + location.pathname + '?' + q.toString();
+  }
+  function openView(v) {
+    const url = viewUrl(v);
+    /* inside Telegram a second mini-app window is impossible: the function opens in the browser, logged in with the same key */
+    if (tg && tg.initData && tg.platform && tg.platform !== 'unknown' && tg.openLink) {
+      try { tg.openLink(url); toast(tr3('Открываю «' + (VIEW_NAME[v] || v) + '» в отдельном окне браузера', 'Opening “' + v + '” in a separate browser window', '«' + v + '» alohida oynada ochilmoqda')); return; } catch (e) {}
+    }
+    const W = Math.min(1280, (screen.availWidth || 1400) - 60), H = Math.min(920, (screen.availHeight || 900) - 60);
+    const w = window.open(url, 'mz_' + v, 'popup=yes,width=' + W + ',height=' + H + ',left=' + Math.round(((screen.availWidth || W) - W) / 2 + 30) + ',top=40');
+    if (!w) toast(tr3('Браузер не дал открыть окно: разрешите всплывающие окна для этого сайта', 'The browser blocked the window: allow pop-ups for this site', 'Brauzer oynani bloklad: qalqib chiquvchi oynalarga ruxsat bering'));
+    else try { w.focus(); } catch (e) {}
+  }
+  window.mzOpenView = openView;
+  function viewOf(e) {
+    const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+    const b = t && t.closest ? t.closest('[data-go]') : null;
+    const v = b && b.dataset.go;
+    return v && VIEWS[v] && v !== 'setup' ? v : '';
+  }
+  document.addEventListener('click', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
+    const v = viewOf(e); if (!v) return;
+    e.preventDefault(); e.stopImmediatePropagation(); openView(v);
+  }, true);
+  document.addEventListener('mousedown', (e) => { if (e.button === 1 && viewOf(e)) e.preventDefault(); }, true);
+  document.addEventListener('auxclick', (e) => {
+    if (e.button !== 1) return;
+    const v = viewOf(e); if (!v) return;
+    e.preventDefault(); e.stopImmediatePropagation(); openView(v);
+  }, true);
+
+  /* ---------- 2. Update Board: every mark says what it is ---------- */
+  const TK_SHORT = { w: ['Разбудить', 'Wake up', 'Uyg\'otish'], c: ['Позвонить', 'Call', 'Qo\'ng\'iroq'], r: ['Снова на линии', 'Back on duty', 'Qayta ishda'], a: ['Appointment', 'Appointment', 'Appointment'], d: ['Документы', 'Papers', 'Hujjatlar'], i: ['Проблема', 'Problem', 'Muammo'], m: ['Напомнить', 'Remind', 'Eslatish'], k: ['Дело', 'To-do', 'Ish'] };
+  const PRIO41 = [['Обычное', 'Normal', 'Oddiy', '#8C9AB5'], ['Важное', 'Important', 'Muhim', 'var(--amber)'], ['Срочное', 'Urgent', 'Shoshilinch', 'var(--red)']];
+  const short = (t) => { const s = TK_SHORT[t.kind] || TK_SHORT.k; return tr3(s[0], s[1], s[2]); };
+  const prioName = (p) => { const x = PRIO41[p] || PRIO41[0]; return tr3(x[0], x[1], x[2]); };
+  const prioCol = (p) => (PRIO41[p] || PRIO41[0])[3];
+  const pinText = (t) => TK_KIND[t.kind][1] + ' ' + t.who + ' ' + short(t) + ' ' + tkHm(t.due, S.tz);
+
+  tkRadar = function () {
+    const now = Date.now(), span = 12 * 3600000, all = tkOpen(), open = all.filter((t) => t.due);
+    const noTime = all.length - open.length, beyond = open.filter((t) => t.due > now + span).length;
+    const step = (isWide() ? 2 : 3) * 3600000, first = Math.ceil(now / 3600000) * 3600000;
+    let ticks = '<span style="position:absolute;left:0;top:0;bottom:22px;border-left:2px solid var(--mint)"></span><span class="xs" style="position:absolute;left:0;bottom:0;color:var(--mint-t);font-weight:700">' + tr3('сейчас ', 'now ', 'hozir ') + tkHm(now, S.tz) + '</span>';
+    for (let ms = first; ms <= now + span; ms += 3600000) {
+      const x = (ms - now) / span * 100;
+      if (x < 14 || Math.round((ms - first) / 3600000) % (step / 3600000)) continue;
+      ticks += '<span style="position:absolute;left:' + x + '%;top:0;bottom:22px;border-left:1px dashed var(--line)"></span><span class="xs" style="position:absolute;left:' + x + '%;bottom:0;transform:translateX(' + (x > 94 ? '-100%' : '-50%') + ');color:var(--muted)">' + tkHm(ms, S.tz) + '</span>';
+    }
+    /* lanes by real label width, so labels never overlap */
+    const trackPx = Math.max(260, (isWide() ? window.innerWidth - 340 : window.innerWidth - 64)) / (bzGet('ub') || 1), laneEnd = [], laneOf = {};
+    const inSpan = open.filter((t) => t.due <= now + span).sort((a, b) => a.due - b.due);
+    inSpan.forEach((t) => {
+      const w = (pinText(t).length * 6.6 + 26) / trackPx * 100;
+      const x = Math.max(0, Math.min(1, (t.due - now) / span)) * 100, l0 = x < 7 ? x : (x > 93 ? x - w : x - w / 2);
+      let lane = laneEnd.findIndex((e) => e + 0.8 < l0); if (lane < 0) { lane = laneEnd.length; laneEnd.push(0); }
+      laneEnd[lane] = l0 + w; laneOf[t.id] = lane;
+    });
+    const lanes = Math.max(2, laneEnd.length);
+    const pins = inSpan.map((t) => {
+      const x = Math.max(0, Math.min(1, (t.due - now) / span)) * 100, late = t.due < now, col = late ? 'var(--red)' : prioCol(t.prio), on = S.tkSel === t.id;
+      const tip = tr3('Трак ', 'Truck ', 'Trak ') + t.who + ' · ' + TK_KIND[t.kind][0] + ' · ' + tkHm(t.due, S.tz) + ' ' + tr3('у вас', 'yours', 'sizda') + ' (' + tkLeft(t.due) + ')' + (t.text ? ' · «' + t.text + '»' : '');
+      return '<button class="mzPin' + (on ? ' on' : '') + '" data-tksel="' + t.id + '" title="' + esc(tip) + '" style="left:' + x + '%;top:' + (6 + (laneOf[t.id] || 0) * 30) + 'px;transform:translateX(' + (x < 7 ? '0' : (x > 93 ? '-100%' : '-50%')) + ');border:1.5px solid ' + col + (on ? ';background:' + col + ';color:#0B1210' : '') + '">' +
+        TK_KIND[t.kind][1] + ' <b>' + esc(t.who) + '</b> ' + esc(short(t)) + ' <small>' + tkHm(t.due, S.tz) + '</small></button>';
+    }).join('');
+    const extra = [beyond ? tr3('позже 12 ч: ', 'after 12 h: ', '12 soatdan keyin: ') + beyond : '', noTime ? tr3('без времени: ', 'no time: ', 'vaqtsiz: ') + noTime : ''].filter(Boolean).join(' · ');
+    return '<!--mzZ0--><div class="card col" id="mzRadar" style="padding:14px 16px 10px;border-radius:18px;gap:8px">' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">' + tr3('Следующие 12 часов · ваше время', 'Next 12 hours · your time', 'Keyingi 12 soat · sizning vaqtingiz') + '</span><span class="xs muted">' + extra + '</span></div>' +
+      '<div class="mzLeg"><span><i style="background:var(--red)"></i>' + tr3('просрочено или срочное', 'late or urgent', 'kechikkan yoki shoshilinch') + '</span><span><i style="background:var(--amber)"></i>' + tr3('важное', 'important', 'muhim') + '</span><span><i style="background:#8C9AB5"></i>' + tr3('обычное', 'normal', 'oddiy') + '</span><span>' + tr3('Метка: трак · что сделать · время. Нажмите — покажу дело', 'Label: truck · what to do · time. Tap to see the to-do', 'Belgi: trak · nima qilish · vaqt. Bosing — ishni ko\'rsataman') + '</span></div>' +
+      (inSpan.length ? '<div style="position:relative;height:' + (30 + lanes * 30) + 'px">' + ticks + pins + '</div>' : '<div class="xs muted" style="padding:6px 0">' + tr3('В ближайшие 12 часов дел со временем нет', 'No timed to-dos in the next 12 hours', 'Keyingi 12 soatda vaqtli ish yo\'q') + '</div>') + '</div>';
+  };
+
+  tkCard = function (t) {
+    const done = t.st === 'd', late = !done && t.due && t.due < Date.now(), col = done ? 'var(--mint)' : (late ? 'var(--red)' : prioCol(t.prio));
+    const sameZone = t.due && tkHm(t.due, t.tz) === tkHm(t.due, S.tz);
+    const state = done ? ['✓ ' + tr3('сделано', 'done', 'bajarildi'), 'var(--mint-t)', 'var(--mint-bg)']
+      : !t.due ? [tr3('ответить сейчас', 'answer now', 'hozir javob bering'), 'var(--red)', 'var(--red-bg)']
+      : late ? [tkLeft(t.due), 'var(--red)', 'var(--red-bg)']
+      : [tkLeft(t.due), t.due - Date.now() <= 3600000 ? 'var(--amber)' : 'var(--mint-t)', t.due - Date.now() <= 3600000 ? 'var(--amber-bg)' : 'var(--mint-bg)'];
+    const times = !t.due ? '' : '<div class="mzTkTimes">' +
+      (sameZone
+        ? '<div><span>' + tr3('Время (у вас и у водителя)', 'Time (yours and driver\'s)', 'Vaqt (sizda va haydovchida)') + '</span><b>' + tkMine(t.due) + '</b></div>'
+        : '<div><span>' + tr3('У вас', 'Your time', 'Sizda') + '</span><b>' + tkMine(t.due) + '</b></div><div><span>' + tr3('У водителя', 'Driver\'s time', 'Haydovchida') + (t.sure ? '' : ' · ' + tr3('пояс примерный', 'zone assumed', 'mintaqa taxminiy')) + '</span><b>' + tkHm(t.due, t.tz) + ' <small class="xs muted">' + tkZone(t.due, t.tz) + '</small></b></div>') + '</div>';
+    const nextPrio = (t.prio + 1) % 3;
+    const prioBtn = nextPrio === 0 ? '☆ ' + tr3('Снять важность', 'Clear importance', 'Muhimlikni olib tashlash') : '★ ' + tr3('Сделать «' + PRIO41[nextPrio][0].toLowerCase() + '»', 'Make “' + PRIO41[nextPrio][1].toLowerCase() + '”', '«' + PRIO41[nextPrio][2].toLowerCase() + '» qilish');
+    return '<div class="card col" id="tk-' + t.id + '" style="padding:14px;border-radius:16px;gap:10px;border-left:4px solid ' + col + (S.tkSel === t.id ? ';box-shadow:0 0 0 2px ' + col : '') + (done ? ';opacity:.6' : '') + '">' +
+      '<div class="row" style="gap:12px;align-items:flex-start"><span class="icon" style="width:40px;height:40px;border-radius:12px;background:var(--raised);font-size:20px;flex:none">' + TK_KIND[t.kind][1] + '</span>' +
+        '<div class="col" style="flex:1;min-width:0;gap:6px"><b style="font-size:15px;line-height:1.3' + (done ? ';text-decoration:line-through' : '') + '">' + tkLabel(t) + '</b>' +
+          '<div class="wrap" style="gap:6px;align-items:center"><span class="mzTkState" style="color:' + state[1] + ';background:' + state[2] + '"' + (t.due && !done ? ' data-due="' + t.due + '"' : '') + '>' + state[0] + '</span><span class="chip c-gray" title="' + tr3('Трак', 'Truck', 'Trak') + '">' + ic('truck', 12) + '&nbsp;' + tr3('Трак ', 'Truck ', 'Trak ') + esc(t.who) + '</span>' +
+          (done ? '' : '<span class="chip" title="' + tr3('Важность дела', 'Importance', 'Muhimlik') + '" style="border-color:' + prioCol(t.prio) + ';color:' + prioCol(t.prio) + '">' + prioName(t.prio) + '</span>') +
+          '</div><span class="xs muted">' + (t.by === 'u' ? '✍️ ' + tr3('добавили вы', 'added by you', 'siz qo\'shdingiz') : '🤖 ' + tr3('бот нашёл в чате водителя', 'found by the bot in the driver chat', 'bot haydovchi chatidan topdi')) + '</span></div></div>' +
+      times +
+      (t.by === 'a' && t.text ? '<div class="small" style="padding:9px 12px;border-radius:12px;background:var(--input);color:var(--sub);line-height:1.45"><span class="xs muted">' + tr3('Водитель написал', 'The driver wrote', 'Haydovchi yozdi') + ':</span> «' + esc(t.text) + '»</div>' : '') +
+      (done ? '' : '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" style="height:38px;font-size:13px;flex:1 1 110px;white-space:nowrap" data-tkd="' + t.id + '" title="' + tr3('Отметить сделанным: бот больше не напомнит', 'Mark done: the bot stops reminding', 'Bajarildi: bot boshqa eslatmaydi') + '">' + ic('check', 16, 'currentColor', 2.4) + '&nbsp;' + tr3('Готово', 'Done', 'Tayyor') + '</button>' +
+        '<button class="btn" style="height:38px;font-size:13px;flex:1 1 140px;white-space:nowrap" data-tki="' + t.id + '">' + prioBtn + '</button>' +
+        '<button class="btn" style="height:38px;width:44px;padding:0;flex:none" data-tkx="' + t.id + '" title="' + tr3('Удалить дело', 'Delete the to-do', 'Ishni o\'chirish') + '" aria-label="' + tr3('Удалить дело', 'Delete the to-do', 'Ishni o\'chirish') + '">' + ic('x', 16) + '</button></div>') +
+    '</div>';
+  };
+  /* the countdown chip keeps its own text when the 30-second timer refreshes it */
+  setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.mzTkState[data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
+
+  /* ---------- 3. Board size: only the board grows or shrinks, not the whole window ---------- */
+  const BZ = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+  function bzGet(v) { try { const z = +localStorage.getItem('mz_bz_' + v); return BZ.indexOf(z) >= 0 ? z : 1; } catch (e) { return 1; } }
+  function bzSet(v, z) { try { localStorage.setItem('mz_bz_' + v, String(z)); } catch (e) {} }
+  function bzBar(v) {
+    const z = bzGet(v);
+    return '<div class="mzZbar" data-bzv="' + v + '" title="' + tr3('Размер борда. Также Ctrl + колесо мыши над бордом', 'Board size. Also Ctrl + mouse wheel over the board', 'Bord o\'lchami. Ctrl + sichqoncha g\'ildiragi ham ishlaydi') + '"><span>' + tr3('Размер борда', 'Board size', 'Bord o\'lchami') + '</span><button data-bz="-" aria-label="' + tr3('Меньше', 'Smaller', 'Kichikroq') + '">−</button><button data-bz="0">' + Math.round(z * 100) + '%</button><button data-bz="+" aria-label="' + tr3('Больше', 'Bigger', 'Kattaroq') + '">+</button></div>';
+  }
+  function bzApply(v, z) {
+    bzSet(v, z);
+    document.querySelectorAll('[data-bzz="' + v + '"]').forEach((el) => { el.style.zoom = z === 1 ? '' : String(z); });
+    document.querySelectorAll('.mzZbar[data-bzv="' + v + '"] [data-bz="0"]').forEach((el) => { el.textContent = Math.round(z * 100) + '%'; });
+    if (v === 'ub') render();  // radar lanes depend on the width
+  }
+  function bzStep(v, dir) {
+    const z = bzGet(v), i = BZ.indexOf(z);
+    bzApply(v, dir === 0 ? 1 : BZ[Math.max(0, Math.min(BZ.length - 1, i + dir))]);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-bz]'); if (!b) return;
+    const bar = b.closest('[data-bzv]'); if (!bar) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    bzStep(bar.dataset.bzv, b.dataset.bz === '+' ? 1 : (b.dataset.bz === '-' ? -1 : 0));
+  }, true);
+  let wheelAt = 0;
+  document.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    const z = e.target && e.target.closest && e.target.closest('[data-bzz]'); if (!z) return;
+    e.preventDefault();
+    if (Date.now() - wheelAt < 120) return; wheelAt = Date.now();
+    bzStep(z.dataset.bzz, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false, capture: true });
+  /* Update Board: the radar, filters and lanes are one zoomable block; the "new to-do" form stays normal size */
+  const _ub41 = VIEWS.ub;
+  VIEWS.ub = function () {
+    let h = _ub41();
+    const a = h.indexOf('<!--mzZ0-->'), b = h.indexOf('<div class="card col" id="tkform"');
+    if (a < 0 || b < a) return h;
+    const z = bzGet('ub');
+    return h.slice(0, a) + bzBar('ub') + '<div class="col" data-bzz="ub" style="gap:16px' + (z !== 1 ? ';zoom:' + z : '') + '">' + h.slice(a + 11, b) + '</div>' + h.slice(b);
+  };
+
+  /* ---------- 4. trial with every function (one client): nothing is locked in the window ---------- */
+  const _featOn41 = featOn;
+  featOn = function (k) { if (S.trf && inTrial()) return true; return _featOn41(k); };
+  const _lock41 = lock28Apply;
+  lock28Apply = function (root) { if (S.trf) return; return _lock41(root); };
+  const _tb41 = trialBanner;
+  trialBanner = function () {
+    if (!(S.trf && inTrial())) return _tb41();
+    const days = S.td || 7, pct = Math.max(4, Math.min(100, (S.trialUntil - Date.now()) / (days * 864e5) * 100));
+    return '<button class="card col" data-go="pick" style="text-align:left;padding:14px 16px;border-radius:18px;gap:10px;width:100%;border-color:var(--mint-bd);background:radial-gradient(120% 140% at 100% 0%,var(--mint-bg),var(--card))">' +
+      '<span class="row" style="gap:12px;width:100%"><span class="mz-av" style="width:42px;height:42px;border-radius:13px;background:var(--mint-bg);color:var(--mint)">' + ic('gift', 21, 'currentColor', 2) + '</span>' +
+      '<span class="col" style="flex:1;gap:2px;min-width:0"><b style="font-size:15px">' + tr3(days + ' дней бесплатно, все функции включены', days + ' days free, every function on', days + ' kun bepul, barcha funksiyalar yoqilgan') + '</b>' +
+      '<span class="xs muted">' + tr3('Осталось ', 'Left: ', 'Qoldi: ') + trialLeft() + tr3('. Автоответ, голос и тексты брокеру тоже работают.', '. Auto-reply, voice and broker texts work too.', '. Avtojavob, ovoz va brokerga matnlar ham ishlaydi.') + '</span></span></span>' +
+      '<span style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;width:100%"><span style="display:block;height:100%;width:' + pct + '%;background:var(--mint)"></span></span></button>';
+  };
+
+  /* owner: a link to the analytics mini app (admin/), carries the bot address and key */
+  const _side41 = sideExtra;
+  sideExtra = function () {
+    let h = _side41();
+    if (S.plan === 'owner') {
+      const q = new URLSearchParams(); if (S.api) q.set('api', S.api); if (S.k) q.set('k', S.k);
+      h += '<a class="btn" style="height:40px;font-size:13px;display:flex;align-items:center;justify-content:center" target="_blank" rel="noopener" href="admin/?' + q.toString() + '">' + ic('chart', 16, 'currentColor', 2) + '&nbsp;' + tr3('Аналитика (владелец)', 'Analytics (owner)', 'Tahlil (egasi)') + '</a>';
+    }
+    return h;
+  };
+
+  /* ---------- 5. after each render: separate-window bar, board zoom on the load board, hints, sliding pill, soft page entry ---------- */
+  const pillAt = {};
+  function pillRemember() {
+    [['side', 'aside.side nav', '.navbtn.on'], ['sec', '.mzsec', 'button.on']].forEach(([k, c, a]) => {
+      const box = document.querySelector('#app ' + c), on = box && box.querySelector(a);
+      if (on) pillAt[k] = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, view: S.view };
+    });
+  }
+  function pillPlace() {
+    [['side', 'aside.side nav', '.navbtn.on'], ['sec', '.mzsec', 'button.on']].forEach(([k, c, a]) => {
+      const box = document.querySelector('#app ' + c), on = box && box.querySelector(a);
+      if (!box || !on || box.querySelector('.mzPill')) return;
+      const p = document.createElement('span'); p.className = 'mzPill';
+      const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, from = pillAt[k] || to;
+      p.style.cssText = 'left:0;top:0;width:' + from.w + 'px;height:' + from.h + 'px;transform:translate(' + from.x + 'px,' + from.y + 'px)';
+      box.insertBefore(p, box.firstChild); on.classList.add('mzPillOn');
+      if (from.x !== to.x || from.y !== to.y || from.w !== to.w) requestAnimationFrame(() => requestAnimationFrame(() => { p.style.width = to.w + 'px'; p.style.height = to.h + 'px'; p.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)'; }));
+      else { p.style.transition = 'none'; }
+    });
+  }
+  let lastView41 = '';
+  const _render41 = render;
+  render = function () {
+    pillRemember();
+    const r = _render41.apply(this, arguments);
+    try {
+      const content = document.querySelector('#app .content');
+      if (SOLO && content && !content.querySelector('.mzSoloBar')) {
+        document.title = 'Modenzo · ' + (VIEW_NAME[S.view] || S.view);
+        content.insertAdjacentHTML('afterbegin', '<div class="mzSoloBar">' + ic(VIEW_ICON[S.view] || 'grid', 18, 'var(--mint)', 2) + '<b>' + esc(VIEW_NAME[S.view] || S.view) + '</b><span class="chip c-gray">' + tr3('отдельное окно', 'separate window', 'alohida oyna') + '</span><span class="xs muted">' + tr3('Ctrl + клик по функции откроет ещё одно окно', 'Ctrl + click on a function opens another window', 'Ctrl + bosish yana bir oyna ochadi') + '</span></div>');
+      }
+      if (S.view === 'board') {
+        const bd = document.querySelector('#app .board');
+        if (bd && !bd.dataset.bzz) {
+          bd.dataset.bzz = 'board'; const z = bzGet('board'); if (z !== 1) bd.style.zoom = String(z);
+          bd.insertAdjacentHTML('beforebegin', '<div class="row" style="justify-content:flex-end">' + bzBar('board') + '</div>');
+        }
+      }
+      if (isWide()) document.querySelectorAll('#app aside.side [data-go], #app .mzsec [data-go]').forEach((b) => { if (!b.title) b.title = tr3('Ctrl + клик — открыть в отдельном окне', 'Ctrl + click: open in a separate window', 'Ctrl + bosish: alohida oynada ochish'); });
+      pillPlace();
+      if (S.view !== lastView41 && content) { content.classList.remove('mzIn41'); void content.offsetWidth; content.classList.add('mzIn41'); }
+      lastView41 = S.view;
+    } catch (e) { console.error('r41', e); }
+    return r;
+  };
+  window.addEventListener('resize', () => { document.querySelectorAll('#app .mzPill').forEach((p) => p.remove()); pillPlace(); });
+})();
+
+
+/* ===== v2026-12-10b: a calm professional look, the load board and the Update Board as real tables, GPS column, Amazon Relay GPS check ===== */
+(function () {
+  Object.assign(I, {
+    alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/>',
+    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+    nav: '<path d="M3 11l18-8-8 18-2-8z"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>'
+  });
+  const st = document.createElement('style');
+  st.id = 'mz42';
+  st.textContent =
+    /* palette: graphite instead of navy + neon; one accent */
+    ':root:not([data-theme="light"]){--bg:#0B0D10;--side:#0E1013;--card:#121519;--raised:#191D22;--input:#0E1114;--line:#252A31;--line2:#1C2026;--line3:#3A414B;--text:#E9ECEF;--sub:#C4CAD1;--muted:#98A0A9;--faint:#6B737C;' +
+      '--mint:#38C98C;--mint-t:#4FD69B;--mint-bg:#13261E;--mint-bd:#24503C;--amber:#E8B04F;--amber-bg:#251E10;--amber-bd:#5A4518;--red:#F07C7C;--red-bg:#2A1517;--red-bd:#5C2B2E;--blue:#8FB0F5;--blue-bg:#141B2A;--blue-bd:#2C3C5F;--violet:#B7A6F2;--violet-bg:#1C1A2B;--violet-bd:#3E3766}' +
+    'html body,html:not([data-theme="light"]) body,html[data-theme="light"] body{background:var(--bg)!important;background-image:none!important}' +
+    'h1,h2,h3{font-family:Inter,system-ui,sans-serif!important;font-weight:650;letter-spacing:-0.015em}' +
+    '.title{font-size:24px!important}' +
+    /* flat cards, small radius, no glow, no lift */
+    '#app .card,#app .mzw-tile,#app .mzm-tile{background:var(--card)!important;background-image:none!important;box-shadow:none!important;border-radius:12px!important;border:1px solid var(--line)}' +
+    '#app button.card:hover,#app .mzm-tile:hover,#app .mzw-tile:hover{transform:none!important;border-color:var(--line3)!important}' +
+    '#app .mz-hero{background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}' +
+    '#app .btn{border-radius:8px!important}' +
+    'html .btn.primary{background:var(--mint)!important;color:#05140D!important;box-shadow:none!important;border:0!important}' +
+    'html .btn.primary::after{display:none!important}html .btn.primary:hover{filter:brightness(1.08)}' +
+    '#app .chip{border-radius:6px!important}#app .pill,#app .seg{border-radius:8px!important}' +
+    '#app .icon,#app .mz-av,#app .mzm-ico{border-radius:9px!important}' +
+    '.app.wide .side{background:var(--side)!important;backdrop-filter:none!important}' +
+    '.tabbar{background:var(--side)!important;backdrop-filter:none!important}' +
+    '.navbtn{border-radius:8px!important;font-size:14px!important;height:40px!important}' +
+    '.navbtn.on{background:transparent!important;box-shadow:none!important}' +
+    '.mzPill{background:var(--raised)!important;box-shadow:none!important;border-radius:8px!important}' +
+    'aside.side nav .mzPill::before{box-shadow:none!important;left:0;width:3px}' +
+    '.mzsec{border-radius:10px!important;box-shadow:none!important;background:var(--card)!important;padding:3px!important}' +
+    '.mzsec button{height:34px!important;border-radius:7px!important;font-size:13.5px!important}' +
+    '.mzsec .mzPill{background:var(--raised)!important;box-shadow:inset 0 0 0 1px var(--line3)!important;border-radius:7px!important}' +
+    '.mzsec button.on{background:var(--raised)}' +
+    /* shared table bits */
+    '.mzT{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:auto}' +
+    '.mzTH,.mzTR{display:grid;align-items:center;gap:12px;padding:0 14px}' +
+    '.mzTH{position:sticky;top:0;z-index:2;height:36px;background:var(--raised);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}' +
+    '.mzTR{min-height:54px;padding-top:8px;padding-bottom:8px;border:0;border-bottom:1px solid var(--line2);font-size:13.5px;text-align:left;width:100%;background:transparent;border-left:3px solid transparent;color:var(--text)}' +
+    '.mzTR:last-child{border-bottom:0}button.mzTR:hover,div.mzTR:hover{background:var(--raised)}.mzTR.on{background:var(--raised);border-left-color:var(--mint)}' +
+    '.mzTG{padding:10px 14px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line2);display:flex;gap:8px;align-items:center}' +
+    '.mzTG i{width:7px;height:7px;border-radius:50%;display:inline-block}' +
+    '.mzC{min-width:0;display:flex;flex-direction:column;gap:2px}.mzC .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.mzC b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.mzTag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--raised);color:var(--sub);white-space:nowrap;width:max-content}' +
+    '.mzTag i{width:7px;height:7px;border-radius:50%;flex:none}' +
+    '.mzSrc{font:600 10px/1 Inter,sans-serif;letter-spacing:.04em;padding:3px 5px;border-radius:4px;background:var(--raised);color:var(--muted);margin-left:7px;vertical-align:1px}' +
+    '.mzIB{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--input);display:inline-flex;align-items:center;justify-content:center;color:var(--sub);flex:none}' +
+    '.mzIB:hover{border-color:var(--line3);color:var(--text)}.mzIB.ok{background:var(--mint);border-color:var(--mint);color:#05140D}.mzIB.on{color:var(--amber);border-color:var(--amber-bd)}' +
+    '.mzTabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.mzTabs::-webkit-scrollbar{display:none}' +
+    '.mzTabs button{flex:none;height:38px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px}' +
+    '.mzTabs button:hover{color:var(--text)}.mzTabs button.on{color:var(--text);border-bottom-color:var(--mint)}' +
+    '.mzTabs button span{font-size:11.5px;min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:var(--raised);color:var(--sub);display:inline-flex;align-items:center;justify-content:center}' +
+    '.mzTabs button.red span{background:var(--red-bg);color:var(--red)}' +
+    '.mzSeg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--card);gap:2px}' +
+    '.mzSeg button{height:30px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;font-weight:600}.mzSeg button.on{background:var(--raised);color:var(--text)}' +
+    '.mzSeg button small{color:var(--faint);font-weight:500;margin-left:4px}' +
+    '.mzHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}' +
+    '.mzTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+    '.mzSearch{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--input);min-width:220px}' +
+    '.mzSearch input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:13.5px;color:var(--text)}' +
+    '.mzGps{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}.mzGps i{width:7px;height:7px;border-radius:50%}' +
+    /* load board columns */
+    '.lbH,.lbR{grid-template-columns:minmax(92px,.8fr) minmax(118px,1fr) 116px minmax(170px,1.6fr) minmax(104px,.9fr) 100px;gap:10px;min-width:760px}' +
+    /* update board columns */
+    '.ubH,.ubR{grid-template-columns:160px 70px minmax(170px,1.3fr) minmax(170px,1.5fr) 100px 112px;min-width:860px}' +
+    '@media (max-width:899px){' +
+      '.lbH,.ubH{display:none}.mzT{overflow:visible}.mzTR .mzC b{white-space:normal}' +
+      '.lbR,.ubR{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px}' +
+      '.lbR>:nth-child(1){grid-column:1}.lbR>:nth-child(3){grid-column:2;grid-row:1}.lbR>:nth-child(2){grid-column:1/3}.lbR>:nth-child(4){grid-column:1/3}.lbR>:nth-child(5){grid-column:1}.lbR>:nth-child(6){grid-column:2}' +
+      '.ubR>:nth-child(3){grid-column:1;grid-row:1}.ubR>:nth-child(2){grid-column:2;grid-row:1}.ubR>:nth-child(1){grid-column:1}.ubR>:nth-child(6){grid-column:2}.ubR>:nth-child(4){grid-column:1/3}.ubR>:nth-child(5){display:none}' +
+    '}';
+  document.head.appendChild(st);
+
+  /* first-run overview: line icons instead of emoji */
+  try { const TI = { home: 'home', track: 'pin', board: 'truck', ub: 'send', map: 'grid', gross: 'chart', ai: 'spark', menu: 'menu' }; TOUR_MAP.forEach((r) => { if (TI[r[0]]) r[1] = '<span style="display:inline-flex;color:var(--mint)">' + ic(TI[r[0]], 20, 'currentColor', 2) + '</span>'; }); } catch (e) {}
+
+  /* fewer emoji on the main screen: line icons in the same places */
+  const _tkHome42 = tkHomeCard;
+  tkHomeCard = function () { return _tkHome42().replace('📋', ic('bell', 22, 'var(--mint)', 2)).replace(/⏰\s?/, ''); };
+  const _r42e = render;
+  render = function () {
+    const r = _r42e.apply(this, arguments);
+    try { document.querySelectorAll('#app [data-go="relayext"]').forEach((b) => { b.innerHTML = b.innerHTML.replace('🟣', '<span style="display:inline-flex;color:#E8913F">' + ic('layers', 20, 'currentColor', 2) + '</span>'); }); } catch (e) {}
+    return r;
+  };
+  try { document.head.insertAdjacentHTML('beforeend', '<style>#app [data-go="pick"] span[style*="var(--violet)"]{background:var(--mint)!important}#app [data-go="pick"].card{border-color:var(--line)!important}</style>'); } catch (e) {}
+
+  /* ---------- GPS: where this truck is seen now (ELD, phone or Relay) ---------- */
+  const norm = (u) => String(u || '').toUpperCase().replace(/\s+/g, '');
+  function gpsOf(unit, trip) {
+    const L = S.live || [], U = norm(unit);
+    return (trip && L.filter((t) => t.trip && String(t.trip) === String(trip))[0]) || (U && U !== '—' && L.filter((t) => norm(t.unit) === U)[0]) || null;
+  }
+  function gpsAge(t) { const ts = +t.time || +t.ts || 0; if (!ts) return ''; return relAgo(ts > 1e12 ? ts / 1000 : ts); }
+  function gpsCell(unit, trip) {
+    if (!S.live) return '<span class="mzGps muted">—</span>';
+    const t = gpsOf(unit, trip);
+    if (!t) return '<span class="mzGps" style="color:var(--faint)" title="' + tr3('Нет точки: ни ELD, ни телефон, ни Relay не прислали координаты', 'No position from ELD, phone or Relay', 'ELD, telefon yoki Relaydan nuqta yo\'q') + '"><i style="background:var(--line3)"></i>' + tr3('нет GPS', 'no GPS', 'GPS yo\'q') + '</span>';
+    const src = t.src === 'relay' ? 'Relay' : t.src === 'phone' ? tr3('телефон', 'phone', 'telefon') : 'ELD', age = gpsAge(t);
+    return '<span class="mzGps" title="' + esc(src + (t.address ? ' · ' + t.address : '') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : '')) + '"><i style="background:' + (t.src === 'relay' ? '#E8913F' : 'var(--mint)') + '"></i>' + src + (age ? ' · <span class="muted">' + age + '</span>' : '') + '</span>';
+  }
+
+  /* ---------- Amazon Relay GPS check: trips in transit vs trucks on the map ---------- */
+  function relayGpsCheck() {
+    const all = (OPS.rl || []).filter((x) => x && x.id && Array.isArray(x.stops));
+    const active = all.filter((x) => !/cancel|complet/i.test((x.state || '') + ' ' + (x.status || '')) && (/transit|progress/i.test(x.state || '') || x.stops.some((s) => s.d === '1')));
+    if (!active.length) return '';
+    const rows = active.map((x) => ({ x, t: gpsOf(x.tractor, x.id) }));
+    const seen = rows.filter((r) => r.t), miss = rows.filter((r) => !r.t);
+    const noTruck = miss.filter((r) => !r.x.tractor).length;
+    return '<div class="card col" style="padding:14px 16px;gap:10px;margin-bottom:12px' + (miss.length ? ';border-color:var(--amber-bd)' : '') + '">' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:14px">' + tr3('Amazon Relay: в пути ', 'Amazon Relay: in transit ', 'Amazon Relay: yo\'lda ') + active.length + tr3(', на карте ', ', on the map ', ', xaritada ') + seen.length + '</b>' +
+      '<button class="btn" data-rl="ref" style="height:32px;font-size:12.5px;padding:0 10px">' + ic('refresh', 14, 'currentColor', 2) + '&nbsp;' + tr3('Обновить', 'Refresh', 'Yangilash') + '</button></div>' +
+      (miss.length ? '<div class="xs muted" style="line-height:1.5">' + tr3('У этих грузов нет точки. Окно показывает всё, что присылает бот, значит точка не пришла из расширения или бота.', 'These trips have no position. The window shows everything the bot sends, so the point did not come from the extension or the bot.', 'Bu yuklarda nuqta yo\'q: kengaytma yoki botdan kelmagan.') + (noTruck ? ' ' + tr3('Без номера трака в Relay: ', 'No tractor number in Relay: ', 'Relayda trak raqami yo\'q: ') + noTruck + '.' : '') + '</div>' +
+        '<div class="mzT"><div class="mzTH" style="grid-template-columns:1fr 1fr 1fr 1.4fr">' + ['Trip', tr3('Трак', 'Tractor', 'Trak'), tr3('Водитель', 'Driver', 'Haydovchi'), tr3('Почему нет', 'Why', 'Nega')].map((h) => '<span>' + h + '</span>').join('') + '</div>' +
+        miss.slice(0, 30).map((r) => '<div class="mzTR" style="grid-template-columns:1fr 1fr 1fr 1.4fr;min-height:40px"><b>' + esc(r.x.id) + '</b><span>' + esc(r.x.tractor || '—') + '</span><span class="muted">' + esc(r.x.driver || '—') + '</span><span class="xs muted">' + (r.x.tractor ? tr3('Relay не прислал GPS по этому рейсу', 'Relay sent no GPS for this trip', 'Relay GPS yubormadi') : tr3('в Relay не указан трак', 'no tractor in Relay', 'Relayda trak yo\'q')) + '</span></div>').join('') + '</div>'
+        : '<div class="xs" style="color:var(--mint-t)">' + tr3('У всех грузов в пути есть точка.', 'Every trip in transit has a position.', 'Yo\'ldagi barcha yuklarda nuqta bor.') + '</div>') +
+      '</div>';
+  }
+  const _map42 = VIEWS.map;
+  VIEWS.map = function () { const h = _map42(); try { return relayGpsCheck() + h; } catch (e) { return h; } };
+
+  /* ---------- the load board as a table ---------- */
+  const ST_DOT = { ns: 'var(--blue)', dp: 'var(--violet)', pu: 'var(--amber)', tr: 'var(--mint)', dl: 'var(--amber)', dn: 'var(--faint)', cx: 'var(--faint)' };
+  const VCOL = { late: 'var(--red)', tight: 'var(--amber)', ok: 'var(--mint-t)' };
+  const _board42 = VIEWS.board;
+  VIEWS.board = function () {
+    const h = _board42();
+    const iHead = h.indexOf('<div class="row" style="flex-wrap:wrap;gap:12px 16px;align-items:flex-end">'), iB = h.indexOf('<div class="board">');
+    if (iHead < 0 || iB < iHead) return h;
+    const iDet = h.indexOf('<div class="card col" style="flex:1 1 300px', iB), end = h.lastIndexOf('</div>');
+    const detail = iDet > 0 ? h.slice(iDet, end) : '';
+    const q = (S.q || '').toLowerCase(), all = boardRows();
+    const bySrc = all.filter((r) => (S.src === 'all' || r.src === S.src) && coPass(r));
+    const rows = bySrc.filter((r) => lTab(r, S.tab) && (!q || (r.no + ' ' + r.who + ' ' + r.stop).toLowerCase().indexOf(q) >= 0));
+    const sel = all.filter((r) => r.key === S.lsel)[0] || rows[0] || all[0];
+    const tabs = [['all', tr3('Все', 'All', 'Hammasi')], ['risk', tr3('Риск опоздать', 'At risk', 'Kechikish xavfi')], ['ns', 'Upcoming'], ['dp', 'Dispatched'], ['transit', 'In transit'], ['dn', 'Delivered']];
+    const note = (rlLive() ? tr3('Amazon: из вашего Relay', 'Amazon: from your Relay', 'Amazon: Relaydan') : tr3('Amazon: пример, Relay не подключён', 'Amazon: sample, Relay not connected', 'Amazon: namuna')) + ' · ' + (typeof STREET_REAL !== 'undefined' && STREET_REAL ? tr3('Street: ваши грузы', 'Street: your loads', 'Street: sizning yuklaringiz') : tr3('Street: пример', 'Street: sample', 'Street: namuna'));
+    let bz = 1; try { const v = +localStorage.getItem('mz_bz_board'); if (v >= 0.7 && v <= 1.6) bz = v; } catch (e) {}
+    const zbar = '<div class="mzZbar" data-bzv="board" title="' + tr3('Размер доски. Также Ctrl + колесо мыши', 'Board size. Also Ctrl + mouse wheel', 'Doska o\'lchami') + '"><span>' + tr3('Размер', 'Size', 'O\'lcham') + '</span><button data-bz="-">−</button><button data-bz="0">' + Math.round(bz * 100) + '%</button><button data-bz="+">+</button></div>';
+    const head = '<div class="mzHead"><div class="col" style="gap:2px">' + (isWide() ? '' : '<button class="back" data-go="home" aria-label="Назад" style="margin-bottom:8px">' + ic('back', 20, 'var(--text)', 2) + '</button>') + '<h1 class="title">' + tr3('Доска грузов', 'Load board', 'Yuklar doskasi') + '</h1><span class="xs muted">' + note + '</span></div>' +
+      '<div class="mzTools">' + (isWide() ? zbar : '') + '<label class="mzSearch">' + ic('search', 15, 'var(--muted)', 2) + '<input id="q" aria-label="Поиск по грузам" value="' + esc(S.q || '') + '" placeholder="' + tr3('Груз, водитель, трак, город', 'Load, driver, truck, city', 'Yuk, haydovchi, trak') + '"></label>' +
+      '<button class="btn primary" style="height:36px;padding:0 14px;font-size:13.5px" data-act="addload">' + ic('plus', 15, 'currentColor', 2.4) + '&nbsp;' + tr3('Добавить груз', 'Add load', 'Yuk qo\'shish') + '</button></div></div>' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div class="mzSeg">' + [['all', tr3('Все', 'All', 'Hammasi')], ['amazon', 'Amazon'], ['street', 'Street']].map((s) => '<button class="' + (S.src === s[0] ? 'on' : '') + '" data-src="' + s[0] + '">' + s[1] + '<small>' + (s[0] === 'all' ? all.length : all.filter((r) => r.src === s[0]).length) + '</small></button>').join('') + '</div></div>' +
+      '<div class="mzTabs" role="tablist">' + tabs.map((t) => { const n = bySrc.filter((r) => lTab(r, t[0])).length; return '<button role="tab" class="' + (S.tab === t[0] ? 'on' : '') + (t[0] === 'risk' && n ? ' red' : '') + '" data-tab="' + t[0] + '">' + t[1] + '<span>' + n + '</span></button>'; }).join('') + '</div>';
+    const th = '<div class="mzTH lbH">' + [tr3('Груз', 'Load', 'Yuk'), tr3('Водитель · трак', 'Driver · truck', 'Haydovchi · trak'), tr3('Статус', 'Status', 'Holat'), tr3('Следующий стоп · окно', 'Next stop · window', 'Keyingi stop · oyna'), 'ETA / ' + tr3('ставка', 'rate', 'stavka'), 'GPS'].map((x) => '<span>' + x + '</span>').join('') + '</div>';
+    const tr = rows.map((r) => {
+      const eta = r.src === 'amazon' ? '<div class="mzC"><b>' + esc(r.eta || '—') + '</b>' + (r.verdict ? '<span class="s" style="color:' + (VCOL[r.v] || 'var(--muted)') + '">' + esc(r.verdict) + '</span>' : '') + '</div>' : '<div class="mzC"><b>' + esc(r.eta || '—') + '</b></div>';
+      return '<button class="mzTR lbR' + (sel && sel.key === r.key ? ' on' : '') + '" data-lsel="' + r.key + '">' +
+        '<div class="mzC"><b>' + esc(r.no) + '<span class="mzSrc">' + (r.src === 'amazon' ? 'AMZ' : 'STR') + '</span></b></div>' +
+        '<div class="mzC"><b>' + esc(r.driver && r.driver !== '—' ? r.driver : tr3('Водитель не назначен', 'No driver', 'Haydovchi yo\'q')) + '</b><span class="s">' + (r.truck && r.truck !== '—' ? tr3('Трак ', 'Truck ', 'Trak ') + esc(r.truck) : tr3('трак не указан', 'no truck', 'trak yo\'q')) + '</span></div>' +
+        '<div class="mzC" style="gap:4px"><span class="mzTag"><i style="background:' + (ST_DOT[r.st] || 'var(--faint)') + '"></i>' + (LST[r.st] || ['—'])[0] + '</span>' + (r.risk && r.st !== 'dn' && r.st !== 'cx' ? '<span class="s" style="color:var(--red)">' + ic('warn', 12, 'currentColor', 2.2) + ' ' + tr3('риск опоздать', 'at risk', 'kechikish xavfi') + '</span>' : '') + '</div>' +
+        '<div class="mzC"><b style="font-weight:500" title="' + esc(r.stop || '') + '">' + esc(r.stop || '—') + '</b><span class="s">' + esc(r.appt || '') + '</span></div>' + eta +
+        '<div class="mzC">' + gpsCell(r.truck, r.src === 'amazon' ? r.no : '') + '</div></button>';
+    }).join('');
+    const table = '<div class="mzT" style="flex:999 1 760px;min-width:0">' + th + (tr || '<div class="xs muted" style="padding:18px 14px">' + tr3('Нет грузов под этот фильтр', 'No loads for this filter', 'Bu filtr bo\'yicha yuk yo\'q') + '</div>') + '</div>';
+    return h.slice(0, iHead) + head + '<div class="board" data-bzz="board" style="align-items:flex-start' + (bz !== 1 ? ';zoom:' + bz : '') + '">' + table + detail + '</div>';
+  };
+
+  /* ---------- the Update Board as a table ---------- */
+  const KIND_IC = { w: 'alarm', c: 'phone', r: 'truck', a: 'pin', d: 'doc', i: 'warn', m: 'bell', k: 'check' };
+  const PR = [[tr3('Обычное', 'Normal', 'Oddiy'), 'var(--faint)'], [tr3('Важное', 'Important', 'Muhim'), 'var(--amber)'], [tr3('Срочное', 'Urgent', 'Shoshilinch'), 'var(--red)']];
+  function bzBar42() {
+    let z = 1; try { const v = +localStorage.getItem('mz_bz_ub'); if (v >= 0.7 && v <= 1.6) z = v; } catch (e) {}
+    return { z, html: '<div class="mzZbar" data-bzv="ub" title="' + tr3('Размер таблицы. Также Ctrl + колесо мыши', 'Table size. Also Ctrl + mouse wheel', 'Jadval o\'lchami') + '"><span>' + tr3('Размер', 'Size', 'O\'lcham') + '</span><button data-bz="-">−</button><button data-bz="0">' + Math.round(z * 100) + '%</button><button data-bz="+">+</button></div>' };
+  }
+  function ubRow(t) {
+    const done = t.st === 'd', now = Date.now(), late = !done && t.due && t.due < now;
+    const col = done ? 'var(--mint)' : !t.due || late ? 'var(--red)' : t.due - now <= 36e5 ? 'var(--amber)' : 'var(--mint-t)';
+    const sameZone = t.due && tkHm(t.due, t.tz) === tkHm(t.due, S.tz);
+    const when = done ? '<b style="color:var(--mint-t)">' + tr3('сделано', 'done', 'bajarildi') + '</b>'
+      : !t.due ? '<b style="color:var(--red)">' + tr3('ответить сейчас', 'answer now', 'hozir javob bering') + '</b><span class="s">' + tr3('без времени', 'no time', 'vaqtsiz') + '</span>'
+      : '<b style="color:' + col + '" data-due="' + t.due + '">' + tkLeft(t.due) + '</b><span class="s" title="' + esc(tr3('у вас ', 'yours ', 'sizda ') + tkMine(t.due) + (sameZone ? '' : ' · ' + tr3('у водителя ', 'driver ', 'haydovchi ') + tkHm(t.due, t.tz) + ' ' + tkZone(t.due, t.tz))) + '">' + tr3('у вас ', 'you ', 'siz ') + tkMine(t.due) + '</span>' + (sameZone ? '' : '<span class="s">' + tr3('у водителя ', 'driver ', 'haydovchi ') + tkHm(t.due, t.tz) + ' ' + tkZone(t.due, t.tz) + '</span>');
+    const pr = PR[t.prio] || PR[0], next = (t.prio + 1) % 3;
+    return '<div class="mzTR ubR' + (S.tkSel === t.id ? ' on' : '') + '" id="tk-' + t.id + '" style="border-left-color:' + col + (done ? ';opacity:.55' : '') + '">' +
+      '<div class="mzC">' + when + '</div>' +
+      '<div class="mzC"><b style="font-variant-numeric:tabular-nums">' + esc(t.who) + '</b><span class="s">' + tr3('трак', 'truck', 'trak') + '</span></div>' +
+      '<div class="mzC"><b style="display:flex;align-items:center;gap:7px' + (done ? ';text-decoration:line-through' : '') + '"><span style="color:var(--muted);display:inline-flex">' + ic(KIND_IC[t.kind] || 'check', 15, 'currentColor', 2) + '</span>' + tkLabel(t) + '</b><span class="s">' + (t.by === 'u' ? tr3('добавили вы', 'added by you', 'siz qo\'shdingiz') : tr3('бот нашёл в чате', 'found by the bot', 'bot topdi')) + '</span></div>' +
+      '<div class="mzC"><span style="font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="' + esc(t.text || '') + '">' + (t.by === 'a' && t.text ? '«' + esc(t.text) + '»' : '<span class="muted">—</span>') + '</span></div>' +
+      '<div class="mzC"><span class="mzTag"><i style="background:' + pr[1] + '"></i>' + pr[0] + '</span></div>' +
+      '<div class="row" style="gap:6px;justify-content:flex-end">' + (done ? '' :
+        '<button class="mzIB ok" data-tkd="' + t.id + '" title="' + tr3('Готово: бот больше не напомнит', 'Done: the bot stops reminding', 'Tayyor') + '" aria-label="' + tr3('Готово', 'Done', 'Tayyor') + '">' + ic('check', 16, 'currentColor', 2.6) + '</button>' +
+        '<button class="mzIB' + (t.prio ? ' on' : '') + '" data-tki="' + t.id + '" title="' + (next ? tr3('Сделать «', 'Make “', '«') + PR[next][0].toLowerCase() + tr3('»', '”', '» qilish') : tr3('Снять важность', 'Clear importance', 'Muhimlikni olish')) + '" aria-label="' + tr3('Важность', 'Importance', 'Muhimlik') + '">' + ic('star', 15, 'currentColor', 2) + '</button>' +
+        '<button class="mzIB" data-tkx="' + t.id + '" title="' + tr3('Удалить дело', 'Delete', 'O\'chirish') + '" aria-label="' + tr3('Удалить дело', 'Delete', 'O\'chirish') + '">' + ic('x', 15, 'currentColor', 2) + '</button>') + '</div></div>';
+  }
+  VIEWS.ub = function () {
+    const open = tkOpen(), now = Date.now();
+    const late = open.filter((t) => t.due && t.due < now), soon = open.filter((t) => t.due && t.due >= now && t.due - now <= 36e5), imp = open.filter((t) => t.prio >= 1);
+    const done = S.tk.filter((t) => t.st === 'd' && !S.tkOps.x[t.id]), f = S.tkF;
+    const list = (f === 'done' ? done : open.filter((t) => f === 'all' || (f === 'imp' && t.prio >= 1) || (f === 'late' && t.due && t.due < now) || (f === 'soon' && t.due && t.due >= now && t.due - now <= 36e5))).slice().sort((a, b) => (a.due || 0) - (b.due || 0) || b.prio - a.prio);
+    const tabs = [['all', tr3('Открытые', 'Open', 'Ochiq'), open.length], ['late', tr3('Просрочено', 'Late', 'Kechikkan'), late.length, 1], ['soon', tr3('Ближайший час', 'Next hour', 'Keyingi soat'), soon.length], ['imp', tr3('Важные', 'Important', 'Muhim'), imp.length], ['done', tr3('Сделано', 'Done', 'Bajarildi'), done.length]];
+    let tl = false; try { tl = localStorage.getItem('mz_ub_tl') === '1'; } catch (e) {}
+    const groups = f === 'done' ? [['done', tr3('Сделано', 'Done', 'Bajarildi'), 'var(--mint)']] : [['now', tr3('Сейчас и просрочено', 'Now and late', 'Hozir va kechikkan'), 'var(--red)'], ['soon', tr3('В ближайший час', 'Within an hour', 'Bir soat ichida'), 'var(--amber)'], ['later', tr3('Позже', 'Later', 'Keyinroq'), 'var(--mint)']];
+    const th = '<div class="mzTH ubH">' + [tr3('Когда', 'When', 'Qachon'), tr3('Трак', 'Truck', 'Trak'), tr3('Что сделать', 'What to do', 'Nima qilish'), tr3('Водитель написал', 'Driver wrote', 'Haydovchi yozdi'), tr3('Важность', 'Priority', 'Muhimlik'), ''].map((x) => '<span>' + x + '</span>').join('') + '</div>';
+    const body = list.length ? groups.map((g) => { const xs = list.filter((t) => tkBucket(t) === g[0]); return xs.length ? '<div class="mzTG"><i style="background:' + g[2] + '"></i>' + g[1] + ' · ' + xs.length + '</div>' + xs.map(ubRow).join('') : ''; }).join('')
+      : '<div style="padding:22px 14px;text-align:center" class="col"><b>' + (f === 'all' ? tr3('Открытых дел нет', 'No open to-dos', 'Ochiq ish yo\'q') : tr3('Здесь пусто', 'Nothing here', 'Bo\'sh')) + '</b><span class="xs muted" style="margin-top:4px">' + tr3('Бот сам добавит дело, когда водитель попросит разбудить, позвонить, напишет про перерыв, документы или проблему.', 'The bot adds a to-do by itself when a driver asks.', 'Haydovchi so\'raganda bot o\'zi qo\'shadi.') + '</span></div>';
+    const bz = bzBar42();
+    const ops = tkOpsCount();
+    const opsBar = ops ? '<div class="card row" style="position:sticky;bottom:' + (isWide() ? '16px' : '96px') + ';padding:10px 14px;gap:10px;border-color:var(--mint-bd);z-index:5"><span class="col" style="flex:1;gap:2px"><b style="font-size:14px">' + tr3('Изменений: ', 'Changes: ', 'O\'zgarishlar: ') + ops + '</b><span class="xs muted">' + tr3('Отправьте в бот, чтобы он не напоминал о сделанном', 'Send to the bot so it stops reminding', 'Botga yuboring') + '</span></span><button class="btn primary" style="height:36px;font-size:13.5px" data-act="tksave">' + tr3('Сохранить в боте', 'Save in the bot', 'Botda saqlash') + '</button></div>' : '';
+    const drivers = S.ub.length ? '<div class="col" style="gap:8px"><div class="label">' + tr3('Водители', 'Drivers', 'Haydovchilar') + '</div><div class="mzT"><div class="mzTH" style="grid-template-columns:90px minmax(160px,1.4fr) minmax(160px,1.4fr) 110px 96px;min-width:640px">' + [tr3('Трак', 'Truck', 'Trak'), tr3('Последний апдейт', 'Last update', 'Oxirgi apdeyt'), tr3('Водитель писал', 'Driver wrote', 'Haydovchi yozdi'), tr3('Открыто дел', 'Open to-dos', 'Ochiq ishlar'), ''].map((x) => '<span>' + x + '</span>').join('') + '</div>' +
+      S.ub.map((u) => { const n = open.filter((t) => t.who === u.who).length; return '<div class="mzTR" style="grid-template-columns:90px minmax(160px,1.4fr) minmax(160px,1.4fr) 110px 96px;min-width:640px"><div class="mzC"><b>' + esc(u.who) + '</b>' + (u.flag === 'r' ? '<span class="s" style="color:var(--red)">' + tr3('тревога', 'alarm', 'xavf') + '</span>' : u.flag === 'w' ? '<span class="s" style="color:var(--amber)">' + tr3('ждёт ответа', 'waiting', 'javob kutmoqda') + '</span>' : '') + '</div>' +
+        '<div class="mzC"><span style="font-size:13px">' + (u.updText ? esc(u.updText) : '—') + '</span><span class="s">' + (u.upd ? tkAgo(u.upd) : '') + '</span></div><div class="mzC"><span style="font-size:13px;color:var(--sub)">' + (u.drvText ? '«' + esc(u.drvText) + '»' : '—') + '</span><span class="s">' + (u.drv ? tkAgo(u.drv) : '') + '</span></div>' +
+        '<span style="color:' + (n ? 'var(--amber)' : 'var(--muted)') + '">' + n + '</span><button class="btn" style="height:30px;font-size:12px;padding:0 10px" data-tkwho="' + esc(u.who) + '">' + ic('plus', 13, 'currentColor', 2.4) + '&nbsp;' + tr3('Дело', 'To-do', 'Ish') + '</button></div>'; }).join('') + '</div></div>' : '';
+    const orig = vUb(), iForm = orig.indexOf('<div class="card col" id="tkform"');
+    const tail = iForm >= 0 ? orig.slice(iForm) : '';
+    return '<div class="mzHead"><div class="col" style="gap:2px"><h1 class="title">' + esc(VIEW_NAME.ub || tr3('Апдейты', 'Updates', 'Apdeytlar')) + '</h1><span class="xs muted">' + tr3('Дела по водителям. Бот находит их в сообщениях и напоминает за 10 минут и в срок.', 'To-dos per driver. The bot finds them in messages and reminds 10 minutes before and on time.', 'Haydovchilar bo\'yicha ishlar.') + ' ' + (S.tkReal ? tr3('Данные на ', 'Data as of ', 'Ma\'lumot: ') + tkHm(S.tkAt, S.tz) : tr3('Сейчас пример данных.', 'Sample data for now.', 'Hozir namuna.')) + '</span></div>' +
+      '<div class="mzTools"><button class="btn" style="height:34px;font-size:13px;padding:0 12px' + (tl ? ';border-color:var(--mint-bd);color:var(--mint-t)' : '') + '" data-ubtl="1">' + ic('clock', 15, 'currentColor', 2) + '&nbsp;' + tr3('Таймлайн 12 ч', '12 h timeline', '12 soat') + '</button>' + bz.html + '</div></div>' +
+      '<div class="mzTabs" role="tablist">' + tabs.map((t) => '<button role="tab" class="' + (f === t[0] ? 'on' : '') + (t[3] && t[2] ? ' red' : '') + '" data-tkf="' + t[0] + '">' + t[1] + '<span>' + t[2] + '</span></button>').join('') + '</div>' +
+      '<div class="col" data-bzz="ub" style="gap:12px' + (bz.z !== 1 ? ';zoom:' + bz.z : '') + '">' + (tl ? tkRadar() : '') + '<div class="mzT">' + th + body + '</div></div>' +
+      opsBar + drivers + tail;
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-ubtl]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { localStorage.setItem('mz_ub_tl', localStorage.getItem('mz_ub_tl') === '1' ? '0' : '1'); } catch (x) {}
+    render();
+  }, true);
+  setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.ubR [data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
+})();
+
+
+/* ===== v2026-12-10d: open-in-window button, cleaner truck markers, distance tool on the truck panel ===== */
+(function () {
+  const st = document.createElement('style'); st.id = 'mz44';
+  st.textContent =
+    '.mzWinBtn{flex:none;margin-left:auto;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--sub);font:600 13px Inter,system-ui;display:inline-flex;align-items:center;gap:6px;cursor:pointer}' +
+    '.mzWinBtn:hover{color:var(--text);border-color:var(--line3);background:var(--raised)}' +
+    '.mzsec .mzWinBtn{height:30px;align-self:center;margin-right:2px}' +
+    '.mzWinRow{display:flex;justify-content:flex-end;margin:0 0 10px}' +
+    'html.mz-solo .mzWinBtn,html.mz-solo .mzWinRow{display:none!important}' +
+    /* truck markers: small dot or heading arrow + a neat label chip */
+    '.mzTk2{position:relative;width:22px;height:22px}' +
+    '.mzTk2 .mzDot{position:absolute;left:4px;top:4px;width:14px;height:14px;border-radius:7px;background:var(--c);box-shadow:0 0 0 2.5px var(--card),0 1px 4px rgba(0,0,0,.45)}' +
+    '.mzTk2 .mzArr{position:absolute;left:0;top:0;width:22px;height:22px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}' +
+    '.mzTk2 .mzHalo{position:absolute;left:-7px;top:-7px;width:36px;height:36px;border-radius:18px;background:var(--c);opacity:.18;animation:mzHalo 1.8s ease-out infinite}' +
+    '@keyframes mzHalo{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.25);opacity:0}}' +
+    '.mzTk2 .mzLbl{position:absolute;left:24px;top:1px;display:flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:6px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 4px rgba(0,0,0,.25);font:600 11px Inter,system-ui;color:var(--text);white-space:nowrap}' +
+    '.mzTk2 .mzLbl i{font-style:normal;font-weight:500;color:var(--muted)}' +
+    '.mzTk2.on .mzLbl{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 2px 8px rgba(0,0,0,.3)}' +
+    '.mzTk2.on .mzDot{width:16px;height:16px;left:3px;top:3px}' +
+    '.mzTk{background:none!important;border:0!important}' +
+    '.mzLowZ .mzTk2 .mzLbl i{display:none}' +
+    /* distance tool */
+    '.mzMeas{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--raised)}' +
+    '.mzMeas .mzMIn{display:flex;gap:6px}' +
+    '.mzMeas input{flex:1;min-width:0;height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--input);color:var(--text);font:500 13px Inter,system-ui}' +
+    '.mzMeas .btn{height:36px;padding:0 10px;font-size:12.5px}' +
+    '.mzMG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}' +
+    '.mzMG div{display:flex;flex-direction:column;gap:1px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}' +
+    '.mzMG b{font-size:15px}' +
+    '.mzPickOn #mapSlot,.mzPickOn #mapSlot .leaflet-container{cursor:crosshair!important}' +
+    '.mzMeasPin{background:none!important;border:0!important}';
+  document.head.appendChild(st);
+
+  const solo = () => document.documentElement.classList.contains('mz-solo');
+
+  /* ---------- 1. visible "open in a separate window" button ---------- */
+  function addWinBtn() {
+    try {
+      const v = S.view;
+      if (solo() || !isWide() || !VIEWS[v] || v === 'setup' || v === 'menu' || !window.mzOpenView) return;
+      if (document.querySelector('.mzWinBtn')) return;
+      const html = '<button class="mzWinBtn" data-mzwin="' + v + '" title="' + tr3('Открыть этот раздел в отдельном окне (или Ctrl + клик по разделу в меню)', 'Open this section in a separate window (or Ctrl + click it in the menu)', 'Alohida oynada ochish') + '">' + ic('layers', 15, 'currentColor', 2) + '<span>' + tr3('В отдельном окне', 'Separate window', 'Alohida oynada') + '</span></button>';
+      const sec = document.querySelector('#app .mzsec');
+      if (sec) { sec.insertAdjacentHTML('beforeend', html); return; }
+      const c = document.querySelector('#app .content');
+      if (c) c.insertAdjacentHTML('afterbegin', '<div class="mzWinRow">' + html + '</div>');
+    } catch (e) {}
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-mzwin]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { window.mzOpenView(b.dataset.mzwin); } catch (x) {}
+  }, true);
+
+  /* ---------- 2. truck markers ---------- */
+  const arrow = (col) => '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 1.8l6.6 15.4-6.6-3.6-6.6 3.6z" fill="' + col + '" stroke="var(--card)" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  function chip(col, sel, moving, hd, label, sub, rotAttr) {
+    return window.L.divIcon({ className: 'mzTk', iconSize: [22, 22], iconAnchor: [11, 11], html:
+      '<div class="mzTk2' + (sel ? ' on' : '') + '" style="--c:' + col + '">' + (sel ? '<span class="mzHalo"></span>' : '') +
+      (moving ? '<span class="mzArr"' + (rotAttr ? ' data-rot="1"' : '') + ' style="transform:rotate(' + Math.round(hd || 0) + 'deg)">' + arrow(col) + '</span>' : '<span class="mzDot"' + (rotAttr ? ' data-rot="1"' : '') + '></span>') +
+      '<span class="mzLbl">' + label + (sub ? '<i>' + sub + '</i>' : '') + '</span></div>' });
+  }
+  liveIcon = function (t, hd) {
+    const col = t.src === 'relay' ? '#FF9F43' : (liveSlow(t) ? '#F5B83D' : (t.src === 'phone' ? '#5B9DFF' : '#3DDC97'));
+    const sel = String(S.mp.lsel) === String(t.unit), moving = t.speed != null && t.speed > 2;
+    const style = S.mp.styles && S.mp.styles[String(t.unit)];
+    const name = esc(String(t.unit)) + (t.driver && typeof liveFirst === 'function' ? ' · ' + esc(liveFirst(t.driver)) : '');
+    const sub = moving ? Math.round(t.speed) + ' mph' : (t.speed != null ? tr3('стоит', 'stopped', 'turibdi') : '');
+    if (style && style !== 'std' && typeof truckSvg === 'function') {  // the user picked a truck picture for this unit: keep it, just smaller
+      return window.L.divIcon({ className: 'mzTk', iconSize: [22, 22], iconAnchor: [11, 11], html: '<div class="mzTk2' + (sel ? ' on' : '') + '" style="--c:' + col + '">' + (sel ? '<span class="mzHalo"></span>' : '') +
+        '<span class="mzArr" style="transform:rotate(' + Math.round(hd || 0) + 'deg)">' + truckSvg(style, 24) + '</span><span class="mzLbl">' + name + (sub ? '<i>' + sub + '</i>' : '') + '</span></div>' });
+    }
+    return chip(col, sel, moving && hd != null, hd, name, sub, false);
+  };
+  mpIcon = function (k, hd) {
+    const s = mpState(k), moving = s.st === 'roll';
+    return chip(mpRing(k), S.mp.sel === k.u, moving, hd, esc(String(k.u)), moving ? k.mph + ' mph' : '', true);
+  };
+
+  /* ---------- 3. distance tool for the selected live truck ---------- */
+  const MS = {};          // unit -> { q, ll, name, busy, err, air, road, pts }
+  let PICK = '', MLAY = [];
+  function hos(h) {      // drive hours -> hours on the road with a 30-min break per 8 h and a 10-h rest per 11 h
+    if (!h) return 0;
+    const rests = Math.max(0, Math.ceil(h / 11) - 1), breaks = Math.max(0, Math.ceil(h / 8) - 1 - rests);
+    return h + rests * 10 + breaks * 0.5;
+  }
+  function clock(h) {
+    const d = new Date(Date.now() + h * 3600e3);
+    return d.toLocaleString(S.lang === 'en' ? 'en-US' : 'ru-RU', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+  }
+  function measBlock(u) {
+    const m = MS[u] || {};
+    let body = '';
+    if (m.busy) body = '<span class="xs muted">' + tr3('Считаю…', 'Measuring…', 'Hisoblanmoqda…') + '</span>';
+    else if (m.err) body = '<span class="xs" style="color:var(--amber)">' + esc(m.err) + '</span>';
+    else if (m.air != null) {
+      const mi = m.road || Math.round(m.air * 1.2), h = mi / 55, H = hos(h);
+      body = '<span class="xs muted">' + tr3('До', 'To', 'Gacha') + ' <b style="color:var(--text)">' + esc(m.name || '') + '</b></span>' +
+        '<div class="mzMG"><div><span class="xs muted">' + tr3('По прямой', 'Straight line', 'Toʻgʻri chiziq') + '</span><b>' + Math.round(m.air) + ' mi</b></div>' +
+        '<div><span class="xs muted">' + (m.road ? tr3('По дорогам', 'By road', 'Yoʻl boʻyicha') : tr3('По дорогам ≈', 'By road ≈', 'Yoʻl ≈')) + '</span><b>' + mi + ' mi</b></div>' +
+        '<div><span class="xs muted">' + tr3('Руль при 55 mph', 'Driving at 55 mph', '55 mph da') + '</span><b>' + hm(h) + '</b></div>' +
+        '<div><span class="xs muted">' + tr3('С отдыхом по HOS', 'With HOS rest', 'HOS dam bilan') + '</span><b>' + hm(H) + '</b></div></div>' +
+        '<span class="xs muted">' + tr3('Приедет примерно: ', 'Arrives about: ', 'Taxminan yetib keladi: ') + '<b style="color:var(--text)">' + clock(H) + '</b> ' + tr3('(ваше время; HOS считаю грубо: 11 ч руля, 10 ч отдых, 30 мин перерыв)', '(your time; rough HOS: 11 h drive, 10 h rest, 30 min break)', '(taxminiy)') + '</span>';
+    }
+    return '<div class="mzMeas" data-mzmu="' + esc(u) + '"><div class="row" style="gap:6px;justify-content:space-between"><b class="small">' + tr3('Сколько ехать от этого трака', 'Distance from this truck', 'Bu trakdan masofa') + '</b>' +
+      (m.air != null || m.err ? '<button class="btn" data-mzmeas="clr" style="height:28px;padding:0 8px;font-size:12px">' + tr3('Сбросить', 'Clear', 'Tozalash') + '</button>' : '') + '</div>' +
+      '<div class="mzMIn"><input id="mzMeasQ" placeholder="' + tr3('Город, адрес или ZIP', 'City, address or ZIP', 'Shahar, manzil yoki ZIP') + '" value="' + esc(m.q || '') + '"><button class="btn primary" data-mzmeas="go">' + tr3('Посчитать', 'Measure', 'Hisoblash') + '</button></div>' +
+      '<button class="btn' + (PICK === u ? ' primary' : '') + '" data-mzmeas="pick" style="justify-content:center">' + ic('target', 15, 'currentColor', 2) + '&nbsp;' + (PICK === u ? tr3('Нажмите точку на карте…', 'Click a point on the map…', 'Xaritada nuqtani bosing…') : tr3('Выбрать точку на карте', 'Pick a point on the map', 'Xaritada nuqta tanlash')) + '</button>' +
+      body + '</div>';
+  }
+  const _lp = livePanel;
+  livePanel = function () {
+    const h = String(_lp()).replace(/undefined(<\/div>)$/, '$1'); const u = S.mp.lsel; if (!h || !u) return h;
+    return h.replace(/<\/div>$/, measBlock(u) + '</div>');
+  };
+  function truckLL(u) { const t = (S.live || []).filter((x) => String(x.unit) === String(u))[0]; return t ? [t.lat, t.lon] : null; }
+  function measDraw() {
+    MLAY.forEach((x) => { try { x.remove(); } catch (e) {} }); MLAY = [];
+    const L = window.L; if (!LMAP || !L) return;
+    const u = S.mp.lsel, m = u && MS[u], from = u && truckLL(u); if (!m || !m.ll || !from) return;
+    MLAY.push(L.polyline([from, m.ll], { color: '#EEF3FA', weight: 2, opacity: 0.7, dashArray: '4 6' }).addTo(LMAP));
+    if (m.pts) MLAY.push(L.polyline(m.pts, { color: '#5B9DFF', weight: 4, opacity: 0.85 }).addTo(LMAP));
+    MLAY.push(L.marker(m.ll, { icon: L.divIcon({ className: 'mzMeasPin', iconSize: [18, 18], iconAnchor: [9, 9], html: '<div style="width:18px;height:18px;border-radius:9px;background:#5B9DFF;box-shadow:0 0 0 3px var(--card),0 2px 6px rgba(0,0,0,.4)"></div>' }), zIndexOffset: 800 }).bindTooltip((m.road || Math.round(m.air)) + ' mi').addTo(LMAP));
+  }
+  async function measure(u, q, ll) {
+    const from = truckLL(u); if (!from) return;
+    MS[u] = { q: q || '', busy: true }; render();
+    if (!ll) ll = await geoFind(q);
+    if (!ll) { MS[u] = { q: q, err: tr3('Не нашёл «' + q + '» на карте. Попробуйте «город, штат» или ZIP.', 'Could not find “' + q + '”. Try “city, state” or a ZIP.', 'Topilmadi') }; if (S.view === 'map') render(); return; }
+    const name = q || (ll[0].toFixed(3) + ', ' + ll[1].toFixed(3));
+    MS[u] = { q: q || '', ll: ll, name: name, air: hav(from, ll), busy: false };
+    if (S.view === 'map') render();
+    const rt = await rtFetch([from, ll]);
+    if (MS[u] && MS[u].ll === ll && rt) { MS[u].road = rt.mi; MS[u].pts = rt.pts; if (S.view === 'map') render(); }
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-mzmeas]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const u = S.mp.lsel; if (!u) return;
+    const a = b.dataset.mzmeas;
+    if (a === 'go') { const q = ((document.getElementById('mzMeasQ') || {}).value || '').trim(); if (q) measure(u, q); else { const i = document.getElementById('mzMeasQ'); if (i) i.focus(); } }
+    else if (a === 'pick') { PICK = PICK === u ? '' : u; render(); }
+    else if (a === 'clr') { delete MS[u]; PICK = ''; render(); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target || e.target.id !== 'mzMeasQ') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const q = e.target.value.trim(); if (q && S.mp.lsel) measure(S.mp.lsel, q);
+  }, true);
+  window.mzMeasure = measure;
+
+  const _le = liveExtras;
+  liveExtras = function () { _le.apply(this, arguments); measDraw(); };
+
+  const _r = render;
+  render = function () {
+    try { VIEW_NAME.ub = tr3('Дела водителей', 'Driver to-dos', 'Haydovchi ishlari'); } catch (e) {}  // "Update Board" is the status table in Loads (dboard)
+    const out = _r.apply(this, arguments);
+    addWinBtn();
+    try {
+      document.documentElement.classList.toggle('mzPickOn', !!PICK && S.view === 'map');
+      if (S.view === 'map') {
+        if (LMAP && !LMAP._mz44) {
+          LMAP._mz44 = true;
+          LMAP.on('click', (ev) => { if (!PICK || PICK !== S.mp.lsel) return; const u = PICK; PICK = ''; measure(u, '', [+ev.latlng.lat.toFixed(5), +ev.latlng.lng.toFixed(5)]); });
+        }
+        measDraw();
+      }
+    } catch (e) {}
+    return out;
+  };
 })();
 
 
