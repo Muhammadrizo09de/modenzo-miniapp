@@ -14,7 +14,7 @@
 :root{--bg:#070B14;--card:#0F1729;--card2:#121C31;--raised:#16213A;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
   --text:#F2F5FB;--sub:#B9C3D6;--muted:#7A859D;--mint:#3DDC97;--lime:#C9F66B;--warn:#FFB547;--red:#FF6B6B;--sky:#38BDF8;--r:18px;
   --fh:Manrope,Inter,system-ui,sans-serif}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none}
 body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);-webkit-font-smoothing:antialiased;overflow:hidden;line-height:1.45}
 button,input{font:inherit;color:inherit}button{cursor:pointer}
 h1,h2,h3{font-family:var(--fh);letter-spacing:-.02em;margin:0}
@@ -53,11 +53,12 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .view{position:absolute;inset:0;display:none}
 .view.on{display:block}
 #stage{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#stage.drag *{animation-play-state:paused!important} /* while a finger moves the camera the people hold still: a phone paints only the moving layer */
 #stage.drag{cursor:grabbing}
 #cam{position:absolute;left:0;top:0;transform-origin:0 0}
 #scene{display:block;overflow:visible}
 #tags{position:absolute;inset:0;pointer-events:none}
-.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;transition:opacity .2s;will-change:transform}
+.tag{touch-action:none;position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:auto;cursor:pointer;transition:opacity .2s;will-change:transform}
 .tag .nm{display:flex;align-items:center;gap:7px;padding:6px 11px 6px 7px;border-radius:999px;background:rgba(8,13,24,.9);border:1px solid rgba(255,255,255,.12);font:700 12.5px var(--fh);white-space:nowrap;box-shadow:0 8px 20px -10px #000}
 .tag .nm i{width:16px;height:16px;border-radius:50%;display:grid;place-items:center}
 .tag .nm i::after{content:"";width:6px;height:6px;border-radius:50%;background:#fff;opacity:.9}
@@ -310,7 +311,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:rgba(255,255,255,.03)}
 (function () {
 'use strict';
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#070B14'); tg.setBackgroundColor && tg.setBackgroundColor('#070B14'); } catch (e) {} }
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); /* dragging the office down must move the camera, not fold the Telegram window */ tg.setHeaderColor && tg.setHeaderColor('#070B14'); tg.setBackgroundColor && tg.setBackgroundColor('#070B14'); } catch (e) {} }
 const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/ /g, ' ');
@@ -857,6 +858,8 @@ setInterval(() => { if (!H.data || document.hidden || H.view !== 'office') retur
 /* ======================= camera: a composited layer, re-drawn sharp when it stops ======================= */
 const CAM = { s: 1, x: 0, y: 0 }, TGT = { s: 1, x: 0, y: 0 }; let raf = 0, wct = 0;
 function stageSize() { const r = $('#stage').getBoundingClientRect(); return [r.width || innerWidth, r.height || innerHeight - 160]; }
+let qraf = 0;
+function queueCam() { if (!qraf) qraf = requestAnimationFrame(() => { qraf = 0; applyCam(); }); }
 function applyCam() {
   if (!BB) return; const cam = $('#cam');
   cam.style.willChange = 'transform'; clearTimeout(wct); wct = setTimeout(() => { cam.style.willChange = 'auto'; }, 260);
@@ -896,21 +899,19 @@ function placeTags() {
 }
 (function () {
   const st = $('#stage'), P = new Map(); let moved = 0, last = null, pinch = 0, lastTap = 0;
-  st.addEventListener('pointerdown', (e) => { if (e.target.closest('.tag')) return; st.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (P.size === 2) pinch = dist(); st.classList.add('drag'); });
+  st.addEventListener('pointerdown', (e) => { st.setPointerCapture(e.pointerId); /* a finger on a name tag drags the office too: on a phone the tags cover much of it */ P.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; last = [e.clientX, e.clientY]; if (P.size === 2) pinch = dist(); st.classList.add('drag'); });
   st.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, [e.clientX, e.clientY]);
     if (P.size === 2) { const d = dist(), r = st.getBoundingClientRect(), m = mid(); if (pinch) zoomNow(d / pinch, m[0] - r.left, m[1] - r.top); pinch = d; moved = 99; return; }
     const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY]; moved += Math.abs(dx) + Math.abs(dy);
-    if (moved > 4) { cancelAnimationFrame(raf); CAM.x += dx; CAM.y += dy; Object.assign(TGT, CAM); applyCam(); } });
+    if (moved > 4) { cancelAnimationFrame(raf); CAM.x += dx; CAM.y += dy; Object.assign(TGT, CAM); queueCam(); } });
   const up = (e) => { if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size < 2) pinch = 0; if (!P.size) st.classList.remove('drag');
-    if (moved <= 4 && e.type === 'pointerup') { const el = document.elementFromPoint(e.clientX, e.clientY), g = el && el.closest('[data-room]'); const now = Date.now();
-      if (g) { if (now - lastTap < 350 && H.sel === g.dataset.room) openCab(g.dataset.room); else select(g.dataset.room); lastTap = now; } else if (H.sel) select(null); } };
+    if (moved <= 4 && e.type === 'pointerup') { const el = document.elementFromPoint(e.clientX, e.clientY), g = el && el.closest('[data-room],[data-tag]'), id = g && (g.dataset.room || g.dataset.tag); const now = Date.now();
+      if (id) { if (now - lastTap < 350 && H.sel === id) openCab(id); else select(id); lastTap = now; } else if (H.sel) select(null); } };
   st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   st.addEventListener('wheel', (e) => { e.preventDefault(); const r = st.getBoundingClientRect(); zoomNow(Math.exp(-e.deltaY * .0015), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-  function zoomNow(f, cx, cy) { cancelAnimationFrame(raf); const ns = Math.max(.25, Math.min(4, CAM.s * f)); CAM.x = cx - (cx - CAM.x) * ns / CAM.s; CAM.y = cy - (cy - CAM.y) * ns / CAM.s; CAM.s = ns; Object.assign(TGT, CAM); applyCam(); }
+  function zoomNow(f, cx, cy) { cancelAnimationFrame(raf); const ns = Math.max(.25, Math.min(4, CAM.s * f)); CAM.x = cx - (cx - CAM.x) * ns / CAM.s; CAM.y = cy - (cy - CAM.y) * ns / CAM.s; CAM.s = ns; Object.assign(TGT, CAM); queueCam(); }
   function dist() { const v = [...P.values()]; return Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); }
   function mid() { const v = [...P.values()]; return [(v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2]; }
-  $('#tags').addEventListener('click', (e) => { const t = e.target.closest('[data-tag]'); if (t) select(t.dataset.tag); });
-  $('#tags').addEventListener('dblclick', (e) => { const t = e.target.closest('[data-tag]'); if (t) openCab(t.dataset.tag); });
   $('#zin').onclick = () => { S('soft'); zoomAt(1.3); }; $('#zout').onclick = () => { S('soft'); zoomAt(1 / 1.3); };
   $('#fit').onclick = () => { S('soft'); FULL = !FULL; if (H.sel) select(null); else fitCam(); };
   $('#rot').onclick = rotate;
