@@ -8558,6 +8558,231 @@ document.addEventListener('click', (e) => {
 })();
 
 
+/* ===== v2026-12-10b: a calm professional look, the load board and the Update Board as real tables, GPS column, Amazon Relay GPS check ===== */
+(function () {
+  Object.assign(I, {
+    alarm: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3L2 6M19 3l3 3"/>',
+    star: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+    nav: '<path d="M3 11l18-8-8 18-2-8z"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/>'
+  });
+  const st = document.createElement('style');
+  st.id = 'mz42';
+  st.textContent =
+    /* palette: graphite instead of navy + neon; one accent */
+    ':root:not([data-theme="light"]){--bg:#0B0D10;--side:#0E1013;--card:#121519;--raised:#191D22;--input:#0E1114;--line:#252A31;--line2:#1C2026;--line3:#3A414B;--text:#E9ECEF;--sub:#C4CAD1;--muted:#98A0A9;--faint:#6B737C;' +
+      '--mint:#38C98C;--mint-t:#4FD69B;--mint-bg:#13261E;--mint-bd:#24503C;--amber:#E8B04F;--amber-bg:#251E10;--amber-bd:#5A4518;--red:#F07C7C;--red-bg:#2A1517;--red-bd:#5C2B2E;--blue:#8FB0F5;--blue-bg:#141B2A;--blue-bd:#2C3C5F;--violet:#B7A6F2;--violet-bg:#1C1A2B;--violet-bd:#3E3766}' +
+    'html body,html:not([data-theme="light"]) body,html[data-theme="light"] body{background:var(--bg)!important;background-image:none!important}' +
+    'h1,h2,h3{font-family:Inter,system-ui,sans-serif!important;font-weight:650;letter-spacing:-0.015em}' +
+    '.title{font-size:24px!important}' +
+    /* flat cards, small radius, no glow, no lift */
+    '#app .card,#app .mzw-tile,#app .mzm-tile{background:var(--card)!important;background-image:none!important;box-shadow:none!important;border-radius:12px!important;border:1px solid var(--line)}' +
+    '#app button.card:hover,#app .mzm-tile:hover,#app .mzw-tile:hover{transform:none!important;border-color:var(--line3)!important}' +
+    '#app .mz-hero{background:var(--card)!important;border-color:var(--line)!important;box-shadow:none!important}' +
+    '#app .btn{border-radius:8px!important}' +
+    'html .btn.primary{background:var(--mint)!important;color:#05140D!important;box-shadow:none!important;border:0!important}' +
+    'html .btn.primary::after{display:none!important}html .btn.primary:hover{filter:brightness(1.08)}' +
+    '#app .chip{border-radius:6px!important}#app .pill,#app .seg{border-radius:8px!important}' +
+    '#app .icon,#app .mz-av,#app .mzm-ico{border-radius:9px!important}' +
+    '.app.wide .side{background:var(--side)!important;backdrop-filter:none!important}' +
+    '.tabbar{background:var(--side)!important;backdrop-filter:none!important}' +
+    '.navbtn{border-radius:8px!important;font-size:14px!important;height:40px!important}' +
+    '.navbtn.on{background:transparent!important;box-shadow:none!important}' +
+    '.mzPill{background:var(--raised)!important;box-shadow:none!important;border-radius:8px!important}' +
+    'aside.side nav .mzPill::before{box-shadow:none!important;left:0;width:3px}' +
+    '.mzsec{border-radius:10px!important;box-shadow:none!important;background:var(--card)!important;padding:3px!important}' +
+    '.mzsec button{height:34px!important;border-radius:7px!important;font-size:13.5px!important}' +
+    '.mzsec .mzPill{background:var(--raised)!important;box-shadow:inset 0 0 0 1px var(--line3)!important;border-radius:7px!important}' +
+    '.mzsec button.on{background:var(--raised)}' +
+    /* shared table bits */
+    '.mzT{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:auto}' +
+    '.mzTH,.mzTR{display:grid;align-items:center;gap:12px;padding:0 14px}' +
+    '.mzTH{position:sticky;top:0;z-index:2;height:36px;background:var(--raised);border-bottom:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}' +
+    '.mzTR{min-height:54px;padding-top:8px;padding-bottom:8px;border:0;border-bottom:1px solid var(--line2);font-size:13.5px;text-align:left;width:100%;background:transparent;border-left:3px solid transparent;color:var(--text)}' +
+    '.mzTR:last-child{border-bottom:0}button.mzTR:hover,div.mzTR:hover{background:var(--raised)}.mzTR.on{background:var(--raised);border-left-color:var(--mint)}' +
+    '.mzTG{padding:10px 14px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line2);display:flex;gap:8px;align-items:center}' +
+    '.mzTG i{width:7px;height:7px;border-radius:50%;display:inline-block}' +
+    '.mzC{min-width:0;display:flex;flex-direction:column;gap:2px}.mzC .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.mzC b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.mzTag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--raised);color:var(--sub);white-space:nowrap;width:max-content}' +
+    '.mzTag i{width:7px;height:7px;border-radius:50%;flex:none}' +
+    '.mzSrc{font:600 10px/1 Inter,sans-serif;letter-spacing:.04em;padding:3px 5px;border-radius:4px;background:var(--raised);color:var(--muted);margin-left:7px;vertical-align:1px}' +
+    '.mzIB{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--input);display:inline-flex;align-items:center;justify-content:center;color:var(--sub);flex:none}' +
+    '.mzIB:hover{border-color:var(--line3);color:var(--text)}.mzIB.ok{background:var(--mint);border-color:var(--mint);color:#05140D}.mzIB.on{color:var(--amber);border-color:var(--amber-bd)}' +
+    '.mzTabs{display:flex;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}.mzTabs::-webkit-scrollbar{display:none}' +
+    '.mzTabs button{flex:none;height:38px;padding:0 12px;border:0;background:transparent;color:var(--muted);font-size:13.5px;font-weight:600;border-bottom:2px solid transparent;margin-bottom:-1px;display:inline-flex;align-items:center;gap:6px}' +
+    '.mzTabs button:hover{color:var(--text)}.mzTabs button.on{color:var(--text);border-bottom-color:var(--mint)}' +
+    '.mzTabs button span{font-size:11.5px;min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:var(--raised);color:var(--sub);display:inline-flex;align-items:center;justify-content:center}' +
+    '.mzTabs button.red span{background:var(--red-bg);color:var(--red)}' +
+    '.mzSeg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--card);gap:2px}' +
+    '.mzSeg button{height:30px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:13px;font-weight:600}.mzSeg button.on{background:var(--raised);color:var(--text)}' +
+    '.mzSeg button small{color:var(--faint);font-weight:500;margin-left:4px}' +
+    '.mzHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}' +
+    '.mzTools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}' +
+    '.mzSearch{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--input);min-width:220px}' +
+    '.mzSearch input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:13.5px;color:var(--text)}' +
+    '.mzGps{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}.mzGps i{width:7px;height:7px;border-radius:50%}' +
+    /* load board columns */
+    '.lbH,.lbR{grid-template-columns:minmax(92px,.8fr) minmax(118px,1fr) 116px minmax(170px,1.6fr) minmax(104px,.9fr) 100px;gap:10px;min-width:760px}' +
+    /* update board columns */
+    '.ubH,.ubR{grid-template-columns:160px 70px minmax(170px,1.3fr) minmax(170px,1.5fr) 100px 112px;min-width:860px}' +
+    '@media (max-width:899px){' +
+      '.lbH,.ubH{display:none}.mzT{overflow:visible}.mzTR .mzC b{white-space:normal}' +
+      '.lbR,.ubR{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px}' +
+      '.lbR>:nth-child(1){grid-column:1}.lbR>:nth-child(3){grid-column:2;grid-row:1}.lbR>:nth-child(2){grid-column:1/3}.lbR>:nth-child(4){grid-column:1/3}.lbR>:nth-child(5){grid-column:1}.lbR>:nth-child(6){grid-column:2}' +
+      '.ubR>:nth-child(3){grid-column:1;grid-row:1}.ubR>:nth-child(2){grid-column:2;grid-row:1}.ubR>:nth-child(1){grid-column:1}.ubR>:nth-child(6){grid-column:2}.ubR>:nth-child(4){grid-column:1/3}.ubR>:nth-child(5){display:none}' +
+    '}';
+  document.head.appendChild(st);
+
+  /* first-run overview: line icons instead of emoji */
+  try { const TI = { home: 'home', track: 'pin', board: 'truck', ub: 'send', map: 'grid', gross: 'chart', ai: 'spark', menu: 'menu' }; TOUR_MAP.forEach((r) => { if (TI[r[0]]) r[1] = '<span style="display:inline-flex;color:var(--mint)">' + ic(TI[r[0]], 20, 'currentColor', 2) + '</span>'; }); } catch (e) {}
+
+  /* fewer emoji on the main screen: line icons in the same places */
+  const _tkHome42 = tkHomeCard;
+  tkHomeCard = function () { return _tkHome42().replace('📋', ic('bell', 22, 'var(--mint)', 2)).replace(/⏰\s?/, ''); };
+  const _r42e = render;
+  render = function () {
+    const r = _r42e.apply(this, arguments);
+    try { document.querySelectorAll('#app [data-go="relayext"]').forEach((b) => { b.innerHTML = b.innerHTML.replace('🟣', '<span style="display:inline-flex;color:#E8913F">' + ic('layers', 20, 'currentColor', 2) + '</span>'); }); } catch (e) {}
+    return r;
+  };
+  try { document.head.insertAdjacentHTML('beforeend', '<style>#app [data-go="pick"] span[style*="var(--violet)"]{background:var(--mint)!important}#app [data-go="pick"].card{border-color:var(--line)!important}</style>'); } catch (e) {}
+
+  /* ---------- GPS: where this truck is seen now (ELD, phone or Relay) ---------- */
+  const norm = (u) => String(u || '').toUpperCase().replace(/\s+/g, '');
+  function gpsOf(unit, trip) {
+    const L = S.live || [], U = norm(unit);
+    return (trip && L.filter((t) => t.trip && String(t.trip) === String(trip))[0]) || (U && U !== '—' && L.filter((t) => norm(t.unit) === U)[0]) || null;
+  }
+  function gpsAge(t) { const ts = +t.time || +t.ts || 0; if (!ts) return ''; return relAgo(ts > 1e12 ? ts / 1000 : ts); }
+  function gpsCell(unit, trip) {
+    if (!S.live) return '<span class="mzGps muted">—</span>';
+    const t = gpsOf(unit, trip);
+    if (!t) return '<span class="mzGps" style="color:var(--faint)" title="' + tr3('Нет точки: ни ELD, ни телефон, ни Relay не прислали координаты', 'No position from ELD, phone or Relay', 'ELD, telefon yoki Relaydan nuqta yo\'q') + '"><i style="background:var(--line3)"></i>' + tr3('нет GPS', 'no GPS', 'GPS yo\'q') + '</span>';
+    const src = t.src === 'relay' ? 'Relay' : t.src === 'phone' ? tr3('телефон', 'phone', 'telefon') : 'ELD', age = gpsAge(t);
+    return '<span class="mzGps" title="' + esc(src + (t.address ? ' · ' + t.address : '') + (t.speed != null ? ' · ' + Math.round(t.speed) + ' mph' : '')) + '"><i style="background:' + (t.src === 'relay' ? '#E8913F' : 'var(--mint)') + '"></i>' + src + (age ? ' · <span class="muted">' + age + '</span>' : '') + '</span>';
+  }
+
+  /* ---------- Amazon Relay GPS check: trips in transit vs trucks on the map ---------- */
+  function relayGpsCheck() {
+    const all = (OPS.rl || []).filter((x) => x && x.id && Array.isArray(x.stops));
+    const active = all.filter((x) => !/cancel|complet/i.test((x.state || '') + ' ' + (x.status || '')) && (/transit|progress/i.test(x.state || '') || x.stops.some((s) => s.d === '1')));
+    if (!active.length) return '';
+    const rows = active.map((x) => ({ x, t: gpsOf(x.tractor, x.id) }));
+    const seen = rows.filter((r) => r.t), miss = rows.filter((r) => !r.t);
+    const noTruck = miss.filter((r) => !r.x.tractor).length;
+    return '<div class="card col" style="padding:14px 16px;gap:10px;margin-bottom:12px' + (miss.length ? ';border-color:var(--amber-bd)' : '') + '">' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:14px">' + tr3('Amazon Relay: в пути ', 'Amazon Relay: in transit ', 'Amazon Relay: yo\'lda ') + active.length + tr3(', на карте ', ', on the map ', ', xaritada ') + seen.length + '</b>' +
+      '<button class="btn" data-rl="ref" style="height:32px;font-size:12.5px;padding:0 10px">' + ic('refresh', 14, 'currentColor', 2) + '&nbsp;' + tr3('Обновить', 'Refresh', 'Yangilash') + '</button></div>' +
+      (miss.length ? '<div class="xs muted" style="line-height:1.5">' + tr3('У этих грузов нет точки. Окно показывает всё, что присылает бот, значит точка не пришла из расширения или бота.', 'These trips have no position. The window shows everything the bot sends, so the point did not come from the extension or the bot.', 'Bu yuklarda nuqta yo\'q: kengaytma yoki botdan kelmagan.') + (noTruck ? ' ' + tr3('Без номера трака в Relay: ', 'No tractor number in Relay: ', 'Relayda trak raqami yo\'q: ') + noTruck + '.' : '') + '</div>' +
+        '<div class="mzT"><div class="mzTH" style="grid-template-columns:1fr 1fr 1fr 1.4fr">' + ['Trip', tr3('Трак', 'Tractor', 'Trak'), tr3('Водитель', 'Driver', 'Haydovchi'), tr3('Почему нет', 'Why', 'Nega')].map((h) => '<span>' + h + '</span>').join('') + '</div>' +
+        miss.slice(0, 30).map((r) => '<div class="mzTR" style="grid-template-columns:1fr 1fr 1fr 1.4fr;min-height:40px"><b>' + esc(r.x.id) + '</b><span>' + esc(r.x.tractor || '—') + '</span><span class="muted">' + esc(r.x.driver || '—') + '</span><span class="xs muted">' + (r.x.tractor ? tr3('Relay не прислал GPS по этому рейсу', 'Relay sent no GPS for this trip', 'Relay GPS yubormadi') : tr3('в Relay не указан трак', 'no tractor in Relay', 'Relayda trak yo\'q')) + '</span></div>').join('') + '</div>'
+        : '<div class="xs" style="color:var(--mint-t)">' + tr3('У всех грузов в пути есть точка.', 'Every trip in transit has a position.', 'Yo\'ldagi barcha yuklarda nuqta bor.') + '</div>') +
+      '</div>';
+  }
+  const _map42 = VIEWS.map;
+  VIEWS.map = function () { const h = _map42(); try { return relayGpsCheck() + h; } catch (e) { return h; } };
+
+  /* ---------- the load board as a table ---------- */
+  const ST_DOT = { ns: 'var(--blue)', dp: 'var(--violet)', pu: 'var(--amber)', tr: 'var(--mint)', dl: 'var(--amber)', dn: 'var(--faint)', cx: 'var(--faint)' };
+  const VCOL = { late: 'var(--red)', tight: 'var(--amber)', ok: 'var(--mint-t)' };
+  const _board42 = VIEWS.board;
+  VIEWS.board = function () {
+    const h = _board42();
+    const iHead = h.indexOf('<div class="row" style="flex-wrap:wrap;gap:12px 16px;align-items:flex-end">'), iB = h.indexOf('<div class="board">');
+    if (iHead < 0 || iB < iHead) return h;
+    const iDet = h.indexOf('<div class="card col" style="flex:1 1 300px', iB), end = h.lastIndexOf('</div>');
+    const detail = iDet > 0 ? h.slice(iDet, end) : '';
+    const q = (S.q || '').toLowerCase(), all = boardRows();
+    const bySrc = all.filter((r) => (S.src === 'all' || r.src === S.src) && coPass(r));
+    const rows = bySrc.filter((r) => lTab(r, S.tab) && (!q || (r.no + ' ' + r.who + ' ' + r.stop).toLowerCase().indexOf(q) >= 0));
+    const sel = all.filter((r) => r.key === S.lsel)[0] || rows[0] || all[0];
+    const tabs = [['all', tr3('Все', 'All', 'Hammasi')], ['risk', tr3('Риск опоздать', 'At risk', 'Kechikish xavfi')], ['ns', 'Upcoming'], ['dp', 'Dispatched'], ['transit', 'In transit'], ['dn', 'Delivered']];
+    const note = (rlLive() ? tr3('Amazon: из вашего Relay', 'Amazon: from your Relay', 'Amazon: Relaydan') : tr3('Amazon: пример, Relay не подключён', 'Amazon: sample, Relay not connected', 'Amazon: namuna')) + ' · ' + (typeof STREET_REAL !== 'undefined' && STREET_REAL ? tr3('Street: ваши грузы', 'Street: your loads', 'Street: sizning yuklaringiz') : tr3('Street: пример', 'Street: sample', 'Street: namuna'));
+    let bz = 1; try { const v = +localStorage.getItem('mz_bz_board'); if (v >= 0.7 && v <= 1.6) bz = v; } catch (e) {}
+    const zbar = '<div class="mzZbar" data-bzv="board" title="' + tr3('Размер доски. Также Ctrl + колесо мыши', 'Board size. Also Ctrl + mouse wheel', 'Doska o\'lchami') + '"><span>' + tr3('Размер', 'Size', 'O\'lcham') + '</span><button data-bz="-">−</button><button data-bz="0">' + Math.round(bz * 100) + '%</button><button data-bz="+">+</button></div>';
+    const head = '<div class="mzHead"><div class="col" style="gap:2px">' + (isWide() ? '' : '<button class="back" data-go="home" aria-label="Назад" style="margin-bottom:8px">' + ic('back', 20, 'var(--text)', 2) + '</button>') + '<h1 class="title">' + tr3('Доска грузов', 'Load board', 'Yuklar doskasi') + '</h1><span class="xs muted">' + note + '</span></div>' +
+      '<div class="mzTools">' + (isWide() ? zbar : '') + '<label class="mzSearch">' + ic('search', 15, 'var(--muted)', 2) + '<input id="q" aria-label="Поиск по грузам" value="' + esc(S.q || '') + '" placeholder="' + tr3('Груз, водитель, трак, город', 'Load, driver, truck, city', 'Yuk, haydovchi, trak') + '"></label>' +
+      '<button class="btn primary" style="height:36px;padding:0 14px;font-size:13.5px" data-act="addload">' + ic('plus', 15, 'currentColor', 2.4) + '&nbsp;' + tr3('Добавить груз', 'Add load', 'Yuk qo\'shish') + '</button></div></div>' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><div class="mzSeg">' + [['all', tr3('Все', 'All', 'Hammasi')], ['amazon', 'Amazon'], ['street', 'Street']].map((s) => '<button class="' + (S.src === s[0] ? 'on' : '') + '" data-src="' + s[0] + '">' + s[1] + '<small>' + (s[0] === 'all' ? all.length : all.filter((r) => r.src === s[0]).length) + '</small></button>').join('') + '</div></div>' +
+      '<div class="mzTabs" role="tablist">' + tabs.map((t) => { const n = bySrc.filter((r) => lTab(r, t[0])).length; return '<button role="tab" class="' + (S.tab === t[0] ? 'on' : '') + (t[0] === 'risk' && n ? ' red' : '') + '" data-tab="' + t[0] + '">' + t[1] + '<span>' + n + '</span></button>'; }).join('') + '</div>';
+    const th = '<div class="mzTH lbH">' + [tr3('Груз', 'Load', 'Yuk'), tr3('Водитель · трак', 'Driver · truck', 'Haydovchi · trak'), tr3('Статус', 'Status', 'Holat'), tr3('Следующий стоп · окно', 'Next stop · window', 'Keyingi stop · oyna'), 'ETA / ' + tr3('ставка', 'rate', 'stavka'), 'GPS'].map((x) => '<span>' + x + '</span>').join('') + '</div>';
+    const tr = rows.map((r) => {
+      const eta = r.src === 'amazon' ? '<div class="mzC"><b>' + esc(r.eta || '—') + '</b>' + (r.verdict ? '<span class="s" style="color:' + (VCOL[r.v] || 'var(--muted)') + '">' + esc(r.verdict) + '</span>' : '') + '</div>' : '<div class="mzC"><b>' + esc(r.eta || '—') + '</b></div>';
+      return '<button class="mzTR lbR' + (sel && sel.key === r.key ? ' on' : '') + '" data-lsel="' + r.key + '">' +
+        '<div class="mzC"><b>' + esc(r.no) + '<span class="mzSrc">' + (r.src === 'amazon' ? 'AMZ' : 'STR') + '</span></b></div>' +
+        '<div class="mzC"><b>' + esc(r.driver && r.driver !== '—' ? r.driver : tr3('Водитель не назначен', 'No driver', 'Haydovchi yo\'q')) + '</b><span class="s">' + (r.truck && r.truck !== '—' ? tr3('Трак ', 'Truck ', 'Trak ') + esc(r.truck) : tr3('трак не указан', 'no truck', 'trak yo\'q')) + '</span></div>' +
+        '<div class="mzC" style="gap:4px"><span class="mzTag"><i style="background:' + (ST_DOT[r.st] || 'var(--faint)') + '"></i>' + (LST[r.st] || ['—'])[0] + '</span>' + (r.risk && r.st !== 'dn' && r.st !== 'cx' ? '<span class="s" style="color:var(--red)">' + ic('warn', 12, 'currentColor', 2.2) + ' ' + tr3('риск опоздать', 'at risk', 'kechikish xavfi') + '</span>' : '') + '</div>' +
+        '<div class="mzC"><b style="font-weight:500" title="' + esc(r.stop || '') + '">' + esc(r.stop || '—') + '</b><span class="s">' + esc(r.appt || '') + '</span></div>' + eta +
+        '<div class="mzC">' + gpsCell(r.truck, r.src === 'amazon' ? r.no : '') + '</div></button>';
+    }).join('');
+    const table = '<div class="mzT" style="flex:999 1 760px;min-width:0">' + th + (tr || '<div class="xs muted" style="padding:18px 14px">' + tr3('Нет грузов под этот фильтр', 'No loads for this filter', 'Bu filtr bo\'yicha yuk yo\'q') + '</div>') + '</div>';
+    return h.slice(0, iHead) + head + '<div class="board" data-bzz="board" style="align-items:flex-start' + (bz !== 1 ? ';zoom:' + bz : '') + '">' + table + detail + '</div>';
+  };
+
+  /* ---------- the Update Board as a table ---------- */
+  const KIND_IC = { w: 'alarm', c: 'phone', r: 'truck', a: 'pin', d: 'doc', i: 'warn', m: 'bell', k: 'check' };
+  const PR = [[tr3('Обычное', 'Normal', 'Oddiy'), 'var(--faint)'], [tr3('Важное', 'Important', 'Muhim'), 'var(--amber)'], [tr3('Срочное', 'Urgent', 'Shoshilinch'), 'var(--red)']];
+  function bzBar42() {
+    let z = 1; try { const v = +localStorage.getItem('mz_bz_ub'); if (v >= 0.7 && v <= 1.6) z = v; } catch (e) {}
+    return { z, html: '<div class="mzZbar" data-bzv="ub" title="' + tr3('Размер таблицы. Также Ctrl + колесо мыши', 'Table size. Also Ctrl + mouse wheel', 'Jadval o\'lchami') + '"><span>' + tr3('Размер', 'Size', 'O\'lcham') + '</span><button data-bz="-">−</button><button data-bz="0">' + Math.round(z * 100) + '%</button><button data-bz="+">+</button></div>' };
+  }
+  function ubRow(t) {
+    const done = t.st === 'd', now = Date.now(), late = !done && t.due && t.due < now;
+    const col = done ? 'var(--mint)' : !t.due || late ? 'var(--red)' : t.due - now <= 36e5 ? 'var(--amber)' : 'var(--mint-t)';
+    const sameZone = t.due && tkHm(t.due, t.tz) === tkHm(t.due, S.tz);
+    const when = done ? '<b style="color:var(--mint-t)">' + tr3('сделано', 'done', 'bajarildi') + '</b>'
+      : !t.due ? '<b style="color:var(--red)">' + tr3('ответить сейчас', 'answer now', 'hozir javob bering') + '</b><span class="s">' + tr3('без времени', 'no time', 'vaqtsiz') + '</span>'
+      : '<b style="color:' + col + '" data-due="' + t.due + '">' + tkLeft(t.due) + '</b><span class="s" title="' + esc(tr3('у вас ', 'yours ', 'sizda ') + tkMine(t.due) + (sameZone ? '' : ' · ' + tr3('у водителя ', 'driver ', 'haydovchi ') + tkHm(t.due, t.tz) + ' ' + tkZone(t.due, t.tz))) + '">' + tr3('у вас ', 'you ', 'siz ') + tkMine(t.due) + '</span>' + (sameZone ? '' : '<span class="s">' + tr3('у водителя ', 'driver ', 'haydovchi ') + tkHm(t.due, t.tz) + ' ' + tkZone(t.due, t.tz) + '</span>');
+    const pr = PR[t.prio] || PR[0], next = (t.prio + 1) % 3;
+    return '<div class="mzTR ubR' + (S.tkSel === t.id ? ' on' : '') + '" id="tk-' + t.id + '" style="border-left-color:' + col + (done ? ';opacity:.55' : '') + '">' +
+      '<div class="mzC">' + when + '</div>' +
+      '<div class="mzC"><b style="font-variant-numeric:tabular-nums">' + esc(t.who) + '</b><span class="s">' + tr3('трак', 'truck', 'trak') + '</span></div>' +
+      '<div class="mzC"><b style="display:flex;align-items:center;gap:7px' + (done ? ';text-decoration:line-through' : '') + '"><span style="color:var(--muted);display:inline-flex">' + ic(KIND_IC[t.kind] || 'check', 15, 'currentColor', 2) + '</span>' + tkLabel(t) + '</b><span class="s">' + (t.by === 'u' ? tr3('добавили вы', 'added by you', 'siz qo\'shdingiz') : tr3('бот нашёл в чате', 'found by the bot', 'bot topdi')) + '</span></div>' +
+      '<div class="mzC"><span style="font-size:13px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="' + esc(t.text || '') + '">' + (t.by === 'a' && t.text ? '«' + esc(t.text) + '»' : '<span class="muted">—</span>') + '</span></div>' +
+      '<div class="mzC"><span class="mzTag"><i style="background:' + pr[1] + '"></i>' + pr[0] + '</span></div>' +
+      '<div class="row" style="gap:6px;justify-content:flex-end">' + (done ? '' :
+        '<button class="mzIB ok" data-tkd="' + t.id + '" title="' + tr3('Готово: бот больше не напомнит', 'Done: the bot stops reminding', 'Tayyor') + '" aria-label="' + tr3('Готово', 'Done', 'Tayyor') + '">' + ic('check', 16, 'currentColor', 2.6) + '</button>' +
+        '<button class="mzIB' + (t.prio ? ' on' : '') + '" data-tki="' + t.id + '" title="' + (next ? tr3('Сделать «', 'Make “', '«') + PR[next][0].toLowerCase() + tr3('»', '”', '» qilish') : tr3('Снять важность', 'Clear importance', 'Muhimlikni olish')) + '" aria-label="' + tr3('Важность', 'Importance', 'Muhimlik') + '">' + ic('star', 15, 'currentColor', 2) + '</button>' +
+        '<button class="mzIB" data-tkx="' + t.id + '" title="' + tr3('Удалить дело', 'Delete', 'O\'chirish') + '" aria-label="' + tr3('Удалить дело', 'Delete', 'O\'chirish') + '">' + ic('x', 15, 'currentColor', 2) + '</button>') + '</div></div>';
+  }
+  VIEWS.ub = function () {
+    const open = tkOpen(), now = Date.now();
+    const late = open.filter((t) => t.due && t.due < now), soon = open.filter((t) => t.due && t.due >= now && t.due - now <= 36e5), imp = open.filter((t) => t.prio >= 1);
+    const done = S.tk.filter((t) => t.st === 'd' && !S.tkOps.x[t.id]), f = S.tkF;
+    const list = (f === 'done' ? done : open.filter((t) => f === 'all' || (f === 'imp' && t.prio >= 1) || (f === 'late' && t.due && t.due < now) || (f === 'soon' && t.due && t.due >= now && t.due - now <= 36e5))).slice().sort((a, b) => (a.due || 0) - (b.due || 0) || b.prio - a.prio);
+    const tabs = [['all', tr3('Открытые', 'Open', 'Ochiq'), open.length], ['late', tr3('Просрочено', 'Late', 'Kechikkan'), late.length, 1], ['soon', tr3('Ближайший час', 'Next hour', 'Keyingi soat'), soon.length], ['imp', tr3('Важные', 'Important', 'Muhim'), imp.length], ['done', tr3('Сделано', 'Done', 'Bajarildi'), done.length]];
+    let tl = false; try { tl = localStorage.getItem('mz_ub_tl') === '1'; } catch (e) {}
+    const groups = f === 'done' ? [['done', tr3('Сделано', 'Done', 'Bajarildi'), 'var(--mint)']] : [['now', tr3('Сейчас и просрочено', 'Now and late', 'Hozir va kechikkan'), 'var(--red)'], ['soon', tr3('В ближайший час', 'Within an hour', 'Bir soat ichida'), 'var(--amber)'], ['later', tr3('Позже', 'Later', 'Keyinroq'), 'var(--mint)']];
+    const th = '<div class="mzTH ubH">' + [tr3('Когда', 'When', 'Qachon'), tr3('Трак', 'Truck', 'Trak'), tr3('Что сделать', 'What to do', 'Nima qilish'), tr3('Водитель написал', 'Driver wrote', 'Haydovchi yozdi'), tr3('Важность', 'Priority', 'Muhimlik'), ''].map((x) => '<span>' + x + '</span>').join('') + '</div>';
+    const body = list.length ? groups.map((g) => { const xs = list.filter((t) => tkBucket(t) === g[0]); return xs.length ? '<div class="mzTG"><i style="background:' + g[2] + '"></i>' + g[1] + ' · ' + xs.length + '</div>' + xs.map(ubRow).join('') : ''; }).join('')
+      : '<div style="padding:22px 14px;text-align:center" class="col"><b>' + (f === 'all' ? tr3('Открытых дел нет', 'No open to-dos', 'Ochiq ish yo\'q') : tr3('Здесь пусто', 'Nothing here', 'Bo\'sh')) + '</b><span class="xs muted" style="margin-top:4px">' + tr3('Бот сам добавит дело, когда водитель попросит разбудить, позвонить, напишет про перерыв, документы или проблему.', 'The bot adds a to-do by itself when a driver asks.', 'Haydovchi so\'raganda bot o\'zi qo\'shadi.') + '</span></div>';
+    const bz = bzBar42();
+    const ops = tkOpsCount();
+    const opsBar = ops ? '<div class="card row" style="position:sticky;bottom:' + (isWide() ? '16px' : '96px') + ';padding:10px 14px;gap:10px;border-color:var(--mint-bd);z-index:5"><span class="col" style="flex:1;gap:2px"><b style="font-size:14px">' + tr3('Изменений: ', 'Changes: ', 'O\'zgarishlar: ') + ops + '</b><span class="xs muted">' + tr3('Отправьте в бот, чтобы он не напоминал о сделанном', 'Send to the bot so it stops reminding', 'Botga yuboring') + '</span></span><button class="btn primary" style="height:36px;font-size:13.5px" data-act="tksave">' + tr3('Сохранить в боте', 'Save in the bot', 'Botda saqlash') + '</button></div>' : '';
+    const drivers = S.ub.length ? '<div class="col" style="gap:8px"><div class="label">' + tr3('Водители', 'Drivers', 'Haydovchilar') + '</div><div class="mzT"><div class="mzTH" style="grid-template-columns:90px minmax(160px,1.4fr) minmax(160px,1.4fr) 110px 96px;min-width:640px">' + [tr3('Трак', 'Truck', 'Trak'), tr3('Последний апдейт', 'Last update', 'Oxirgi apdeyt'), tr3('Водитель писал', 'Driver wrote', 'Haydovchi yozdi'), tr3('Открыто дел', 'Open to-dos', 'Ochiq ishlar'), ''].map((x) => '<span>' + x + '</span>').join('') + '</div>' +
+      S.ub.map((u) => { const n = open.filter((t) => t.who === u.who).length; return '<div class="mzTR" style="grid-template-columns:90px minmax(160px,1.4fr) minmax(160px,1.4fr) 110px 96px;min-width:640px"><div class="mzC"><b>' + esc(u.who) + '</b>' + (u.flag === 'r' ? '<span class="s" style="color:var(--red)">' + tr3('тревога', 'alarm', 'xavf') + '</span>' : u.flag === 'w' ? '<span class="s" style="color:var(--amber)">' + tr3('ждёт ответа', 'waiting', 'javob kutmoqda') + '</span>' : '') + '</div>' +
+        '<div class="mzC"><span style="font-size:13px">' + (u.updText ? esc(u.updText) : '—') + '</span><span class="s">' + (u.upd ? tkAgo(u.upd) : '') + '</span></div><div class="mzC"><span style="font-size:13px;color:var(--sub)">' + (u.drvText ? '«' + esc(u.drvText) + '»' : '—') + '</span><span class="s">' + (u.drv ? tkAgo(u.drv) : '') + '</span></div>' +
+        '<span style="color:' + (n ? 'var(--amber)' : 'var(--muted)') + '">' + n + '</span><button class="btn" style="height:30px;font-size:12px;padding:0 10px" data-tkwho="' + esc(u.who) + '">' + ic('plus', 13, 'currentColor', 2.4) + '&nbsp;' + tr3('Дело', 'To-do', 'Ish') + '</button></div>'; }).join('') + '</div></div>' : '';
+    const orig = vUb(), iForm = orig.indexOf('<div class="card col" id="tkform"');
+    const tail = iForm >= 0 ? orig.slice(iForm) : '';
+    return '<div class="mzHead"><div class="col" style="gap:2px"><h1 class="title">Update Board</h1><span class="xs muted">' + tr3('Дела по водителям. Бот находит их в сообщениях и напоминает за 10 минут и в срок.', 'To-dos per driver. The bot finds them in messages and reminds 10 minutes before and on time.', 'Haydovchilar bo\'yicha ishlar.') + ' ' + (S.tkReal ? tr3('Данные на ', 'Data as of ', 'Ma\'lumot: ') + tkHm(S.tkAt, S.tz) : tr3('Сейчас пример данных.', 'Sample data for now.', 'Hozir namuna.')) + '</span></div>' +
+      '<div class="mzTools"><button class="btn" style="height:34px;font-size:13px;padding:0 12px' + (tl ? ';border-color:var(--mint-bd);color:var(--mint-t)' : '') + '" data-ubtl="1">' + ic('clock', 15, 'currentColor', 2) + '&nbsp;' + tr3('Таймлайн 12 ч', '12 h timeline', '12 soat') + '</button>' + bz.html + '</div></div>' +
+      '<div class="mzTabs" role="tablist">' + tabs.map((t) => '<button role="tab" class="' + (f === t[0] ? 'on' : '') + (t[3] && t[2] ? ' red' : '') + '" data-tkf="' + t[0] + '">' + t[1] + '<span>' + t[2] + '</span></button>').join('') + '</div>' +
+      '<div class="col" data-bzz="ub" style="gap:12px' + (bz.z !== 1 ? ';zoom:' + bz.z : '') + '">' + (tl ? tkRadar() : '') + '<div class="mzT">' + th + body + '</div></div>' +
+      opsBar + drivers + tail;
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-ubtl]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { localStorage.setItem('mz_ub_tl', localStorage.getItem('mz_ub_tl') === '1' ? '0' : '1'); } catch (x) {}
+    render();
+  }, true);
+  setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.ubR [data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
