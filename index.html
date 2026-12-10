@@ -7763,7 +7763,7 @@ opsTourStart = function () {
   try { localStorage.setItem('mz_tour_done', '1'); } catch (e) {}
   const old = document.getElementById('mzTourMap'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', tourSheet());
-  try { translateDom(document.getElementById('mzTourMap')); } catch (e) {}
+  try { if (S.lang !== 'ru') translateDom(document.getElementById('mzTourMap')); } catch (e) {}
 };
 VIEWS.tour = () => { setTimeout(opsTourStart, 0); return VIEWS.home(); };
 document.addEventListener('click', (e) => {
@@ -8284,6 +8284,277 @@ document.addEventListener('click', (e) => {
     });
     return r;
   };
+})();
+
+
+/* ===== v2026-12-10: Ctrl+click opens a function in its own window, clear Update Board, board size (zoom only the board),
+   sliding pill in menus, nicer loaders, full trial for one client (trf=1), owner analytics link ===== */
+(function () {
+  const Q41 = new URLSearchParams(location.search);
+  const SOLO = Q41.get('solo') === '1';
+  /* full trial: the bot sends trf=1 (with tr = end time and td = days) for a client who gets every function in the trial */
+  S.trf = Q41.get('trf') === '1';
+  const st = document.createElement('style');
+  st.textContent =
+    /* separate window: only the function, no side menu and no bottom tabs */
+    'html.mz-solo .app .side,html.mz-solo .tabbar{display:none!important}html.mz-solo .app .content{max-width:none!important;padding-bottom:28px!important}' +
+    '.mzSoloBar{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}' +
+    '.mzSoloBar b{font-size:15px}.mzSoloBar .xs{margin-left:auto}' +
+    /* board size */
+    '.mzZbar{display:inline-flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--card);align-self:flex-end}' +
+    '.mzZbar span{font-size:12px;color:var(--muted);padding:0 6px}.mzZbar button{height:30px;min-width:34px;padding:0 8px;border-radius:8px;border:0;background:var(--raised);color:var(--text);font-weight:700;font-size:14px}' +
+    '.mzZbar button[data-bz="0"]{min-width:56px;font-size:12px;font-variant-numeric:tabular-nums}.mzZbar button:hover{background:var(--line)}' +
+    '.mzZoom{transform-origin:0 0}' +
+    /* Update Board: radar legend, pins, cards */
+    '.mzLeg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}.mzLeg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}' +
+    '.mzPin{position:absolute;display:flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:12px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--input);color:var(--text);cursor:pointer;transition:transform .15s,box-shadow .15s}' +
+    '.mzPin:hover{z-index:3;box-shadow:0 6px 18px -6px rgba(0,0,0,.6)}.mzPin small{font-weight:500;color:var(--muted);font-size:11px}' +
+    '.mzPin.on small{color:inherit;opacity:.8}' +
+    '.mzTkTimes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}' +
+    '.mzTkTimes>div{padding:8px 10px;border-radius:12px;background:var(--input);display:flex;flex-direction:column;gap:2px}' +
+    '.mzTkTimes span{font-size:11px;color:var(--muted)}.mzTkTimes b{font-size:17px;font-variant-numeric:tabular-nums}' +
+    '.mzTkState{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;flex:none}' +
+    /* sliding pill (side menu and section tabs) */
+    'aside.side nav,.mzsec{position:relative}aside.side nav>button,.mzsec>button{position:relative;z-index:1}' +
+    '.mzPill{position:absolute;z-index:0;border-radius:12px;pointer-events:none;background:linear-gradient(90deg,rgba(61,220,151,.20),rgba(61,220,151,.05));box-shadow:inset 0 0 0 1px rgba(61,220,151,.28);transition:transform .38s cubic-bezier(.3,1.3,.5,1),width .38s cubic-bezier(.3,1.3,.5,1),height .38s}' +
+    'aside.side nav .mzPill::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:3px;border-radius:3px;background:var(--mint);box-shadow:0 0 10px var(--mint)}' +
+    '.mzsec .mzPill{border-radius:11px;background:var(--mint-bg);box-shadow:inset 0 0 0 1px var(--mint-bd)}' +
+    'html[data-theme="light"] .mzPill{background:linear-gradient(90deg,rgba(20,148,95,.16),rgba(20,148,95,.04))}' +
+    '#app aside.side nav button.mzPillOn,#app .mzsec button.mzPillOn{background:transparent!important;box-shadow:none!important}' +
+    /* loaders: gradient ring instead of a flat circle, skeleton shimmer, typing dots */
+    '.mzSpin{border:0!important;background:conic-gradient(from 0deg,transparent 0 20%,var(--mint));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2.5px))}' +
+    '.mzSkel{position:relative;overflow:hidden;background:var(--raised);border-radius:10px}.mzSkel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);animation:mzSk 1.3s infinite}@keyframes mzSk{to{transform:translateX(100%)}}' +
+    '.mzDots{display:inline-flex;gap:4px}.mzDots i{width:6px;height:6px;border-radius:50%;background:var(--mint);animation:mzDt 1s infinite ease-in-out}.mzDots i:nth-child(2){animation-delay:.15s}.mzDots i:nth-child(3){animation-delay:.3s}@keyframes mzDt{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}' +
+    /* a page opens softly */
+    '@keyframes mzIn41{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.mzIn41{animation:mzIn41 .28s ease-out both}' +
+    '@media (prefers-reduced-motion:reduce){.mzPill{transition:none}.mzIn41{animation:none}.mzSkel::after,.mzDots i{animation:none}}';
+  document.head.appendChild(st);
+  if (SOLO) document.documentElement.classList.add('mz-solo');
+
+  /* ---------- 1. Ctrl+click (Cmd+click on Mac) or middle click on any function opens it in its own window ---------- */
+  function viewUrl(v) {
+    const q = new URLSearchParams(location.search);
+    q.set('view', v); q.set('solo', '1');
+    if (S.k) q.set('k', S.k);
+    if (S.api) q.set('api', S.api);
+    if (S.bot && !q.get('bot')) q.set('bot', S.bot);
+    if (S.lang) q.set('lang', S.lang);
+    return location.origin + location.pathname + '?' + q.toString();
+  }
+  function openView(v) {
+    const url = viewUrl(v);
+    /* inside Telegram a second mini-app window is impossible: the function opens in the browser, logged in with the same key */
+    if (tg && tg.initData && tg.platform && tg.platform !== 'unknown' && tg.openLink) {
+      try { tg.openLink(url); toast(tr3('Открываю «' + (VIEW_NAME[v] || v) + '» в отдельном окне браузера', 'Opening “' + v + '” in a separate browser window', '«' + v + '» alohida oynada ochilmoqda')); return; } catch (e) {}
+    }
+    const W = Math.min(1280, (screen.availWidth || 1400) - 60), H = Math.min(920, (screen.availHeight || 900) - 60);
+    const w = window.open(url, 'mz_' + v, 'popup=yes,width=' + W + ',height=' + H + ',left=' + Math.round(((screen.availWidth || W) - W) / 2 + 30) + ',top=40');
+    if (!w) toast(tr3('Браузер не дал открыть окно: разрешите всплывающие окна для этого сайта', 'The browser blocked the window: allow pop-ups for this site', 'Brauzer oynani bloklad: qalqib chiquvchi oynalarga ruxsat bering'));
+    else try { w.focus(); } catch (e) {}
+  }
+  function viewOf(e) {
+    const t = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+    const b = t && t.closest ? t.closest('[data-go]') : null;
+    const v = b && b.dataset.go;
+    return v && VIEWS[v] && v !== 'setup' ? v : '';
+  }
+  document.addEventListener('click', (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return;
+    const v = viewOf(e); if (!v) return;
+    e.preventDefault(); e.stopImmediatePropagation(); openView(v);
+  }, true);
+  document.addEventListener('mousedown', (e) => { if (e.button === 1 && viewOf(e)) e.preventDefault(); }, true);
+  document.addEventListener('auxclick', (e) => {
+    if (e.button !== 1) return;
+    const v = viewOf(e); if (!v) return;
+    e.preventDefault(); e.stopImmediatePropagation(); openView(v);
+  }, true);
+
+  /* ---------- 2. Update Board: every mark says what it is ---------- */
+  const TK_SHORT = { w: ['Разбудить', 'Wake up', 'Uyg\'otish'], c: ['Позвонить', 'Call', 'Qo\'ng\'iroq'], r: ['Снова на линии', 'Back on duty', 'Qayta ishda'], a: ['Appointment', 'Appointment', 'Appointment'], d: ['Документы', 'Papers', 'Hujjatlar'], i: ['Проблема', 'Problem', 'Muammo'], m: ['Напомнить', 'Remind', 'Eslatish'], k: ['Дело', 'To-do', 'Ish'] };
+  const PRIO41 = [['Обычное', 'Normal', 'Oddiy', '#8C9AB5'], ['Важное', 'Important', 'Muhim', 'var(--amber)'], ['Срочное', 'Urgent', 'Shoshilinch', 'var(--red)']];
+  const short = (t) => { const s = TK_SHORT[t.kind] || TK_SHORT.k; return tr3(s[0], s[1], s[2]); };
+  const prioName = (p) => { const x = PRIO41[p] || PRIO41[0]; return tr3(x[0], x[1], x[2]); };
+  const prioCol = (p) => (PRIO41[p] || PRIO41[0])[3];
+  const pinText = (t) => TK_KIND[t.kind][1] + ' ' + t.who + ' ' + short(t) + ' ' + tkHm(t.due, S.tz);
+
+  tkRadar = function () {
+    const now = Date.now(), span = 12 * 3600000, all = tkOpen(), open = all.filter((t) => t.due);
+    const noTime = all.length - open.length, beyond = open.filter((t) => t.due > now + span).length;
+    const step = (isWide() ? 2 : 3) * 3600000, first = Math.ceil(now / 3600000) * 3600000;
+    let ticks = '<span style="position:absolute;left:0;top:0;bottom:22px;border-left:2px solid var(--mint)"></span><span class="xs" style="position:absolute;left:0;bottom:0;color:var(--mint-t);font-weight:700">' + tr3('сейчас ', 'now ', 'hozir ') + tkHm(now, S.tz) + '</span>';
+    for (let ms = first; ms <= now + span; ms += 3600000) {
+      const x = (ms - now) / span * 100;
+      if (x < 14 || Math.round((ms - first) / 3600000) % (step / 3600000)) continue;
+      ticks += '<span style="position:absolute;left:' + x + '%;top:0;bottom:22px;border-left:1px dashed var(--line)"></span><span class="xs" style="position:absolute;left:' + x + '%;bottom:0;transform:translateX(' + (x > 94 ? '-100%' : '-50%') + ');color:var(--muted)">' + tkHm(ms, S.tz) + '</span>';
+    }
+    /* lanes by real label width, so labels never overlap */
+    const trackPx = Math.max(260, (isWide() ? window.innerWidth - 340 : window.innerWidth - 64)) / (bzGet('ub') || 1), laneEnd = [], laneOf = {};
+    const inSpan = open.filter((t) => t.due <= now + span).sort((a, b) => a.due - b.due);
+    inSpan.forEach((t) => {
+      const w = (pinText(t).length * 6.6 + 26) / trackPx * 100;
+      const x = Math.max(0, Math.min(1, (t.due - now) / span)) * 100, l0 = x < 7 ? x : (x > 93 ? x - w : x - w / 2);
+      let lane = laneEnd.findIndex((e) => e + 0.8 < l0); if (lane < 0) { lane = laneEnd.length; laneEnd.push(0); }
+      laneEnd[lane] = l0 + w; laneOf[t.id] = lane;
+    });
+    const lanes = Math.max(2, laneEnd.length);
+    const pins = inSpan.map((t) => {
+      const x = Math.max(0, Math.min(1, (t.due - now) / span)) * 100, late = t.due < now, col = late ? 'var(--red)' : prioCol(t.prio), on = S.tkSel === t.id;
+      const tip = tr3('Трак ', 'Truck ', 'Trak ') + t.who + ' · ' + TK_KIND[t.kind][0] + ' · ' + tkHm(t.due, S.tz) + ' ' + tr3('у вас', 'yours', 'sizda') + ' (' + tkLeft(t.due) + ')' + (t.text ? ' · «' + t.text + '»' : '');
+      return '<button class="mzPin' + (on ? ' on' : '') + '" data-tksel="' + t.id + '" title="' + esc(tip) + '" style="left:' + x + '%;top:' + (6 + (laneOf[t.id] || 0) * 30) + 'px;transform:translateX(' + (x < 7 ? '0' : (x > 93 ? '-100%' : '-50%')) + ');border:1.5px solid ' + col + (on ? ';background:' + col + ';color:#0B1210' : '') + '">' +
+        TK_KIND[t.kind][1] + ' <b>' + esc(t.who) + '</b> ' + esc(short(t)) + ' <small>' + tkHm(t.due, S.tz) + '</small></button>';
+    }).join('');
+    const extra = [beyond ? tr3('позже 12 ч: ', 'after 12 h: ', '12 soatdan keyin: ') + beyond : '', noTime ? tr3('без времени: ', 'no time: ', 'vaqtsiz: ') + noTime : ''].filter(Boolean).join(' · ');
+    return '<!--mzZ0--><div class="card col" id="mzRadar" style="padding:14px 16px 10px;border-radius:18px;gap:8px">' +
+      '<div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><span class="label">' + tr3('Следующие 12 часов · ваше время', 'Next 12 hours · your time', 'Keyingi 12 soat · sizning vaqtingiz') + '</span><span class="xs muted">' + extra + '</span></div>' +
+      '<div class="mzLeg"><span><i style="background:var(--red)"></i>' + tr3('просрочено или срочное', 'late or urgent', 'kechikkan yoki shoshilinch') + '</span><span><i style="background:var(--amber)"></i>' + tr3('важное', 'important', 'muhim') + '</span><span><i style="background:#8C9AB5"></i>' + tr3('обычное', 'normal', 'oddiy') + '</span><span>' + tr3('Метка: трак · что сделать · время. Нажмите — покажу дело', 'Label: truck · what to do · time. Tap to see the to-do', 'Belgi: trak · nima qilish · vaqt. Bosing — ishni ko\'rsataman') + '</span></div>' +
+      (inSpan.length ? '<div style="position:relative;height:' + (30 + lanes * 30) + 'px">' + ticks + pins + '</div>' : '<div class="xs muted" style="padding:6px 0">' + tr3('В ближайшие 12 часов дел со временем нет', 'No timed to-dos in the next 12 hours', 'Keyingi 12 soatda vaqtli ish yo\'q') + '</div>') + '</div>';
+  };
+
+  tkCard = function (t) {
+    const done = t.st === 'd', late = !done && t.due && t.due < Date.now(), col = done ? 'var(--mint)' : (late ? 'var(--red)' : prioCol(t.prio));
+    const sameZone = t.due && tkHm(t.due, t.tz) === tkHm(t.due, S.tz);
+    const state = done ? ['✓ ' + tr3('сделано', 'done', 'bajarildi'), 'var(--mint-t)', 'var(--mint-bg)']
+      : !t.due ? [tr3('ответить сейчас', 'answer now', 'hozir javob bering'), 'var(--red)', 'var(--red-bg)']
+      : late ? [tkLeft(t.due), 'var(--red)', 'var(--red-bg)']
+      : [tkLeft(t.due), t.due - Date.now() <= 3600000 ? 'var(--amber)' : 'var(--mint-t)', t.due - Date.now() <= 3600000 ? 'var(--amber-bg)' : 'var(--mint-bg)'];
+    const times = !t.due ? '' : '<div class="mzTkTimes">' +
+      (sameZone
+        ? '<div><span>' + tr3('Время (у вас и у водителя)', 'Time (yours and driver\'s)', 'Vaqt (sizda va haydovchida)') + '</span><b>' + tkMine(t.due) + '</b></div>'
+        : '<div><span>' + tr3('У вас', 'Your time', 'Sizda') + '</span><b>' + tkMine(t.due) + '</b></div><div><span>' + tr3('У водителя', 'Driver\'s time', 'Haydovchida') + (t.sure ? '' : ' · ' + tr3('пояс примерный', 'zone assumed', 'mintaqa taxminiy')) + '</span><b>' + tkHm(t.due, t.tz) + ' <small class="xs muted">' + tkZone(t.due, t.tz) + '</small></b></div>') + '</div>';
+    const nextPrio = (t.prio + 1) % 3;
+    const prioBtn = nextPrio === 0 ? '☆ ' + tr3('Снять важность', 'Clear importance', 'Muhimlikni olib tashlash') : '★ ' + tr3('Сделать «' + PRIO41[nextPrio][0].toLowerCase() + '»', 'Make “' + PRIO41[nextPrio][1].toLowerCase() + '”', '«' + PRIO41[nextPrio][2].toLowerCase() + '» qilish');
+    return '<div class="card col" id="tk-' + t.id + '" style="padding:14px;border-radius:16px;gap:10px;border-left:4px solid ' + col + (S.tkSel === t.id ? ';box-shadow:0 0 0 2px ' + col : '') + (done ? ';opacity:.6' : '') + '">' +
+      '<div class="row" style="gap:12px;align-items:flex-start"><span class="icon" style="width:40px;height:40px;border-radius:12px;background:var(--raised);font-size:20px;flex:none">' + TK_KIND[t.kind][1] + '</span>' +
+        '<div class="col" style="flex:1;min-width:0;gap:6px"><b style="font-size:15px;line-height:1.3' + (done ? ';text-decoration:line-through' : '') + '">' + tkLabel(t) + '</b>' +
+          '<div class="wrap" style="gap:6px;align-items:center"><span class="mzTkState" style="color:' + state[1] + ';background:' + state[2] + '"' + (t.due && !done ? ' data-due="' + t.due + '"' : '') + '>' + state[0] + '</span><span class="chip c-gray" title="' + tr3('Трак', 'Truck', 'Trak') + '">' + ic('truck', 12) + '&nbsp;' + tr3('Трак ', 'Truck ', 'Trak ') + esc(t.who) + '</span>' +
+          (done ? '' : '<span class="chip" title="' + tr3('Важность дела', 'Importance', 'Muhimlik') + '" style="border-color:' + prioCol(t.prio) + ';color:' + prioCol(t.prio) + '">' + prioName(t.prio) + '</span>') +
+          '</div><span class="xs muted">' + (t.by === 'u' ? '✍️ ' + tr3('добавили вы', 'added by you', 'siz qo\'shdingiz') : '🤖 ' + tr3('бот нашёл в чате водителя', 'found by the bot in the driver chat', 'bot haydovchi chatidan topdi')) + '</span></div></div>' +
+      times +
+      (t.by === 'a' && t.text ? '<div class="small" style="padding:9px 12px;border-radius:12px;background:var(--input);color:var(--sub);line-height:1.45"><span class="xs muted">' + tr3('Водитель написал', 'The driver wrote', 'Haydovchi yozdi') + ':</span> «' + esc(t.text) + '»</div>' : '') +
+      (done ? '' : '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" style="height:38px;font-size:13px;flex:1 1 110px;white-space:nowrap" data-tkd="' + t.id + '" title="' + tr3('Отметить сделанным: бот больше не напомнит', 'Mark done: the bot stops reminding', 'Bajarildi: bot boshqa eslatmaydi') + '">' + ic('check', 16, 'currentColor', 2.4) + '&nbsp;' + tr3('Готово', 'Done', 'Tayyor') + '</button>' +
+        '<button class="btn" style="height:38px;font-size:13px;flex:1 1 140px;white-space:nowrap" data-tki="' + t.id + '">' + prioBtn + '</button>' +
+        '<button class="btn" style="height:38px;width:44px;padding:0;flex:none" data-tkx="' + t.id + '" title="' + tr3('Удалить дело', 'Delete the to-do', 'Ishni o\'chirish') + '" aria-label="' + tr3('Удалить дело', 'Delete the to-do', 'Ishni o\'chirish') + '">' + ic('x', 16) + '</button></div>') +
+    '</div>';
+  };
+  /* the countdown chip keeps its own text when the 30-second timer refreshes it */
+  setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.mzTkState[data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
+
+  /* ---------- 3. Board size: only the board grows or shrinks, not the whole window ---------- */
+  const BZ = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6];
+  function bzGet(v) { try { const z = +localStorage.getItem('mz_bz_' + v); return BZ.indexOf(z) >= 0 ? z : 1; } catch (e) { return 1; } }
+  function bzSet(v, z) { try { localStorage.setItem('mz_bz_' + v, String(z)); } catch (e) {} }
+  function bzBar(v) {
+    const z = bzGet(v);
+    return '<div class="mzZbar" data-bzv="' + v + '" title="' + tr3('Размер борда. Также Ctrl + колесо мыши над бордом', 'Board size. Also Ctrl + mouse wheel over the board', 'Bord o\'lchami. Ctrl + sichqoncha g\'ildiragi ham ishlaydi') + '"><span>' + tr3('Размер борда', 'Board size', 'Bord o\'lchami') + '</span><button data-bz="-" aria-label="' + tr3('Меньше', 'Smaller', 'Kichikroq') + '">−</button><button data-bz="0">' + Math.round(z * 100) + '%</button><button data-bz="+" aria-label="' + tr3('Больше', 'Bigger', 'Kattaroq') + '">+</button></div>';
+  }
+  function bzApply(v, z) {
+    bzSet(v, z);
+    document.querySelectorAll('[data-bzz="' + v + '"]').forEach((el) => { el.style.zoom = z === 1 ? '' : String(z); });
+    document.querySelectorAll('.mzZbar[data-bzv="' + v + '"] [data-bz="0"]').forEach((el) => { el.textContent = Math.round(z * 100) + '%'; });
+    if (v === 'ub') render();  // radar lanes depend on the width
+  }
+  function bzStep(v, dir) {
+    const z = bzGet(v), i = BZ.indexOf(z);
+    bzApply(v, dir === 0 ? 1 : BZ[Math.max(0, Math.min(BZ.length - 1, i + dir))]);
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('[data-bz]'); if (!b) return;
+    const bar = b.closest('[data-bzv]'); if (!bar) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    bzStep(bar.dataset.bzv, b.dataset.bz === '+' ? 1 : (b.dataset.bz === '-' ? -1 : 0));
+  }, true);
+  let wheelAt = 0;
+  document.addEventListener('wheel', (e) => {
+    if (!e.ctrlKey) return;
+    const z = e.target && e.target.closest && e.target.closest('[data-bzz]'); if (!z) return;
+    e.preventDefault();
+    if (Date.now() - wheelAt < 120) return; wheelAt = Date.now();
+    bzStep(z.dataset.bzz, e.deltaY < 0 ? 1 : -1);
+  }, { passive: false, capture: true });
+  /* Update Board: the radar, filters and lanes are one zoomable block; the "new to-do" form stays normal size */
+  const _ub41 = VIEWS.ub;
+  VIEWS.ub = function () {
+    let h = _ub41();
+    const a = h.indexOf('<!--mzZ0-->'), b = h.indexOf('<div class="card col" id="tkform"');
+    if (a < 0 || b < a) return h;
+    const z = bzGet('ub');
+    return h.slice(0, a) + bzBar('ub') + '<div class="col" data-bzz="ub" style="gap:16px' + (z !== 1 ? ';zoom:' + z : '') + '">' + h.slice(a + 11, b) + '</div>' + h.slice(b);
+  };
+
+  /* ---------- 4. trial with every function (one client): nothing is locked in the window ---------- */
+  const _featOn41 = featOn;
+  featOn = function (k) { if (S.trf && inTrial()) return true; return _featOn41(k); };
+  const _lock41 = lock28Apply;
+  lock28Apply = function (root) { if (S.trf) return; return _lock41(root); };
+  const _tb41 = trialBanner;
+  trialBanner = function () {
+    if (!(S.trf && inTrial())) return _tb41();
+    const days = S.td || 7, pct = Math.max(4, Math.min(100, (S.trialUntil - Date.now()) / (days * 864e5) * 100));
+    return '<button class="card col" data-go="pick" style="text-align:left;padding:14px 16px;border-radius:18px;gap:10px;width:100%;border-color:var(--mint-bd);background:radial-gradient(120% 140% at 100% 0%,var(--mint-bg),var(--card))">' +
+      '<span class="row" style="gap:12px;width:100%"><span class="mz-av" style="width:42px;height:42px;border-radius:13px;background:var(--mint-bg);color:var(--mint)">' + ic('gift', 21, 'currentColor', 2) + '</span>' +
+      '<span class="col" style="flex:1;gap:2px;min-width:0"><b style="font-size:15px">' + tr3(days + ' дней бесплатно, все функции включены', days + ' days free, every function on', days + ' kun bepul, barcha funksiyalar yoqilgan') + '</b>' +
+      '<span class="xs muted">' + tr3('Осталось ', 'Left: ', 'Qoldi: ') + trialLeft() + tr3('. Автоответ, голос и тексты брокеру тоже работают.', '. Auto-reply, voice and broker texts work too.', '. Avtojavob, ovoz va brokerga matnlar ham ishlaydi.') + '</span></span></span>' +
+      '<span style="height:6px;border-radius:3px;background:var(--line);overflow:hidden;width:100%"><span style="display:block;height:100%;width:' + pct + '%;background:var(--mint)"></span></span></button>';
+  };
+
+  /* owner: a link to the analytics mini app (admin/), carries the bot address and key */
+  const _side41 = sideExtra;
+  sideExtra = function () {
+    let h = _side41();
+    if (S.plan === 'owner') {
+      const q = new URLSearchParams(); if (S.api) q.set('api', S.api); if (S.k) q.set('k', S.k);
+      h += '<a class="btn" style="height:40px;font-size:13px;display:flex;align-items:center;justify-content:center" target="_blank" rel="noopener" href="admin/?' + q.toString() + '">' + ic('chart', 16, 'currentColor', 2) + '&nbsp;' + tr3('Аналитика (владелец)', 'Analytics (owner)', 'Tahlil (egasi)') + '</a>';
+    }
+    return h;
+  };
+
+  /* ---------- 5. after each render: separate-window bar, board zoom on the load board, hints, sliding pill, soft page entry ---------- */
+  const pillAt = {};
+  function pillRemember() {
+    [['side', 'aside.side nav', '.navbtn.on'], ['sec', '.mzsec', 'button.on']].forEach(([k, c, a]) => {
+      const box = document.querySelector('#app ' + c), on = box && box.querySelector(a);
+      if (on) pillAt[k] = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight, view: S.view };
+    });
+  }
+  function pillPlace() {
+    [['side', 'aside.side nav', '.navbtn.on'], ['sec', '.mzsec', 'button.on']].forEach(([k, c, a]) => {
+      const box = document.querySelector('#app ' + c), on = box && box.querySelector(a);
+      if (!box || !on || box.querySelector('.mzPill')) return;
+      const p = document.createElement('span'); p.className = 'mzPill';
+      const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, from = pillAt[k] || to;
+      p.style.cssText = 'left:0;top:0;width:' + from.w + 'px;height:' + from.h + 'px;transform:translate(' + from.x + 'px,' + from.y + 'px)';
+      box.insertBefore(p, box.firstChild); on.classList.add('mzPillOn');
+      if (from.x !== to.x || from.y !== to.y || from.w !== to.w) requestAnimationFrame(() => requestAnimationFrame(() => { p.style.width = to.w + 'px'; p.style.height = to.h + 'px'; p.style.transform = 'translate(' + to.x + 'px,' + to.y + 'px)'; }));
+      else { p.style.transition = 'none'; }
+    });
+  }
+  let lastView41 = '';
+  const _render41 = render;
+  render = function () {
+    pillRemember();
+    const r = _render41.apply(this, arguments);
+    try {
+      const content = document.querySelector('#app .content');
+      if (SOLO && content && !content.querySelector('.mzSoloBar')) {
+        document.title = 'Modenzo · ' + (VIEW_NAME[S.view] || S.view);
+        content.insertAdjacentHTML('afterbegin', '<div class="mzSoloBar">' + ic(VIEW_ICON[S.view] || 'grid', 18, 'var(--mint)', 2) + '<b>' + esc(VIEW_NAME[S.view] || S.view) + '</b><span class="chip c-gray">' + tr3('отдельное окно', 'separate window', 'alohida oyna') + '</span><span class="xs muted">' + tr3('Ctrl + клик по функции откроет ещё одно окно', 'Ctrl + click on a function opens another window', 'Ctrl + bosish yana bir oyna ochadi') + '</span></div>');
+      }
+      if (S.view === 'board') {
+        const bd = document.querySelector('#app .board');
+        if (bd && !bd.dataset.bzz) {
+          bd.dataset.bzz = 'board'; const z = bzGet('board'); if (z !== 1) bd.style.zoom = String(z);
+          bd.insertAdjacentHTML('beforebegin', '<div class="row" style="justify-content:flex-end">' + bzBar('board') + '</div>');
+        }
+      }
+      if (isWide()) document.querySelectorAll('#app aside.side [data-go], #app .mzsec [data-go]').forEach((b) => { if (!b.title) b.title = tr3('Ctrl + клик — открыть в отдельном окне', 'Ctrl + click: open in a separate window', 'Ctrl + bosish: alohida oynada ochish'); });
+      pillPlace();
+      if (S.view !== lastView41 && content) { content.classList.remove('mzIn41'); void content.offsetWidth; content.classList.add('mzIn41'); }
+      lastView41 = S.view;
+    } catch (e) { console.error('r41', e); }
+    return r;
+  };
+  window.addEventListener('resize', () => { document.querySelectorAll('#app .mzPill').forEach((p) => p.remove()); pillPlace(); });
 })();
 
 

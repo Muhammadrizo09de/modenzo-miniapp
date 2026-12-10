@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Modenzo Аналитика</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070B09;--card:rgba(20,28,24,.72);--card2:#121A16;--line:#22302A;--line2:#1A241F;
+  --text:#ECF3EF;--sub:#C3CEC8;--muted:#8E9C95;--faint:#66736C;
+  --mint:#3DDC97;--mint-t:#5BE3A8;--mint-bg:#0F2A1F;--mint-bd:#1F5A43;
+  --amber:#FFC266;--amber-bg:#2A2010;--red:#FF8A8A;--red-bg:#2A1416;--blue:#9DB8FF;--blue-bg:#141C30;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#F2F5F3;--card:rgba(255,255,255,.85);--card2:#FFFFFF;--line:#DCE3DF;--line2:#E8EDEA;
+  --text:#101714;--sub:#2D3833;--muted:#5C6862;--faint:#86918B;
+  --mint:#14945F;--mint-t:#0E7A4D;--mint-bg:#E3F4EB;--mint-bd:#A6DBC2;
+  --amber:#9A6100;--amber-bg:#FFF4DD;--red:#C2362C;--red-bg:#FDECEA;--blue:#2457C9;--blue-bg:#EAF0FC;color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#F2F5F3;--card:rgba(255,255,255,.85);--card2:#FFFFFF;--line:#DCE3DF;--line2:#E8EDEA;
+  --text:#101714;--sub:#2D3833;--muted:#5C6862;--faint:#86918B;
+  --mint:#14945F;--mint-t:#0E7A4D;--mint-bg:#E3F4EB;--mint-bd:#A6DBC2;
+  --amber:#9A6100;--amber-bg:#FFF4DD;--red:#C2362C;--red-bg:#FDECEA;--blue:#2457C9;--blue-bg:#EAF0FC;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background-image:radial-gradient(900px 500px at 85% -10%,rgba(61,220,151,.10),transparent 60%),radial-gradient(700px 400px at -10% 30%,rgba(61,220,151,.05),transparent 60%);background-attachment:fixed;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;margin:0;letter-spacing:-.01em}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--mint-bg);display:grid;place-items:center;border:1px solid var(--mint-bd)}
+.top .sp{flex:1}
+.muted{color:var(--muted)}.xs{font-size:12px}.sm{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.note{border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.5;border:1px solid var(--amber);background:var(--amber-bg);color:var(--text)}
+.note b{color:var(--amber)}
+.tabs{position:relative;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:15px;background:var(--card);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{position:relative;z-index:1;flex:none;height:38px;padding:0 15px;border-radius:11px;border:0;background:transparent;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap;transition:color .2s}
+.tabs button.on{color:var(--text)}
+.pill{position:absolute;z-index:0;top:4px;height:38px;border-radius:11px;background:var(--mint-bg);box-shadow:inset 0 0 0 1px var(--mint-bd);transition:transform .38s cubic-bezier(.3,1.3,.5,1),width .38s cubic-bezier(.3,1.3,.5,1)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.kpi{display:flex;flex-direction:column;gap:4px}
+.kpi b{font-family:Manrope,Inter,sans-serif;font-size:28px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}
+.h h3{font-size:16px}
+.bars{position:relative;height:190px;display:flex;align-items:flex-end;gap:2px;padding-bottom:22px;border-bottom:1px solid var(--line2)}
+.bars .b{flex:1;position:relative;height:100%;display:flex;align-items:flex-end}
+.bars .b i{display:block;width:100%;background:var(--mint);border-radius:4px 4px 0 0;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+.bars .b:hover i{filter:brightness(1.2)}
+.bars .b em{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:var(--faint);white-space:nowrap}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.hb{display:grid;grid-template-columns:minmax(110px,180px) 1fr 52px;align-items:center;gap:10px;font-size:13px;padding:5px 0}
+.hb .t{height:10px;border-radius:5px;background:var(--line2);overflow:hidden}
+.hb .t i{display:block;height:100%;background:var(--mint);border-radius:0 4px 4px 0;animation:fill .8s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--sub)}
+@keyframes fill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.tip{position:fixed;z-index:30;pointer-events:none;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);display:none;max-width:240px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:hover td{background:rgba(61,220,151,.04)}
+.tscroll{overflow-x:auto}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);white-space:nowrap}
+.c-paid{color:var(--mint-t);background:var(--mint-bg);border-color:var(--mint-bd)}
+.c-trial{color:var(--blue);background:var(--blue-bg);border-color:transparent}
+.c-unpaid{color:var(--red);background:var(--red-bg);border-color:transparent}
+.c-survey{color:var(--amber);background:var(--amber-bg);border-color:transparent}
+.btn{height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--mint-bd)}
+.btn.pri{background:linear-gradient(135deg,#46E3A0,#2CC7B5);color:#04201A;border:0}
+.search{height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card2);padding:0 12px;min-width:220px;flex:1;max-width:320px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line2);font-size:13px;line-height:1.45}
+.li:last-child{border-bottom:0}
+.li .n{flex:none;min-width:34px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.skel{position:relative;overflow:hidden;background:var(--line2);border-radius:12px}
+.skel::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.07),transparent);animation:sk 1.3s infinite}
+@keyframes sk{to{transform:translateX(100%)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card2);border:1px solid var(--line);padding:12px 16px;border-radius:14px;font-size:14px;z-index:40;max-width:min(92vw,440px);box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+.in{animation:in .3s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="tip" id="tip"></div>
+<script>
+(function () {
+'use strict';
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/ /g, ' ');
+const A = { tab: 'over', q: '', data: null, demo: false, why: '', api: '', key: '' };
+
+/* the bot address and key: from the link, or the ones the main window remembered (same site) */
+(function () {
+  const q = new URLSearchParams(location.search);
+  const ok = (a) => /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._\/-]*)?$/.test(a || '');
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('mz_api') || 'null'); } catch (e) {}
+  A.api = ok(q.get('api')) ? q.get('api').replace(/\/$/, '') : (saved && ok(saved.a) ? saved.a.replace(/\/$/, '') : '');
+  A.key = q.get('k') || (saved && saved.k) || '';
+})();
+function headers() { return tg && tg.initData ? { 'X-Init-Data': tg.initData } : { 'X-Win-Key': A.key }; }
+
+/* ---------- example data (shown only while the bot does not answer /api/admin/stats) ---------- */
+function demo() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const now = Date.now(), day = 864e5;
+  const names = [['Atlas Freight', 'Akmal'], ['Silk Road Logistics', 'Dilshod'], ['Bek Trans', 'Bekzod'], ['Navoi Express', 'Javlon'], ['Samarqand Carriers', 'Otabek'], ['Tashkent Line', 'Sardor'], ['Fergana Haul', 'Ulugbek'], ['Andijan Go', 'Jasur'], ['Bukhara Move', 'Farrukh'], ['Khiva Cargo', 'Shoxrux']];
+  const sts = ['paid', 'paid', 'trial', 'paid', 'trial', 'unpaid', 'survey', 'paid', 'trial', 'paid'];
+  const clients = names.map((n, i) => ({
+    id: 1000 + i, name: n[1], company: n[0], status: sts[i], plan: sts[i] === 'paid' ? (i % 3 ? 'Старт' : 'Про') : '',
+    drivers: 3 + Math.round(rnd() * 25), trial_until: sts[i] === 'trial' ? now + Math.round((1 + rnd() * 5) * day) : 0, full_trial: false,
+    last_seen: now - Math.round(rnd() * 3 * day), opens_7d: Math.round(5 + rnd() * 60), ai_7d: Math.round(rnd() * 90), errors_7d: Math.round(rnd() * rnd() * 6),
+    mrr: sts[i] === 'paid' ? Math.round(80 + rnd() * 400) : 0,
+  }));
+  const daily = Array.from({ length: 14 }, (_, i) => { const d = new Date(now - (13 - i) * day); return { d: d.toISOString().slice(0, 10), active: Math.round(4 + rnd() * 6 + i * .3), opens: Math.round(20 + rnd() * 40 + i * 2), ai: Math.round(30 + rnd() * 70), errors: Math.round(rnd() * 4) }; });
+  return {
+    as_of: now, clients, daily,
+    funnel: { opened: 64, survey: 31, trial: 18, paid: 6 },
+    features: [['Доска грузов', 412], ['Update Board', 365], ['ИИ-помощник', 290], ['Слежение (карта)', 251], ['Апдейты по расписанию', 198], ['ETA', 141], ['Диспеч', 120], ['Тексты брокеру', 64], ['Детеншен', 37], ['Relay в Chrome', 22]].map((x) => ({ name: x[0], uses: x[1] })),
+    support: [
+      { q: 'Как подключить Amazon Relay?', n: 9, ext: true }, { q: 'Почему бот не видит трак в Samsara?', n: 7, ext: false },
+      { q: 'Как добавить бота в группу водителя?', n: 6, ext: false }, { q: 'Не приходят апдейты в 08:00', n: 4, ext: false },
+      { q: 'Сколько стоит подписка на 15 водителей?', n: 4, ext: false }, { q: 'Где скачать расширение?', n: 3, ext: true },
+    ],
+    errors: [
+      { at: now - 2 * 36e5, where: 'Доска грузов', msg: 'нет ответа от бота за 6 с', client: 'Atlas Freight' },
+      { at: now - 9 * 36e5, where: 'Слежение', msg: 'ELD Motive: ключ устарел', client: 'Bek Trans' },
+      { at: now - 30 * 36e5, where: 'ИИ-помощник', msg: 'лимит вопросов в день', client: 'Fergana Haul' },
+    ],
+  };
+}
+
+async function load() {
+  render();
+  if (!A.api) { A.why = 'окно не знает адрес бота (откройте его кнопкой владельца в боте)'; useDemo(); return; }
+  try {
+    const c = new AbortController(); const t = setTimeout(() => c.abort(), 8000);
+    const r = await fetch(A.api + '/api/admin/stats', { headers: headers(), signal: c.signal }); clearTimeout(t);
+    if (r.status === 403 || r.status === 401) { A.why = 'бот ответил «нет доступа»: аналитика открыта только владельцу'; useDemo(); return; }
+    if (!r.ok) { A.why = r.status === 404 ? 'в боте ещё нет адреса /api/admin/stats' : 'бот ответил ошибкой ' + r.status; useDemo(); return; }
+    const j = await r.json(); if (!j || !Array.isArray(j.clients)) throw new Error('bad');
+    A.data = j; A.demo = false; render();
+  } catch (e) { A.why = 'бот не отвечает'; useDemo(); }
+}
+function useDemo() { A.data = demo(); A.demo = true; render(); }
+
+/* ---------- views ---------- */
+const TABS = [['over', 'Обзор'], ['clients', 'Клиенты'], ['feat', 'Функции'], ['support', 'Поддержка'], ['errors', 'Ошибки']];
+const STATUS = { paid: ['Платит', 'c-paid', '●'], trial: ['Пробный', 'c-trial', '◐'], unpaid: ['Не оплачено', 'c-unpaid', '!'], survey: ['Опрос', 'c-survey', '…'] };
+const ago = (ms) => { const m = Math.max(0, Math.round((Date.now() - ms) / 6e4)); return m < 60 ? m + ' мин назад' : m < 1440 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн назад'; };
+const left = (ms) => { const h = Math.round((ms - Date.now()) / 36e5); return h <= 0 ? 'закончился' : h < 48 ? 'ещё ' + h + ' ч' : 'ещё ' + Math.round(h / 24) + ' дн'; };
+
+function skeleton() {
+  return '<div class="kpis">' + '<div class="card skel" style="height:86px"></div>'.repeat(5) + '</div><div class="grid2"><div class="card skel" style="height:260px"></div><div class="card skel" style="height:260px"></div></div>';
+}
+function kpis(d) {
+  const c = d.clients, paid = c.filter((x) => x.status === 'paid'), trial = c.filter((x) => x.status === 'trial');
+  const act7 = c.filter((x) => Date.now() - x.last_seen < 7 * 864e5).length, mrr = paid.reduce((s, x) => s + (x.mrr || 0), 0);
+  const k = [['Клиенты', c.length, 'всего в боте'], ['Платят', paid.length, 'из ' + c.length], ['На пробном', trial.length, 'сейчас'], ['Доход в месяц', '$' + fmt(mrr), 'по оплаченным'], ['Активны за 7 дней', act7, 'открывали окно']];
+  return '<div class="kpis">' + k.map((x) => '<div class="card kpi in"><span>' + x[0] + '</span><b>' + x[1] + '</b><span class="xs">' + x[2] + '</span></div>').join('') + '</div>';
+}
+function activity(d) {
+  const max = Math.max(1, ...d.daily.map((x) => x.active));
+  return '<div class="card in"><div class="h"><h3>Активные клиенты по дням</h3><span class="xs muted">14 дней · наведите на столбик</span></div><div class="bars">' +
+    d.daily.map((x, i) => '<div class="b" data-tip="' + esc(x.d + ': активных клиентов ' + x.active + ', открытий окна ' + x.opens + ', вопросов ИИ ' + x.ai + ', ошибок ' + x.errors) + '"><i style="height:' + Math.max(2, x.active / max * 100) + '%;animation-delay:' + i * 30 + 'ms"></i>' + (i % 2 === 0 || i === d.daily.length - 1 ? '<em>' + x.d.slice(8, 10) + '.' + x.d.slice(5, 7) + '</em>' : '') + '</div>').join('') + '</div></div>';
+}
+function funnel(d) {
+  const f = d.funnel, st = [['Открыли бота', f.opened], ['Прошли опрос', f.survey], ['Начали пробный', f.trial], ['Оплатили', f.paid]];
+  return '<div class="card in"><div class="h"><h3>Воронка</h3><span class="xs muted">от открытия до оплаты</span></div>' +
+    st.map((x, i) => '<div class="hb" data-tip="' + esc(x[0] + ': ' + x[1] + (i ? ' (' + Math.round(x[1] / Math.max(1, st[i - 1][1]) * 100) + '% от прошлого шага)' : '')) + '"><span>' + x[0] + '</span><span class="t"><i style="width:' + (x[1] / Math.max(1, f.opened) * 100) + '%;animation-delay:' + i * 80 + 'ms"></i></span><span class="v">' + x[1] + '</span></div>').join('') +
+    '<div class="xs muted" style="margin-top:8px">Из открывших оплатили ' + Math.round(f.paid / Math.max(1, f.opened) * 100) + '%. Самый большой провал: ' + (() => { let w = 1, wl = 1; for (let i = 1; i < st.length; i++) { const r = st[i][1] / Math.max(1, st[i - 1][1]); if (r < w) { w = r; wl = i; } } return st[wl - 1][0].toLowerCase() + ' → ' + st[wl][0].toLowerCase(); })() + '.</div></div>';
+}
+function vOver(d) {
+  const risky = d.clients.filter((x) => x.status === 'trial' && x.trial_until - Date.now() < 2 * 864e5).concat(d.clients.filter((x) => x.status === 'unpaid'));
+  return kpis(d) + '<div class="grid2">' + activity(d) + funnel(d) + '</div>' +
+    (risky.length ? '<div class="card in"><div class="h"><h3>Кому написать сегодня</h3><span class="xs muted">пробный кончается или не оплачено</span></div><div class="list">' +
+      risky.map((x) => '<div class="li"><span class="chip ' + STATUS[x.status][1] + '">' + STATUS[x.status][2] + ' ' + STATUS[x.status][0] + '</span><span style="flex:1"><b>' + esc(x.company) + '</b> · ' + esc(x.name) + ' · ' + x.drivers + ' водит.<br><span class="muted xs">' + (x.status === 'trial' ? 'Пробный ' + left(x.trial_until) : 'Подписка не оплачена') + ' · был ' + ago(x.last_seen) + '</span></span></div>').join('') + '</div></div>' : '');
+}
+function vClients(d) {
+  const q = A.q.toLowerCase(), rows = d.clients.filter((x) => !q || (x.company + ' ' + x.name + ' ' + x.id).toLowerCase().indexOf(q) >= 0).sort((a, b) => b.last_seen - a.last_seen);
+  return '<div class="card in"><div class="h" style="flex-wrap:wrap"><h3>Клиенты · ' + d.clients.length + '</h3><input class="search" id="q" placeholder="Компания, имя или ID" value="' + esc(A.q) + '"></div><div class="tscroll"><table><thead><tr><th>Компания</th><th>Статус</th><th>Водителей</th><th>Был</th><th>Открытий 7 дн</th><th>ИИ 7 дн</th><th>Ошибок 7 дн</th><th>$ в месяц</th><th></th></tr></thead><tbody>' +
+    rows.map((x) => '<tr><td><b>' + esc(x.company) + '</b><div class="xs muted">' + esc(x.name) + ' · ID ' + esc(x.id) + '</div></td><td><span class="chip ' + (STATUS[x.status] || STATUS.survey)[1] + '">' + (STATUS[x.status] || STATUS.survey)[2] + ' ' + (STATUS[x.status] || STATUS.survey)[0] + (x.full_trial ? ' · всё' : '') + '</span>' + (x.status === 'trial' ? '<div class="xs muted" style="margin-top:3px">' + left(x.trial_until) + '</div>' : '') + '</td><td>' + x.drivers + '</td><td class="muted">' + ago(x.last_seen) + '</td><td>' + x.opens_7d + '</td><td>' + x.ai_7d + '</td><td style="color:' + (x.errors_7d ? 'var(--red)' : 'var(--muted)') + '">' + x.errors_7d + '</td><td>' + (x.mrr ? '$' + fmt(x.mrr) : '—') + '</td><td>' + (x.status !== 'paid' ? '<button class="btn" data-trial="' + esc(x.id) + '" title="Дать этому клиенту 7 дней бесплатно со всеми функциями">🎁 7 дней всё</button>' : '') + '</td></tr>').join('') +
+    '</tbody></table></div></div>';
+}
+function vFeat(d) {
+  const max = Math.max(1, ...d.features.map((x) => x.uses));
+  return '<div class="card in"><div class="h"><h3>Чем пользуются</h3><span class="xs muted">открытий функции за 7 дней, все клиенты</span></div>' +
+    d.features.slice().sort((a, b) => b.uses - a.uses).map((x, i) => '<div class="hb" data-tip="' + esc(x.name + ': ' + x.uses + ' открытий') + '"><span>' + esc(x.name) + '</span><span class="t"><i style="width:' + (x.uses / max * 100) + '%;animation-delay:' + i * 40 + 'ms"></i></span><span class="v">' + fmt(x.uses) + '</span></div>').join('') +
+    '<div class="xs muted" style="margin-top:10px">Внизу списка то, что люди почти не открывают: это кандидаты на упрощение или на подсказку в первом запуске.</div></div>';
+}
+function vSupport(d) {
+  const ext = d.support.filter((x) => x.ext).reduce((s, x) => s + x.n, 0), all = d.support.reduce((s, x) => s + x.n, 0);
+  return '<div class="card in"><div class="h"><h3>Вопросы в поддержку</h3><span class="xs muted">за 7 дней</span></div>' +
+    (ext ? '<div class="note" style="margin-bottom:10px"><b>Ответ про расширение Chrome:</b> в ' + ext + ' из ' + all + ' ответов ИИ поддержки упоминал расширение. Если клиент не про Amazon Relay, такой ответ не к месту: это чинится в тексте подсказки поддержки в боте.</div>' : '') +
+    '<div class="list">' + d.support.slice().sort((a, b) => b.n - a.n).map((x) => '<div class="li"><span class="n">' + x.n + '</span><span style="flex:1">' + esc(x.q) + (x.ext ? ' <span class="chip c-survey" style="margin-left:6px">ответ про расширение</span>' : '') + '</span></div>').join('') + '</div></div>';
+}
+function vErrors(d) {
+  return '<div class="card in"><div class="h"><h3>Ошибки в окне и боте</h3><span class="xs muted">последние</span></div><div class="list">' +
+    (d.errors.length ? d.errors.map((x) => '<div class="li"><span class="chip c-unpaid">! Ошибка</span><span style="flex:1"><b>' + esc(x.where) + '</b>: ' + esc(x.msg) + '<br><span class="xs muted">' + esc(x.client || '') + ' · ' + ago(x.at) + '</span></span></div>').join('') : '<div class="muted sm">Ошибок нет</div>') + '</div></div>';
+}
+
+function render() {
+  const d = A.data;
+  const body = !d ? skeleton() : ({ over: vOver, clients: vClients, feat: vFeat, support: vSupport, errors: vErrors })[A.tab](d);
+  $('#app').innerHTML =
+    '<div class="top"><span class="logo"><svg width="22" height="22" viewBox="0 0 100 100"><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="74" cy="70" r="7" fill="#3DDC97"/></svg></span><div><h1 style="font-size:20px">Аналитика Modenzo</h1><div class="xs muted">Только для владельца' + (d && d.as_of ? ' · данные на ' + new Date(d.as_of).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '') + '</div></div><span class="sp"></span><button class="btn" data-act="reload">Обновить</button></div>' +
+    (A.demo ? '<div class="note"><b>Это пример данных, не ваши цифры.</b> Причина: ' + esc(A.why) + '. Настоящие цифры появятся, когда бот начнёт отдавать <code>/api/admin/stats</code> (формат описан в <code>admin/README.md</code>).</div>' : '') +
+    '<div class="tabs" id="tabs"><span class="pill" id="pill"></span>' + TABS.map((t) => '<button data-tab="' + t[0] + '" class="' + (A.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>' + body;
+  pill(false);
+  const q = $('#q'); if (q) q.addEventListener('input', (e) => { A.q = e.target.value; const pos = e.target.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
+}
+let pillPrev = null;
+function pill(anim) {
+  const on = document.querySelector('#tabs button.on'), p = $('#pill'); if (!on || !p) return;
+  const to = [on.offsetLeft, on.offsetWidth], from = pillPrev || to;
+  p.style.transition = 'none'; p.style.width = from[1] + 'px'; p.style.transform = 'translateX(' + from[0] + 'px)';
+  if (from[0] !== to[0]) requestAnimationFrame(() => requestAnimationFrame(() => { p.style.transition = ''; p.style.width = to[1] + 'px'; p.style.transform = 'translateX(' + to[0] + 'px)'; }));
+  pillPrev = to;
+}
+function toast(t) { const o = document.querySelector('.toast'); if (o) o.remove(); const d = document.createElement('div'); d.className = 'toast in'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 4200); }
+
+async function giveTrial(id) {
+  const c = A.data.clients.find((x) => String(x.id) === String(id)); if (!c) return;
+  if (!confirm('Дать «' + c.company + '» 7 дней бесплатно со всеми функциями?')) return;
+  if (A.demo) { toast('Это пример: ничего не отправлено. Заработает, когда бот примет /api/admin/trial'); return; }
+  try {
+    const r = await fetch(A.api + '/api/admin/trial', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers()), body: JSON.stringify({ client_id: c.id, days: 7, full: true }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) throw new Error(j.error || r.status);
+    c.status = 'trial'; c.full_trial = true; c.trial_until = j.trial_until || Date.now() + 7 * 864e5; render();
+    toast('Готово: ' + c.company + ' получил 7 дней со всеми функциями');
+  } catch (e) { toast('Не получилось: ' + e.message); }
+}
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('button'); if (!b) return;
+  if (b.dataset.tab) { A.tab = b.dataset.tab; render(); return; }
+  if (b.dataset.act === 'reload') { A.data = null; load(); return; }
+  if (b.dataset.trial) giveTrial(b.dataset.trial);
+});
+const tip = $('#tip');
+document.addEventListener('pointermove', (e) => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { tip.style.display = 'none'; return; }
+  tip.textContent = t.dataset.tip; tip.style.display = 'block';
+  const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+window.addEventListener('resize', () => { pillPrev = null; pill(false); });
+load();
+})();
+</script>
+</body>
+</html>
