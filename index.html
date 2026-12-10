@@ -8783,6 +8783,357 @@ document.addEventListener('click', (e) => {
 })();
 
 
+/* ===== v2026-12-10c: Update Board as a dispatcher spreadsheet (one row per truck): edit every cell, drag rows, paste from Excel,
+   copy back, resize and hide columns, undo. The to-dos from driver chats stay on the second tab. ===== */
+(function () {
+  const KEY = 'mz_ubg1';
+  const ST = [
+    ['rolling', tr3('В пути', 'Rolling', 'Yo\'lda'), 'var(--mint)'],
+    ['pu', tr3('На погрузке', 'At shipper', 'Yuklashda'), 'var(--blue)'],
+    ['del', tr3('На выгрузке', 'At receiver', 'Tushirishda'), 'var(--blue)'],
+    ['break', tr3('Перерыв', 'Break', 'Tanaffus'), 'var(--amber)'],
+    ['reset', tr3('Отдых 10/34', 'Reset 10/34', 'Dam olish 10/34'), 'var(--amber)'],
+    ['avail', tr3('Свободен', 'Available', 'Bo\'sh'), 'var(--violet)'],
+    ['home', tr3('Дома', 'Home time', 'Uyda'), 'var(--faint)'],
+    ['issue', tr3('Проблема', 'Issue', 'Muammo'), 'var(--red)']
+  ];
+  const STM = {}; ST.forEach((s) => { STM[s[0]] = s; });
+  /* columns: key, title, default width, editable, auto (filled by the window) */
+  const COLS = [
+    ['unit', tr3('Трак', 'Truck', 'Trak'), 78, 1],
+    ['driver', tr3('Водитель', 'Driver', 'Haydovchi'), 140, 1],
+    ['status', tr3('Статус', 'Status', 'Holat'), 128, 1],
+    ['load', tr3('Груз #', 'Load #', 'Yuk #'), 110, 1],
+    ['loc', tr3('Где сейчас', 'Location', 'Hozir qayerda'), 190, 1],
+    ['next', tr3('Следующий стоп', 'Next stop', 'Keyingi stop'), 190, 1],
+    ['appt', 'Appt', 104, 1],
+    ['eta', 'ETA', 96, 1],
+    ['upd', tr3('Последний апдейт', 'Last update', 'Oxirgi apdeyt'), 220, 0],
+    ['task', tr3('Ближайшее дело', 'Next to-do', 'Keyingi ish'), 210, 0],
+    ['note', tr3('Заметка', 'Note', 'Izoh'), 240, 1]
+  ];
+  const EDIT = COLS.filter((c) => c[3]).map((c) => c[0]);
+  const norm = (u) => String(u || '').toUpperCase().replace(/\s+/g, '');
+  let G = null, UNDO = [], dragId = '', focusTo = null;
+
+  function load() {
+    try { G = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { G = null; }
+    if (!G || !Array.isArray(G.rows)) { G = { rows: [], w: {}, hide: [], seeded: 0 }; }
+    if (!G.w) G.w = {}; if (!G.hide) G.hide = [];
+    if (!G.rows.length && !G.seeded) { G.rows = seedRows(); G.seeded = Date.now(); G.demo = !(typeof realMode === 'function' && realMode()); save(); }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
+  function snap() { UNDO.push(JSON.stringify(G.rows)); if (UNDO.length > 60) UNDO.shift(); }
+  function undo() { if (!UNDO.length) { toast(tr3('Нечего отменять', 'Nothing to undo', 'Bekor qilinadigan narsa yo\'q')); return; } G.rows = JSON.parse(UNDO.pop()); save(); render(); toast(tr3('Отменено', 'Undone', 'Bekor qilindi')); }
+  const rid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  /* first fill: every truck the window already knows (loads, live GPS, driver chats, to-dos) */
+  function knownUnits() {
+    const m = {};
+    const add = (u, o) => { const k = norm(u); if (!k || k === '—' || k === '?') return; m[k] = Object.assign(m[k] || { unit: String(u).trim() }, Object.fromEntries(Object.entries(o || {}).filter(([, v]) => v))); };
+    (typeof LOADS !== 'undefined' ? LOADS : []).forEach((l) => add(l.truckNo, { driver: l.driver && l.driver !== '—' && !/не назначен/.test(l.driver) ? l.driver : '', load: l.id, next: l.stop, appt: l.appt, eta: l.eta, status: l.st === 'transit' ? 'rolling' : l.st === 'delivered' ? 'avail' : l.st === 'dispatched' ? 'pu' : '' }));
+    (typeof STREET !== 'undefined' ? STREET : []).forEach((l) => { if (l.st !== 'cx' && l.st !== 'dn') add(l.truck, { driver: l.driver, load: l.no, next: ['ns', 'dp', 'pu'].indexOf(l.st) >= 0 ? l.pu : l.del, status: l.st === 'tr' ? 'rolling' : l.st === 'pu' ? 'pu' : l.st === 'dl' ? 'del' : '' }); });
+    (S.live || []).forEach((t) => add(t.unit, { status: t.speed > 2 ? 'rolling' : '' }));
+    (S.ub || []).forEach((u) => add(u.who, {}));
+    (S.tk || []).forEach((t) => add(t.who, {}));
+    return m;
+  }
+  function seedRows() { const m = knownUnits(); return Object.keys(m).map((k) => Object.assign({ id: rid(), unit: '', driver: '', status: '', load: '', loc: '', next: '', appt: '', eta: '', note: '' }, m[k])); }
+  function missingUnits() { const have = {}; G.rows.forEach((r) => { have[norm(r.unit)] = 1; }); const m = knownUnits(); return Object.keys(m).filter((k) => !have[k]).map((k) => m[k]); }
+
+  /* auto cells */
+  function gpsText(r) {
+    const U = norm(r.unit); if (!U) return '';
+    const t = (S.live || []).filter((x) => norm(x.unit) === U)[0]; if (!t) return '';
+    const ts = +t.time || 0, age = ts ? relAgo(ts > 1e12 ? ts / 1000 : ts) : '';
+    return (t.address || (t.lat.toFixed(2) + ', ' + t.lon.toFixed(2))) + (age ? ' · ' + age : '') + ' (' + (t.src === 'relay' ? 'Relay' : t.src === 'phone' ? tr3('телефон', 'phone', 'telefon') : 'ELD') + ')';
+  }
+  function updOf(r) { const U = norm(r.unit); return (S.ub || []).filter((u) => norm(u.who) === U)[0] || null; }
+  function taskOf(r) { const U = norm(r.unit); return tkOpen().filter((t) => norm(t.who) === U).sort((a, b) => (a.due || 0) - (b.due || 0))[0] || null; }
+
+  function visCols() { return COLS.filter((c) => G.hide.indexOf(c[0]) < 0); }
+  function width(c) { return G.w[c[0]] || c[2]; }
+
+  function cellHtml(r, c, i) {
+    const k = c[0];
+    if (k === 'status') {
+      const s = STM[r.status];
+      return '<td class="ugS" style="--sc:' + (s ? s[2] : 'transparent') + '"><select data-g="' + r.id + ':status" aria-label="' + c[1] + '"><option value="">—</option>' + ST.map((x) => '<option value="' + x[0] + '"' + (r.status === x[0] ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></td>';
+    }
+    if (k === 'upd') {
+      const u = updOf(r);
+      return '<td class="ugA" title="' + esc(u ? (u.updText || '') + (u.drvText ? ' | ' + tr3('водитель: ', 'driver: ', 'haydovchi: ') + u.drvText : '') : '') + '">' + (u && u.updText ? '<span class="ugAt">' + (u.upd ? tkAgo(u.upd) : '') + '</span>' + esc(u.updText) : '<span class="muted">—</span>') + '</td>';
+    }
+    if (k === 'task') {
+      const t = taskOf(r);
+      if (!t) return '<td class="ugA"><span class="muted">—</span></td>';
+      const late = t.due && t.due < Date.now(), soon = t.due && t.due - Date.now() <= 36e5;
+      return '<td class="ugA" title="' + esc(tkLabel(t).replace(/<[^>]+>/g, '') + (t.text ? ' · «' + t.text + '»' : '')) + '"><button class="ugDone" data-tkd="' + t.id + '" title="' + tr3('Готово', 'Done', 'Tayyor') + '">' + ic('check', 13, 'currentColor', 2.6) + '</button><b style="color:' + (!t.due || late ? 'var(--red)' : soon ? 'var(--amber)' : 'var(--mint-t)') + '" ' + (t.due ? 'data-due="' + t.due + '"' : '') + '>' + (t.due ? tkLeft(t.due) : tr3('сейчас', 'now', 'hozir')) + '</b> ' + tkLabel(t) + '</td>';
+    }
+    const ph = k === 'loc' ? gpsText(r) : '';
+    return '<td' + (k === 'unit' ? ' class="ugU"' : '') + '><input data-g="' + r.id + ':' + k + '" value="' + esc(r[k] || '') + '"' + (ph ? ' placeholder="' + esc(ph) + '" title="' + esc(tr3('Авто: ', 'Auto: ', 'Avto: ') + ph) + '"' : '') + ' spellcheck="false" autocomplete="off"></td>';
+  }
+
+  function gridHtml() {
+    load();
+    const cols = visCols(), q = (S.ugQ || '').toLowerCase(), f = S.ugF || 'all';
+    const cnt = {}; G.rows.forEach((r) => { cnt[r.status || ''] = (cnt[r.status || ''] || 0) + 1; });
+    const rows = G.rows.filter((r) => f === 'all' || (r.status || '') === f);
+    const miss = missingUnits();
+    let bz = 1; try { const v = +localStorage.getItem('mz_bz_ub'); if (v >= 0.7 && v <= 1.6) bz = v; } catch (e) {}
+    const tools = '<div class="ugBar">' +
+      '<label class="mzSearch" style="min-width:170px;flex:0 1 220px">' + ic('search', 15, 'var(--muted)', 2) + '<input id="ugQ" value="' + esc(S.ugQ || '') + '" placeholder="' + tr3('Найти трак, водителя, груз', 'Find truck, driver, load', 'Trak, haydovchi, yuk') + '"></label>' +
+      '<button class="btn" data-ug="add">' + ic('plus', 15, 'currentColor', 2.4) + '&nbsp;' + tr3('Строка', 'Row', 'Qator') + '</button>' +
+      '<button class="btn" data-ug="paste" title="' + tr3('Скопируйте строки в Excel или Google Таблицах и вставьте сюда', 'Copy rows in Excel or Google Sheets and paste here', 'Exceldan nusxa olib qo\'ying') + '">' + ic('doc', 15, 'currentColor', 2) + '&nbsp;' + tr3('Вставить из Excel', 'Paste from Excel', 'Exceldan qo\'yish') + '</button>' +
+      '<button class="btn" data-ug="copy" title="' + tr3('Скопировать всю таблицу и вставить в Excel', 'Copy the whole table to paste into Excel', 'Butun jadvalni nusxalash') + '">' + tr3('Скопировать в Excel', 'Copy to Excel', 'Excelga nusxa') + '</button>' +
+      '<button class="btn" data-ug="csv">CSV</button>' +
+      '<button class="btn" data-ug="cols">' + ic('sliders', 15, 'currentColor', 2) + '&nbsp;' + tr3('Колонки', 'Columns', 'Ustunlar') + '</button>' +
+      '<button class="btn" data-ug="undo" title="' + tr3('Отменить (Ctrl+Z)', 'Undo (Ctrl+Z)', 'Bekor (Ctrl+Z)') + '" aria-label="' + tr3('Отменить', 'Undo', 'Bekor') + '">' + ic('back', 15, 'currentColor', 2) + '</button>' +
+      '<div class="mzZbar" data-bzv="ub" style="margin-left:auto" title="' + tr3('Размер таблицы. Также Ctrl + колесо мыши', 'Table size. Also Ctrl + mouse wheel', 'Jadval o\'lchami') + '"><button data-bz="-">−</button><button data-bz="0">' + Math.round(bz * 100) + '%</button><button data-bz="+">+</button></div></div>';
+    const colMenu = S.ugCols ? '<div class="card ugMenu">' + COLS.map((c) => '<label><input type="checkbox" data-ugcol="' + c[0] + '"' + (G.hide.indexOf(c[0]) < 0 ? ' checked' : '') + (c[0] === 'unit' ? ' disabled' : '') + '> ' + c[1] + (c[3] ? '' : ' <span class="xs muted">' + tr3('авто', 'auto', 'avto') + '</span>') + '</label>').join('') + '<button class="btn" data-ug="wreset" style="height:30px;font-size:12px">' + tr3('Сбросить ширину колонок', 'Reset column widths', 'Kenglikni tiklash') + '</button></div>' : '';
+    const chips = '<div class="mzTabs">' + [['all', tr3('Все', 'All', 'Hammasi'), G.rows.length]].concat(ST.filter((s) => cnt[s[0]]).map((s) => [s[0], s[1], cnt[s[0]], s[2]])).concat(cnt[''] ? [['', tr3('Без статуса', 'No status', 'Holatsiz'), cnt['']]] : []).map((x) => '<button class="' + (f === x[0] ? 'on' : '') + '" data-ugf="' + x[0] + '">' + (x[3] ? '<i style="width:7px;height:7px;border-radius:50%;background:' + x[3] + ';display:inline-block"></i>' : '') + x[1] + '<span>' + x[2] + '</span></button>').join('') + '</div>';
+    const head = '<tr><th class="ugH0">#</th>' + cols.map((c) => '<th data-ugk="' + c[0] + '"' + (c[0] === 'unit' ? ' class="ugU"' : '') + '>' + c[1] + (c[3] ? '' : ' <span class="ugAuto">' + tr3('авто', 'auto', 'avto') + '</span>') + '<span class="ugRz" data-ugrz="' + c[0] + '"></span></th>').join('') + '<th class="ugH1"></th></tr>';
+    const body = rows.map((r) => {
+      const n = G.rows.indexOf(r) + 1, s = STM[r.status];
+      return '<tr data-ugr="' + r.id + '" class="' + (r.status === 'issue' ? 'ugIssue' : '') + '"' + (q && JSON.stringify(r).toLowerCase().indexOf(q) < 0 ? ' style="display:none"' : '') + '>' +
+        '<td class="ugH0" style="box-shadow:inset 3px 0 0 ' + (s ? s[2] : 'transparent') + '"><span class="ugDrag" draggable="true" data-ugdrag="' + r.id + '" title="' + tr3('Перетащите, чтобы поставить выше или ниже. Или Alt + ↑/↓', 'Drag to move up or down. Or Alt + ↑/↓', 'Sudrab ko\'chiring. Yoki Alt + ↑/↓') + '">⋮⋮</span><span class="ugN">' + n + '</span></td>' +
+        cols.map((c, i) => cellHtml(r, c, i)).join('') +
+        '<td class="ugH1"><button class="ugIc" data-ugup="' + r.id + '" title="' + tr3('Выше', 'Up', 'Yuqoriga') + '">↑</button><button class="ugIc" data-ugdn="' + r.id + '" title="' + tr3('Ниже', 'Down', 'Pastga') + '">↓</button><button class="ugIc" data-ugx="' + r.id + '" title="' + tr3('Удалить строку', 'Delete row', 'Qatorni o\'chirish') + '">✕</button></td></tr>';
+    }).join('');
+    const colgroup = '<colgroup><col style="width:58px">' + cols.map((c) => '<col data-ugw="' + c[0] + '" style="width:' + width(c) + 'px">').join('') + '<col style="width:96px"></colgroup>';
+    const total = 58 + 96 + cols.reduce((a, c) => a + width(c), 0);
+    return tools + colMenu + chips +
+      (G.demo ? '<div class="xs" style="color:var(--amber)">' + tr3('Траки взяты из примерных данных. Удалите лишние строки или вставьте свою таблицу из Excel.', 'Trucks come from sample data. Delete extra rows or paste your own table from Excel.', 'Traklar namunadan olingan.') + '</div>' : '') +
+      (miss.length ? '<div class="row xs" style="gap:8px;color:var(--sub)">' + tr3('Новые траки, которых нет в таблице: ', 'New trucks not in the table: ', 'Jadvalda yo\'q yangi traklar: ') + miss.slice(0, 8).map((m) => '<b>' + esc(m.unit) + '</b>').join(', ') + (miss.length > 8 ? '…' : '') + '<button class="btn" data-ug="addmiss" style="height:28px;font-size:12px;padding:0 10px">' + tr3('Добавить', 'Add', 'Qo\'shish') + '</button></div>' : '') +
+      '<div class="ugWrap" data-bzz="ub"' + (bz !== 1 ? ' style="zoom:' + bz + '"' : '') + '><table class="ugT" style="width:' + total + 'px">' + colgroup + '<thead>' + head + '</thead><tbody>' + (body || '<tr><td colspan="' + (cols.length + 2) + '" style="padding:22px;text-align:center" class="muted">' + tr3('Строк нет. Нажмите «Строка» или вставьте таблицу из Excel.', 'No rows. Press “Row” or paste a table from Excel.', 'Qator yo\'q.') + '</td></tr>') + '</tbody></table></div>' +
+      '<div class="xs muted" style="line-height:1.6">' + tr3('Как в Excel: Enter — вниз, Shift+Enter — вверх, ↑/↓ — соседняя строка, Tab — вправо, Alt+↑/↓ — переставить строку, Ctrl+Z — отменить. Вставка из Excel в любую ячейку раскладывает строки и колонки сами. Таблица сохраняется на этом устройстве.', 'Like Excel: Enter goes down, Shift+Enter up, ↑/↓ next row, Tab right, Alt+↑/↓ moves the row, Ctrl+Z undoes. Pasting from Excel into any cell spreads rows and columns. The table is saved on this device.', 'Excel kabi: Enter — pastga, Alt+↑/↓ — qatorni ko\'chirish, Ctrl+Z — bekor qilish.') + '</div>';
+  }
+
+  /* the view: spreadsheet first, chat to-dos on the second tab */
+  const _tasks43 = VIEWS.ub;
+  VIEWS.ub = function () {
+    const tab = S.ubTab || 'grid', open = tkOpen().length;
+    const top = '<div class="mzHead"><div class="col" style="gap:2px"><h1 class="title">Update Board</h1><span class="xs muted">' + (tab === 'grid' ? tr3('Таблица водителей: правьте прямо в ячейках, перетаскивайте строки.', 'Driver table: edit right in the cells, drag rows.', 'Haydovchilar jadvali.') : tr3('Дела, которые бот нашёл в чатах водителей.', 'To-dos the bot found in driver chats.', 'Bot chatlardan topgan ishlar.')) + '</span></div>' +
+      '<div class="mzSeg"><button class="' + (tab === 'grid' ? 'on' : '') + '" data-ubtab="grid">' + tr3('Таблица водителей', 'Driver table', 'Haydovchilar jadvali') + '</button><button class="' + (tab === 'tasks' ? 'on' : '') + '" data-ubtab="tasks">' + tr3('Напоминания', 'Reminders', 'Eslatmalar') + '<small>' + open + '</small></button></div></div>';
+    if (tab === 'tasks') return top + _tasks43().replace(/^<div class="mzHead"><div class="col" style="gap:2px"><h1 class="title">Update Board<\/h1>[\s\S]*?<\/span><\/div>/, '<div class="mzHead"><div></div>');
+    return top + gridHtml();
+  };
+
+  /* ---------- styles ---------- */
+  document.head.insertAdjacentHTML('beforeend', '<style>' +
+    '.ugBar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ugBar .btn{height:34px;font-size:13px;padding:0 11px;display:inline-flex;align-items:center}' +
+    '.ugMenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px 14px;padding:12px 14px!important}.ugMenu label{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer}' +
+    '.ugWrap{overflow:auto;max-height:calc(100vh - 230px);border:1px solid var(--line);border-radius:10px;background:var(--card)}' +
+    '.ugT{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13px}' +
+    '.ugT th{position:sticky;top:0;z-index:3;background:var(--raised);color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-align:left;height:34px;padding:0 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}' +
+    '.ugAuto{font-size:9px;letter-spacing:.06em;color:var(--faint);border:1px solid var(--line3);border-radius:3px;padding:1px 3px;margin-left:4px}' +
+    '.ugRz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:4}.ugRz:hover{background:var(--mint);opacity:.5}' +
+    '.ugT th{position:sticky}.ugT td{height:36px;padding:0;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);background:var(--card);vertical-align:middle;overflow:hidden}' +
+    '.ugT tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--card) 92%,var(--raised))}' +
+    '.ugT tbody tr:hover td{background:var(--raised)}.ugT tbody tr:focus-within td{background:color-mix(in srgb,var(--mint) 7%,var(--card))}' +
+    '.ugT tr.ugIssue td{background:color-mix(in srgb,var(--red) 9%,var(--card))}' +
+    '.ugT input,.ugT select{width:100%;height:35px;border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:0 8px;outline:none;border-radius:0;text-overflow:ellipsis}' +
+    '.ugT input::placeholder{color:var(--faint);font-style:italic}' +
+    '.ugT input:focus,.ugT select:focus{box-shadow:inset 0 0 0 2px var(--mint);background:var(--input)}' +
+    '.ugT select{cursor:pointer;appearance:none;-webkit-appearance:none;font-weight:600}' +
+    '.ugS{box-shadow:inset 4px 0 0 var(--sc)}.ugS select{color:var(--sc);padding-left:12px}.ugS select option{color:var(--text);background:var(--card)}' +
+    '.ugU input{font-weight:700;font-variant-numeric:tabular-nums}' +
+    '.ugA{padding:0 8px!important;white-space:nowrap;text-overflow:ellipsis;color:var(--sub);font-size:12.5px}.ugAt{color:var(--faint);margin-right:6px;font-size:11.5px}' +
+    '.ugDone{width:20px;height:20px;border-radius:5px;border:1px solid var(--mint-bd);background:transparent;color:var(--mint-t);display:inline-flex;align-items:center;justify-content:center;vertical-align:-5px;margin-right:6px;padding:0}.ugDone:hover{background:var(--mint);color:#05140D}' +
+    '.ugH0{position:sticky;left:0;z-index:2;text-align:center}th.ugH0{z-index:5}.ugT td.ugH0{color:var(--faint);font-size:11.5px}' +
+    '.ugT th.ugU,.ugT td.ugU{position:sticky;left:58px;z-index:2;border-right:1px solid var(--line3)}.ugT th.ugU{z-index:5}' +
+    '.ugDrag{cursor:grab;color:var(--faint);padding:0 4px;letter-spacing:-2px;font-size:13px}.ugDrag:hover{color:var(--text)}.ugN{display:inline-block;min-width:16px}' +
+    '.ugT tr.ugDragging td{opacity:.4}.ugT tr.ugOverT td{box-shadow:inset 0 2px 0 var(--mint)}.ugT tr.ugOverB td{box-shadow:inset 0 -2px 0 var(--mint)}' +
+    '.ugH1{text-align:right;white-space:nowrap;padding:0 6px!important}.ugIc{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--faint);font-size:13px;padding:0}.ugIc:hover{background:var(--line);color:var(--text)}' +
+    '.ugT tr:not(:hover):not(:focus-within) .ugIc{opacity:.35}' +
+    '.ugPaste{position:fixed;inset:0;z-index:80;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}.ugPaste .card{width:min(720px,100%);padding:18px!important;display:flex;flex-direction:column;gap:10px}' +
+    '.ugPaste textarea{width:100%;min-height:220px;border:1px solid var(--line);border-radius:8px;background:var(--input);color:var(--text);font:12.5px/1.5 "JetBrains Mono",monospace;padding:10px;resize:vertical}' +
+    '@media (max-width:899px){.ugWrap{max-height:none}}' +
+    '</style>');
+
+  /* ---------- helpers ---------- */
+  function row(id) { return G.rows.filter((r) => r.id === id)[0]; }
+  function move(id, to) {  // to: new index
+    const i = G.rows.findIndex((r) => r.id === id); if (i < 0) return;
+    to = Math.max(0, Math.min(G.rows.length - 1, to)); if (to === i) return;
+    snap(); const [r] = G.rows.splice(i, 1); G.rows.splice(to, 0, r); save();
+  }
+  function tsv(withHead) {
+    const cols = COLS;
+    const val = (r, c) => c[0] === 'status' ? (STM[r.status] ? STM[r.status][1] : '') : c[0] === 'upd' ? ((updOf(r) || {}).updText || '') : c[0] === 'task' ? (() => { const t = taskOf(r); return t ? tkLabel(t).replace(/<[^>]+>/g, '') + (t.due ? ' (' + tkLeft(t.due) + ')' : '') : ''; })() : c[0] === 'loc' ? (r.loc || gpsText(r)) : (r[c[0]] || '');
+    const clean = (s) => String(s).replace(/[\t\r\n]+/g, ' ');
+    return (withHead ? cols.map((c) => c[1]).join('\t') + '\n' : '') + G.rows.map((r) => cols.map((c) => clean(val(r, c))).join('\t')).join('\n');
+  }
+  function statusFrom(s) {
+    const x = String(s || '').trim().toLowerCase(); if (!x) return '';
+    const hit = ST.filter((st) => st[0] === x || st[1].toLowerCase() === x)[0]; if (hit) return hit[0];
+    if (/roll|transit|в пути|moving|driving/.test(x)) return 'rolling';
+    if (/shipper|pick|погруз|pu\b/.test(x)) return 'pu';
+    if (/receiver|deliver|выгруз|del\b/.test(x)) return 'del';
+    if (/break|перерыв/.test(x)) return 'break';
+    if (/reset|34|10 ?h|отдых|sleep/.test(x)) return 'reset';
+    if (/avail|empty|свобод/.test(x)) return 'avail';
+    if (/home|дома|off/.test(x)) return 'home';
+    if (/issue|problem|breakdown|проблем|полом/.test(x)) return 'issue';
+    return '';
+  }
+  /* paste a block (rows × columns) starting at a cell, like Excel */
+  function pasteBlock(text, startId, startKey) {
+    let lines = String(text).replace(/\r/g, '').split('\n'); while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+    if (!lines.length) return 0;
+    const head = lines[0].toLowerCase();
+    if (/truck|трак|unit|юнит/.test(head) && /driver|водител/.test(head)) lines = lines.slice(1);
+    const keys = EDIT; let ci = Math.max(0, keys.indexOf(startKey)), ri = startId ? G.rows.findIndex((r) => r.id === startId) : G.rows.length;
+    if (ri < 0) ri = G.rows.length;
+    snap();
+    lines.forEach((ln, li) => {
+      const cells = ln.split('\t');
+      let r = G.rows[ri + li]; if (!r) { r = { id: rid(), unit: '', driver: '', status: '', load: '', loc: '', next: '', appt: '', eta: '', note: '' }; G.rows.push(r); }
+      cells.forEach((v, j) => { const k = keys[ci + j]; if (!k) return; r[k] = k === 'status' ? statusFrom(v) : v.trim(); });
+    });
+    G.demo = false; save(); return lines.length;
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', (e) => {
+    const t = e.target; if (!t || !t.closest) return;
+    const b = t.closest('[data-ubtab],[data-ug],[data-ugf],[data-ugup],[data-ugdn],[data-ugx]');
+    if (b) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      const d = b.dataset;
+      if (d.ubtab) { S.ubTab = d.ubtab; render(); return; }
+      if (d.ugf !== undefined) { S.ugF = d.ugf; render(); return; }
+      if (d.ugup) { move(d.ugup, G.rows.findIndex((r) => r.id === d.ugup) - 1); render(); return; }
+      if (d.ugdn) { move(d.ugdn, G.rows.findIndex((r) => r.id === d.ugdn) + 1); render(); return; }
+      if (d.ugx) { const r = row(d.ugx); if (!r) return; snap(); G.rows = G.rows.filter((x) => x.id !== d.ugx); save(); render(); toast(tr3('Строка удалена. Ctrl+Z — вернуть', 'Row deleted. Ctrl+Z to restore', 'Qator o\'chirildi. Ctrl+Z')); return; }
+      const a = d.ug;
+      if (a === 'add') { snap(); const r = { id: rid(), unit: '', driver: '', status: '', load: '', loc: '', next: '', appt: '', eta: '', note: '' }; G.rows.push(r); save(); S.ugF = 'all'; focusTo = { id: r.id, k: 'unit' }; render(); return; }
+      if (a === 'addmiss') { snap(); missingUnits().forEach((m) => G.rows.push(Object.assign({ id: rid(), unit: '', driver: '', status: '', load: '', loc: '', next: '', appt: '', eta: '', note: '' }, m))); save(); render(); return; }
+      if (a === 'undo') { undo(); return; }
+      if (a === 'cols') { S.ugCols = !S.ugCols; render(); return; }
+      if (a === 'wreset') { G.w = {}; save(); render(); return; }
+      if (a === 'copy') { copyText(tsv(true)); toast(tr3('Таблица скопирована. Вставьте в Excel или Google Таблицы (Ctrl+V)', 'Table copied. Paste into Excel or Google Sheets (Ctrl+V)', 'Jadval nusxalandi')); return; }
+      if (a === 'csv') {
+        const csv = '﻿' + tsv(true).split('\n').map((l) => l.split('\t').map((v) => '"' + v.replace(/"/g, '""') + '"').join(',')).join('\n');
+        try { const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); const l = document.createElement('a'); l.href = u; l.download = 'update-board-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); } catch (x) { copyText(tsv(true)); toast(tr3('Скачать не вышло, таблица скопирована', 'Download failed, table copied', 'Nusxalandi')); }
+        return;
+      }
+      if (a === 'paste') {
+        const m = document.createElement('div'); m.className = 'ugPaste';
+        m.innerHTML = '<div class="card"><b style="font-size:17px">' + tr3('Вставить из Excel или Google Таблиц', 'Paste from Excel or Google Sheets', 'Exceldan qo\'yish') + '</b><span class="xs muted" style="line-height:1.5">' + tr3('Выделите строки в своей таблице, Ctrl+C, вставьте сюда. Порядок колонок: ', 'Select rows in your sheet, Ctrl+C, paste here. Column order: ', 'Ustunlar tartibi: ') + EDIT.map((k) => COLS.filter((c) => c[0] === k)[0][1]).join(' · ') + tr3('. Строку заголовков можно оставить.', '. A header row is fine.', '.') + '</span><textarea id="ugPasteT" placeholder="2080\tJohn S.\tRolling\t…"></textarea><div class="row" style="gap:8px;justify-content:flex-end"><label class="xs row" style="gap:6px;margin-right:auto"><input type="checkbox" id="ugPasteR"> ' + tr3('Заменить всю таблицу', 'Replace the whole table', 'Butun jadvalni almashtirish') + '</label><button class="btn" data-ugpx="1">' + tr3('Отмена', 'Cancel', 'Bekor') + '</button><button class="btn primary" data-ugpok="1">' + tr3('Вставить', 'Paste', 'Qo\'yish') + '</button></div></div>';
+        document.body.appendChild(m); setTimeout(() => { const ta = document.getElementById('ugPasteT'); if (ta) ta.focus(); }, 30);
+        return;
+      }
+    }
+    const px = t.closest('[data-ugpx],[data-ugpok]');
+    if (px || (t.classList && t.classList.contains('ugPaste'))) {
+      const m = document.querySelector('.ugPaste'); if (!m) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (px && px.dataset.ugpok) {
+        const txt = (document.getElementById('ugPasteT') || {}).value || '', repl = (document.getElementById('ugPasteR') || {}).checked;
+        if (repl) { snap(); G.rows = []; }
+        const n = pasteBlock(txt, '', 'unit');
+        toast(n ? tr3('Вставлено строк: ', 'Rows pasted: ', 'Qo\'yildi: ') + n : tr3('Нечего вставлять', 'Nothing to paste', 'Bo\'sh'));
+        S.ugF = 'all'; render();
+      }
+      m.remove();
+    }
+  }, true);
+  document.addEventListener('change', (e) => {
+    const el = e.target; if (!el || !el.dataset) return;
+    if (el.dataset.ugcol) { const k = el.dataset.ugcol; G.hide = el.checked ? G.hide.filter((x) => x !== k) : G.hide.concat(k); save(); render(); return; }
+    const g = el.dataset.g; if (!g) return;
+    const [id, k] = g.split(':'), r = row(id); if (!r) return;
+    if (k === 'status') { snap(); r.status = el.value; save(); focusTo = { id, k }; render(); }
+  }, true);
+  let lastVal = null;
+  document.addEventListener('focusin', (e) => { const el = e.target; if (el && el.dataset && el.dataset.g) lastVal = el.value; }, true);
+  document.addEventListener('focusout', (e) => {
+    const el = e.target; if (!el || !el.dataset || !el.dataset.g || el.tagName !== 'INPUT') return;
+    if (lastVal !== null && lastVal !== el.value) { const cur = el.value; const [id, k] = el.dataset.g.split(':'), r = row(id); if (r) { r[k] = lastVal; snap(); r[k] = cur; save(); } }
+    lastVal = null;
+  }, true);
+  document.addEventListener('input', (e) => {
+    const el = e.target; if (!el) return;
+    if (el.id === 'ugQ') {
+      S.ugQ = el.value; const q = el.value.toLowerCase();
+      document.querySelectorAll('#app tr[data-ugr]').forEach((tr) => { const r = row(tr.dataset.ugr); tr.style.display = !q || (r && JSON.stringify(r).toLowerCase().indexOf(q) >= 0) ? '' : 'none'; });
+      return;
+    }
+    const g = el.dataset && el.dataset.g; if (!g || el.tagName !== 'INPUT') return;
+    const [id, k] = g.split(':'), r = row(id); if (!r) return;
+    r[k] = el.value; G.demo = false; save();
+  }, true);
+  /* Excel-like keys inside the table */
+  function cellEl(id, k) { return document.querySelector('#app [data-g="' + id + ':' + k + '"]'); }
+  function visibleIds() { return Array.from(document.querySelectorAll('#app tr[data-ugr]')).filter((tr) => tr.style.display !== 'none').map((tr) => tr.dataset.ugr); }
+  document.addEventListener('keydown', (e) => {
+    if (S.view !== 'ub' || (S.ubTab || 'grid') !== 'grid') return;
+    const el = e.target, g = el && el.dataset && el.dataset.g;
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !(el && /INPUT|TEXTAREA/.test(el.tagName) && lastVal !== null && lastVal !== el.value)) {
+      if (!document.querySelector('.ugPaste')) { e.preventDefault(); if (el && el.blur) el.blur(); undo(); } return;
+    }
+    if (!g) return;
+    const [id, k] = g.split(':'), ids = visibleIds(), i = ids.indexOf(id);
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault(); const gi = G.rows.findIndex((r) => r.id === id);
+      el.dispatchEvent(new Event('focusout', { bubbles: true })); move(id, gi + (e.key === 'ArrowUp' ? -1 : 1)); focusTo = { id, k }; render(); return;
+    }
+    let to = null;
+    if (e.key === 'Enter') to = ids[i + (e.shiftKey ? -1 : 1)];
+    else if (e.key === 'ArrowDown' && el.tagName === 'INPUT') to = ids[i + 1];
+    else if (e.key === 'ArrowUp' && el.tagName === 'INPUT') to = ids[i - 1];
+    else if (e.key === 'Escape' && lastVal !== null) { el.value = lastVal; const r = row(id); if (r) { r[k] = lastVal; save(); } el.select(); return; }
+    if (to) { e.preventDefault(); const n = cellEl(to, k); if (n) { n.focus(); if (n.select) n.select(); } }
+    else if (e.key === 'Enter' && !e.shiftKey && i === ids.length - 1) { e.preventDefault(); el.blur(); }
+  }, true);
+  document.addEventListener('paste', (e) => {
+    const el = e.target, g = el && el.dataset && el.dataset.g; if (!g) return;
+    const txt = (e.clipboardData || window.clipboardData).getData('text');
+    if (!/[\t\n]/.test(txt.replace(/\n$/, ''))) return;
+    e.preventDefault(); const [id, k] = g.split(':');
+    const n = pasteBlock(txt, id, k); toast(tr3('Вставлено строк: ', 'Rows pasted: ', 'Qo\'yildi: ') + n); render();
+  }, true);
+  /* drag rows */
+  document.addEventListener('dragstart', (e) => {
+    const h = e.target && e.target.closest && e.target.closest('[data-ugdrag]'); if (!h) return;
+    dragId = h.dataset.ugdrag; const tr = h.closest('tr'); tr.classList.add('ugDragging');
+    try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); e.dataTransfer.setDragImage(tr, 20, 18); } catch (x) {}
+  });
+  document.addEventListener('dragover', (e) => {
+    if (!dragId) return; const tr = e.target && e.target.closest && e.target.closest('tr[data-ugr]'); if (!tr) return;
+    e.preventDefault(); const b = tr.getBoundingClientRect(), top = e.clientY < b.top + b.height / 2;
+    document.querySelectorAll('.ugOverT,.ugOverB').forEach((x) => x.classList.remove('ugOverT', 'ugOverB'));
+    tr.classList.add(top ? 'ugOverT' : 'ugOverB');
+  });
+  document.addEventListener('drop', (e) => {
+    if (!dragId) return; const tr = e.target && e.target.closest && e.target.closest('tr[data-ugr]'); if (!tr) return;
+    e.preventDefault(); const top = tr.classList.contains('ugOverT'), from = G.rows.findIndex((r) => r.id === dragId);
+    let to = G.rows.findIndex((r) => r.id === tr.dataset.ugr) + (top ? 0 : 1); if (from < to) to--;
+    move(dragId, to); dragId = ''; render();
+  });
+  document.addEventListener('dragend', () => { dragId = ''; document.querySelectorAll('.ugDragging,.ugOverT,.ugOverB').forEach((x) => x.classList.remove('ugDragging', 'ugOverT', 'ugOverB')); });
+  /* resize columns by dragging the header edge */
+  document.addEventListener('pointerdown', (e) => {
+    const h = e.target && e.target.closest && e.target.closest('[data-ugrz]'); if (!h) return;
+    e.preventDefault(); const k = h.dataset.ugrz, col = document.querySelector('#app col[data-ugw="' + k + '"]'), tbl = document.querySelector('#app .ugT'); if (!col) return;
+    const x0 = e.clientX, w0 = col.offsetWidth || parseInt(col.style.width, 10), t0 = tbl.offsetWidth, wrap = document.querySelector('#app .ugWrap'), z = (wrap && +wrap.style.zoom) || 1;
+    const mv = (ev) => { const w = Math.max(50, Math.round(w0 + (ev.clientX - x0) / z)); col.style.width = w + 'px'; tbl.style.width = (t0 + w - w0) + 'px'; G.w[k] = w; };
+    const up = () => { document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); save(); };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up);
+  }, true);
+  /* focus back where the user was after a re-render */
+  const _r43 = render;
+  render = function () {
+    const r = _r43.apply(this, arguments);
+    if (focusTo && S.view === 'ub') { const f = focusTo; focusTo = null; setTimeout(() => { const n = cellEl(f.id, f.k); if (n) { n.focus(); if (n.select && n.tagName === 'INPUT') n.select(); } }, 0); }
+    return r;
+  };
+  setInterval(() => { try { if (S.view === 'ub') document.querySelectorAll('.ugA [data-due]').forEach((el) => { el.textContent = tkLeft(+el.dataset.due); }); } catch (e) {} }, 30000);
+  try { window.UBG = { get: () => G, tsv, pasteBlock, load }; } catch (e) {}
+})();
+
+
 render();
 
 /* for tests only: the app itself uses the private names above */
