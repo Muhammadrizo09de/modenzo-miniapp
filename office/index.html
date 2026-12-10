@@ -46,7 +46,7 @@ svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 .ib{display:flex;align-items:center;gap:8px;height:42px;padding:0 13px;border-radius:14px;border:1px solid var(--line);background:rgba(15,23,41,.92);color:var(--sub);font-size:13.5px}
 .ib:hover{color:var(--text);border-color:var(--line2)}
 .ib kbd{font:600 11px Inter;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.08);color:var(--muted)}
-.demo{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.35);color:var(--warn);font-size:12px;font-weight:600;white-space:nowrap;cursor:help}
+.demo{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:999px;background:rgba(255,181,71,.14);border:1px solid rgba(255,181,71,.35);color:var(--warn);font-size:12px;font-weight:600;white-space:nowrap;cursor:help}.demo[hidden]{display:none}
 .sp{flex:1}
 /* stage */
 .main{position:relative;flex:1;min-height:0}
@@ -522,7 +522,7 @@ function demoData() {
     },
     briefing: { date: now, main: ['Mega Line жалуется: на карте 3 трака из 10 (Amazon GPS). Нужен фикс в боте/расширении.', '2 триала кончаются завтра, Atlas Freight — самый активный (1 650 запросов к ИИ).', 'Lone Star Freight не оплатил $120 три дня. Поддержка ответила на 64 вопроса за неделю.'],
       decide: [['Продлить триал Atlas Freight на 7 дней?', 'sal'], ['Отправить клиенту ответ про GPS?', 'mon']] },
-    funnel: { steps: [['Зашли на сайт', 1240], ['Открыли бота', 64], ['Анкета', 31], ['Триал', 18], ['Оплата', 6]], src: [['Instagram', 38, 11, 3], ['Сайт modenzo.app', 17, 5, 2], ['Рекомендации', 6, 2, 1], ['Другое', 3, 0, 0]] },
+    funnel: { period: 'за 30 дней', steps: [['Зашли на сайт', 1240], ['Открыли бота', 64], ['Анкета', 31], ['Триал', 18], ['Оплата', 6]], src: [['Instagram', 38, 11, 3], ['Сайт modenzo.app', 17, 5, 2], ['Рекомендации', 6, 2, 1], ['Другое', 3, 0, 0]] },
     connections: [['Бот Modenzo → /api/admin/office', 'dir', 'off', 'Все цифры штаба: агенты, клиенты, тикеты'], ['Instagram Graph API', 'ins', 'off', 'Reels, комментарии, подписчики, директ'],
       ['Click (мерчант)', 'fin', 'off', 'Оплаты и возвраты'], ['Telegram Stars', 'fin', 'off', 'Оплаты звёздами'], ['Gemini API — расходы', 'fin', 'off', 'Сколько стоит ИИ по дням и по клиентам'],
       ['Speko — голос', 'fin', 'off', 'Минуты голоса и их цена'], ['Amazon Relay — расширение', 'mon', 'off', 'Грузы и GPS траков'], ['Samsara ELD', 'mon', 'off', 'GPS траков из ELD'],
@@ -530,22 +530,31 @@ function demoData() {
   };
 }
 
-/* ======================= connection to the bot (same address and key as /admin/) ======================= */
+/* ======================= connection to the bot (same key and device id as the main window) ======================= */
+/* Only our own bot: a link with some other ?api= must never receive the owner's Telegram login or window key. */
+const BOT = 'https://bot.modenzo.app';
 (function () {
   const q = new URLSearchParams(location.search);
-  const ok = (a) => /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._\/-]*)?$/.test(a || '');
   let saved = null; try { saved = JSON.parse(localStorage.getItem('mz_api') || 'null'); } catch (e) {}
-  H.api = ok(q.get('api')) ? q.get('api').replace(/\/$/, '') : (saved && ok(saved.a) ? saved.a.replace(/\/$/, '') : '');
+  H.api = BOT;
   H.key = q.get('k') || (saved && saved.k) || '';
+  if (q.get('k')) { /* keep the key like the main window does, and take it out of the address bar (history, screenshots) */
+    try { const sv = saved || {}; sv.k = q.get('k'); if (!sv.a) sv.a = BOT; localStorage.setItem('mz_api', JSON.stringify(sv)); } catch (e) {}
+    q.delete('k'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {}
+  }
+  H.dev = (function () { try { let d = localStorage.getItem('mz_dev'); if (!/^[A-Za-z0-9]{16,40}$/.test(d || '')) { d = Array.from(crypto.getRandomValues(new Uint8Array(12))).map((b) => b.toString(36).padStart(2, '0')).join('').replace(/[^A-Za-z0-9]/g, 'x').slice(0, 24); localStorage.setItem('mz_dev', d); } return d; } catch (e) { return ''; } })();
 })();
-const headers = () => (tg && tg.initData ? { 'X-Init-Data': tg.initData } : { 'X-Win-Key': H.key });
+const headers = () => (tg && tg.initData ? { 'X-Init-Data': tg.initData } : (H.key ? { 'X-Win-Key': H.key, 'X-Device': H.dev || '' } : null));
+const WHY = { 401: 'вход не подтверждён: откройте штаб заново командой /office в боте', 403: 'бот не пустил это устройство (лимит устройств окна)', 404: 'на сервере старая версия бота, без штаба', 405: 'на сервере старая версия бота, без штаба', 429: 'слишком много запросов, попробую через минуту' };
 async function load(first) {
-  if (!H.api) { H.why = 'окно не знает адрес бота (откройте его кнопкой владельца в боте)'; return useDemo(first); }
+  if (!headers()) { H.why = 'нет входа: откройте штаб командой /office в боте'; return useDemo(first); }
   try {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
     const r = await fetch(H.api + '/api/admin/office', { headers: headers(), signal: c.signal }); clearTimeout(t);
-    if (!r.ok) { H.why = r.status === 404 ? 'в боте ещё нет адреса /api/admin/office' : 'бот ответил ошибкой ' + r.status; return useDemo(first); }
-    const j = await r.json(); if (!j || !j.agents) { H.why = 'бот прислал пустой ответ'; return useDemo(first); }
+    if (!r.ok) { H.why = WHY[r.status] || 'бот ответил ошибкой ' + r.status; return useDemo(first); }
+    const j = await r.json();
+    if (j && j.ok === false) { H.why = j.error === 'owner_only' ? 'штаб открывается только у владельца бота' : 'бот ответил: ' + j.error; return useDemo(first); }
+    if (!j || !j.agents) { H.why = 'бот прислал пустой ответ'; return useDemo(first); }
     H.data = j; H.demo = false;
   } catch (e) { H.why = 'бот не отвечает'; return useDemo(first); }
   after(first);
@@ -920,9 +929,10 @@ function briefing() {
     '<div class="card"><h3 style="margin-bottom:6px">Нужно ваше решение</h3>' + (b.decide.length ? b.decide.map((x, i) => '<div class="bl" style="flex-direction:column;gap:8px"><span style="color:var(--text)">' + esc(x[0]) + '</span><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mint sm" data-dec="yes">Да</button><button class="btn sm" data-dec="no">Нет</button>' + (x[1] ? '<button class="btn sm" data-cab="' + x[1] + '">' + esc(AGM[x[1]].name) + ' →</button>' : '') + '</div></div>').join('') : '<div class="empty">Решений не ждут</div>') + '</div></div>' +
     '<div class="sec">Что делает каждый</div><div class="grid">' + AG.map((a) => { const d = A(a.id); return '<div class="card ac" style="--c:' + a.c + '" data-cab="' + a.id + '"><div class="ph" style="margin-bottom:8px"><div class="ava" style="background:' + a.c + ';width:36px;height:36px;border-radius:11px">' + ic(a.id, 17) + '</div><div><b style="font-size:15px">' + a.name + '</b><span style="color:' + STS[d.status][1] + '">● ' + STS[d.status][0] + '</span></div></div><div style="font-size:13.5px;color:var(--sub)">' + esc(d.task) + '</div></div>'; }).join('') + '</div></div></div>';
 }
+const cap1 = (t) => (t ? t[0].toUpperCase() + t.slice(1) : '');
 function funnel() {
-  const f = H.data.funnel || { steps: [], src: [] }, top = (f.steps[0] || [0, 1])[1] || 1;
-  return '<div class="cab">' + side('funnel') + '<div style="min-width:0">' + head('funnel', '#C9F66B', 'Воронка', 'От сайта до оплаты · 30 дней', 1) +
+  const f = Object.assign({ steps: [], src: [] }, H.data.funnel || {}), top = (f.steps[0] || [0, 1])[1] || 1;
+  return '<div class="cab">' + side('funnel') + '<div style="min-width:0">' + head('funnel', '#C9F66B', 'Воронка', 'От первого шага до оплаты · ' + (f.period || 'за 30 дней'), 1) +
     '<div class="card"><div class="fn">' + f.steps.map((s, i) => { const prev = i ? f.steps[i - 1][1] : 0, w = Math.max(6, Math.sqrt(s[1] / top) * 100);
       return '<div class="fs"><span>' + esc(s[0]) + '</span><div class="fb"><i style="width:0" data-w="' + w.toFixed(1) + '%">' + fmt(s[1]) + '</i></div><em>' + (i ? (prev ? Math.round(s[1] / prev * 100) : 0) + '% от прошлого' : '100%') + '</em></div>'; }).join('') + '</div>' +
     '<p style="color:var(--muted);font-size:12.5px;margin:12px 0 0">Ширина полос — по корню из числа, чтобы маленькие шаги было видно рядом с большими. Точные числа написаны на полосах.</p></div>' +
@@ -941,29 +951,33 @@ function calcMoney() {
   const mrr = CL.filter((c) => c.status === 'paid').reduce((s, c) => s + (c.plan || 0), 0);
   const tot = { ai: 0, voice: 0, drivers: 0 }; CL.forEach((c) => { tot.ai += c.ai || 0; tot.voice += c.voice || 0; tot.drivers += c.drivers || 0; });
   const costs = (M.costs || []).map((c) => { let spent = c.spent || 0, fc;
+    if (c.kind === 'info') return Object.assign({}, c, { spent, fc: 0, left: 0 }); /* a "of which" line: already inside the line above */
     if (c.kind === 'pct') { spent = paid * c.pct / 100; fc = (paid + owes) * c.pct / 100; }
     else if (c.kind === 'fixed') fc = c.bill || 0; else fc = spent * pace;
     return Object.assign({}, c, { spent, fc, left: Math.max(0, fc - spent) }); });
-  const spent = costs.reduce((s, c) => s + c.spent, 0), fc = costs.reduce((s, c) => s + c.fc, 0), left = costs.reduce((s, c) => s + c.left, 0);
+  const real = costs.filter((c) => c.kind !== 'info');
+  const spent = real.reduce((s, c) => s + c.spent, 0), fc = real.reduce((s, c) => s + c.fc, 0), left = real.reduce((s, c) => s + c.left, 0);
   /* each client's share of the bills, by what they used (AI requests, voice minutes, drivers) */
   const share = (by) => costs.filter((c) => c.by === by).reduce((s, c) => s + c.fc, 0);
   const cAI = share('ai'), cV = share('voice'), cD = share('drivers');
-  const rows = CL.map((c) => { const cost = (tot.ai ? cAI * (c.ai || 0) / tot.ai : 0) + (tot.voice ? cV * (c.voice || 0) / tot.voice : 0) + (tot.drivers ? cD * (c.drivers || 0) / tot.drivers : 0);
+  const exact = CL.some((c) => c.ai_usd != null);
+  const rows = CL.map((c) => { const cost = (c.ai_usd != null ? c.ai_usd * pace : (tot.ai ? cAI * (c.ai || 0) / tot.ai : 0)) + (tot.voice ? cV * (c.voice || 0) / tot.voice : 0) + (tot.drivers ? cD * (c.drivers || 0) / tot.drivers : 0);
     const income = (c.paid || 0) + (c.owes || 0); return Object.assign({}, c, { cost, income, margin: income - cost }); });
-  const fun = (H.data.funnel || {}).steps || [], visitors = (fun[0] || [])[1] || 0, leads = (fun[1] || [])[1] || 0, payers = CL.filter((c) => c.status === 'paid').length;
-  return { day, md, pace, paid, owes, mrr, costs, spent, fc, left, profitNow: paid - spent, profitFc: paid + owes - fc, rows, tot, visitors, leads, payers, ad: M.ad_spend || 0, daily: M.daily || [] };
+  const F = H.data.funnel || {}, fun = F.steps || [], leads = ((fun.find((x) => /бот/i.test(x[0])) || fun[0] || [])[1]) || 0, payers = CL.filter((c) => c.status === 'paid').length;
+  return { day, md, pace, paid, owes, mrr, costs, spent, fc, left, profitNow: paid - spent, profitFc: paid + owes - fc, rows, tot, exact, steps: fun.slice(0, 4), period: F.period || 'за 30 дней', leads, payers, ad: M.ad_spend || 0, daily: M.daily || [], notes: M.notes || [] };
 }
 function analysis(m) {
   const out = [], top = m.rows.slice().sort((a, b) => b.cost - a.cost)[0], lossy = m.rows.filter((r) => r.income === 0 && r.cost > 1).sort((a, b) => b.cost - a.cost);
-  const ai = m.costs.find((c) => c.by === 'ai'), arpu = m.payers ? m.mrr / m.payers : 0, margin = m.paid + m.owes ? (m.profitFc / (m.paid + m.owes)) * 100 : 0;
+  const ai = m.costs.find((c) => c.by === 'ai' || c.by === 'ai_exact'), arpu = m.payers ? m.mrr / m.payers : 0, margin = m.paid + m.owes ? (m.profitFc / (m.paid + m.owes)) * 100 : 0;
   if (ai) out.push(['up', '#FFB547', 'ИИ за ' + m.day + ' дн. стоил <b>' + usd(ai.spent, 2) + '</b>. При таком темпе к ' + m.md + '-му уйдёт ≈ <b>' + usd(ai.fc, 0) + '</b>.']);
   out.push([m.profitFc >= 0 ? 'check' : 'warn', m.profitFc >= 0 ? '#3DDC97' : '#FF6B6B', 'Прогноз месяца: доход <b>' + usd(m.paid + m.owes) + '</b>, расходы <b>' + usd(m.fc) + '</b>, остаётся <b>' + usd(m.profitFc) + '</b> (маржа ' + Math.round(margin) + '%).']);
-  if (m.owes) { const deb = m.rows.filter((r) => r.owes > 0).map((r) => r.name + ' ' + usd(r.owes)).join(', '); out.push(['dollar', '#38BDF8', 'Нам должны <b>' + usd(m.owes) + '</b>: ' + esc(deb) + '.']); }
+  if (m.owes) { const deb = m.rows.filter((r) => r.owes > 0).map((r) => r.name + ' ' + usd(r.owes)).join(', '); out.push(['dollar', '#38BDF8', 'Ждём оплат на <b>' + usd(m.owes) + '</b>: ' + esc(deb) + '.']); }
   out.push(['clock', '#B07CFF', 'Ещё заплатить до конца месяца: <b>' + usd(m.left) + '</b> (' + esc(m.costs.filter((c) => c.left > 0.5).map((c) => c.name.split(',')[0] + ' ' + usd(c.left)).join(', ')) + ').']);
   if (lossy.length) out.push(['warn', '#FF6B6B', 'Бесплатно пользуются, но стоят денег: ' + esc(lossy.slice(0, 3).map((r) => r.name + ' ' + usd(r.cost, 2)).join(', ')) + '. Это цена триалов — решите, кого переводить в оплату.']);
   if (top) out.push(['users', '#6E8BFF', 'Дороже всех обходится <b>' + esc(top.name) + '</b>: ' + usd(top.cost, 2) + ' в месяц' + (top.income ? ', платит ' + usd(top.income) : ', пока не платит') + '.']);
   if (m.ad && m.payers) out.push(['funnel', '#C9F66B', 'Реклама: ' + usd(m.ad) + ' → ' + m.leads + ' открыли бота (' + usd(m.ad / Math.max(1, m.leads), 2) + ' за человека).']);
   if (arpu) { const need = Math.max(0, Math.ceil((3000 - m.mrr) / arpu)); out.push(['bulb', '#FFD166', 'Средний платящий клиент — <b>' + usd(arpu) + '/мес</b>. До MRR $3 000 нужно ещё ≈ <b>' + need + '</b> таких клиентов.']); }
+  m.notes.forEach((t) => out.push(['warn', '#FFB547', esc(t)]));
   return out;
 }
 function money() {
@@ -976,17 +990,18 @@ function money() {
   const bigc = (lab, val, sub, cls, icn) => '<div class="card big ' + (cls || '') + '"><div class="lab">' + ic(icn, 16) + '<i>' + sub + '</i></div><b>' + val + '</b><span>' + lab + '</span></div>';
   const ai = H.data.money.ai_summary;
   return '<div class="cab">' + side('money') + '<div style="min-width:0">' + head('money', '#2EC4B6', 'Деньги', 'Месяц: ' + m.day + ' из ' + m.md + ' дней · всё пересчитывается из цифр бота') +
-    '<div class="g4">' + bigc('Клиенты уже оплатили', usd(m.paid), 'MRR ' + usd(m.mrr), 'pos', 'dollar') + bigc('Должны нам', usd(m.owes), m.rows.filter((r) => r.owes > 0).length + ' клиента', '', 'clock') +
+    '<div class="g4">' + bigc('Клиенты уже оплатили', usd(m.paid), 'MRR ' + usd(m.mrr), 'pos', 'dollar') + bigc('Ждём оплат', usd(m.owes), m.rows.filter((r) => r.owes > 0).length + ' счёта', '', 'clock') +
       bigc('Мы уже потратили', usd(m.spent, 0), 'из ≈ ' + usd(m.fc, 0) + ' за месяц', 'neg', 'down') + bigc('Остаётся к концу месяца', usd(m.profitFc), 'сейчас ' + usd(m.profitNow), m.profitFc >= 0 ? 'pos' : 'neg', 'up') + '</div>' +
     '<div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;gap:10px"><h3>' + (ai ? 'ИИ-анализ' : 'Анализ') + '</h3><span class="tg n">' + (ai ? 'от бота' : 'считает код по вашим цифрам') + '</span></div>' +
       (ai ? '<div class="ins" style="white-space:pre-wrap">' + esc(ai) + '</div>' : '') + analysis(m).map((x) => '<div class="ins"><i style="background:' + x[1] + '22;color:' + x[1] + '">' + ic(x[0], 15) + '</i><span>' + x[2] + '</span></div>').join('') + '</div>' +
     '<div class="card" style="margin-top:12px"><h3>Пришло и ушло по дням</h3><div class="cap">Наведите на день, чтобы увидеть суммы</div>' + chart + '<div class="legend"><span style="--c:#3DDC97">Пришло от клиентов</span><span style="--c:#FF8F70">Ушло на расходы</span></div></div>' +
     '<div class="g2" style="margin-top:12px"><div class="card"><h3>Что мы платим</h3><div class="cap">Потрачено → прогноз на месяц</div><div class="tw" style="margin-top:8px"><table><thead><tr><th>Расход</th><th class="n">Уже</th><th class="n">За месяц</th><th class="n">Ещё</th><th>Когда</th></tr></thead><tbody>' +
-      m.costs.map((c) => '<tr><td>' + esc(c.name) + '</td><td class="n">' + usd(c.spent, c.spent < 100 ? 2 : 0) + '</td><td class="n">' + usd(c.fc, c.fc < 100 ? 2 : 0) + '</td><td class="n">' + usd(c.left, c.left < 100 ? 2 : 0) + '</td><td style="color:var(--muted)">' + esc(c.due || '') + '</td></tr>').join('') +
+      m.costs.map((c) => c.kind === 'info' ? '<tr style="color:var(--muted)"><td style="padding-left:18px">' + esc(c.name.trim()) + '</td><td class="n">' + usd(c.spent, 2) + '</td><td class="n">—</td><td class="n">—</td><td></td></tr>' :
+        '<tr><td>' + esc(c.name) + '</td><td class="n">' + usd(c.spent, c.spent < 100 ? 2 : 0) + '</td><td class="n">' + usd(c.fc, c.fc < 100 ? 2 : 0) + '</td><td class="n">' + usd(c.left, c.left < 100 ? 2 : 0) + '</td><td style="color:var(--muted)">' + esc(c.due || '') + '</td></tr>').join('') +
       '<tr><td><b>Итого</b></td><td class="n"><b>' + usd(m.spent, 2) + '</b></td><td class="n"><b>' + usd(m.fc, 2) + '</b></td><td class="n"><b>' + usd(m.left, 2) + '</b></td><td></td></tr></tbody></table></div></div>' +
-    '<div class="card"><h3>Откуда люди и сколько стоят</h3><div class="cap">За 30 дней</div>' + [['Зашли на сайт', m.visitors], ['Открыли бота', m.leads], ['Платят сейчас', m.payers]].map((x, i, arr) => '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span style="color:var(--sub)">' + x[0] + '</span><b>' + fmt(x[1]) + '</b></div><div class="meter" style="--c:' + ['#38BDF8', '#3DDC97', '#C9F66B'][i] + '"><i style="width:' + Math.max(3, Math.sqrt(x[1] / Math.max(1, arr[0][1])) * 100).toFixed(0) + '%"></i></div></div>').join('') +
+    '<div class="card"><h3>Откуда люди и сколько стоят</h3><div class="cap">' + esc(cap1(m.period)) + '</div>' + (m.steps.length ? m.steps : [['Платят сейчас', m.payers]]).map((x, i, arr) => '<div style="margin-top:12px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span style="color:var(--sub)">' + x[0] + '</span><b>' + fmt(x[1]) + '</b></div><div class="meter" style="--c:' + ['#38BDF8', '#3DDC97', '#FFD166', '#C9F66B'][i] + '"><i style="width:' + Math.max(3, Math.sqrt(x[1] / Math.max(1, arr[0][1])) * 100).toFixed(0) + '%"></i></div></div>').join('') +
       '<div class="mk" style="margin-top:14px"><div><b>' + usd(m.ad) + '</b><span>реклама</span></div><div><b>' + (m.leads ? usd(m.ad / m.leads, 2) : '—') + '</b><span>за 1 лида</span></div><div><b>' + (m.payers ? usd(m.mrr / m.payers) : '—') + '</b><span>средний чек</span></div></div></div></div>' +
-    '<div class="card" style="margin-top:12px"><h3>Клиенты: доход и во сколько обходятся</h3><div class="cap">Расходы на ИИ, голос и сервер поделены по тому, сколько каждый клиент реально использовал</div><div class="tw" style="margin-top:8px"><table><thead><tr><th>Клиент</th><th>Статус</th><th class="n">Оплатил</th><th class="n">Должен</th><th class="n">ИИ-запросы</th><th class="n">Голос, мин</th><th class="n">Стоит нам</th><th class="n">Итог</th></tr></thead><tbody>' +
+    '<div class="card" style="margin-top:12px"><h3>Клиенты: доход и во сколько обходятся</h3><div class="cap">' + (m.exact ? 'ИИ — точно по счётчику бота (прогноз на месяц по темпу); остальное поделено по использованию' : 'Расходы на ИИ, голос и сервер поделены по тому, сколько каждый клиент реально использовал') + '</div><div class="tw" style="margin-top:8px"><table><thead><tr><th>Клиент</th><th>Статус</th><th class="n">Оплатил</th><th class="n">Должен</th><th class="n">ИИ-запросы</th><th class="n">Голос, мин</th><th class="n">Стоит нам</th><th class="n">Итог</th></tr></thead><tbody>' +
       m.rows.slice().sort((a, b) => b.margin - a.margin).map((r) => '<tr class="cl" data-client="' + esc(r.name) + '"><td>' + esc(r.name) + '</td><td><span class="tg ' + CST[r.status][1] + '">' + CST[r.status][0] + '</span></td><td class="n">' + usd(r.paid) + '</td><td class="n">' + (r.owes ? usd(r.owes) : '—') + '</td><td class="n">' + fmt(r.ai) + '</td><td class="n">' + fmt(r.voice) + '</td><td class="n">' + usd(r.cost, 2) + '</td><td class="n ' + (r.margin >= 0 ? 'pos' : 'neg') + '">' + usd(r.margin, 2) + '</td></tr>').join('') + '</tbody></table></div></div>' +
     '</div></div>';
 }
@@ -1096,7 +1111,7 @@ addEventListener('hashchange', route);
 /* a live office: the bubble of each working agent cycles through what it is doing */
 setInterval(() => { if (!H.data || document.hidden || H.view !== 'office') return; let ch = false; AG.forEach((a) => { const d = (H.data.agents || {})[a.id]; if (d && d.status === 'work' && d.tasks && d.tasks.length > 1) { d._i = ((d._i || 0) + 1) % d.tasks.length; d.task = d.tasks[d._i]; ch = true; } });
   if (ch && H.sel) { drawTags(); const p = $('#panel .st > div'); if (p) { p.firstChild && (p.innerHTML = '<b style="color:var(--text)">' + STS[A(H.sel).status][0] + '.</b> ' + esc(A(H.sel).task) + '<div class="mv" style="color:var(--muted);font-size:12px;margin-top:3px"></div>'); panelMove(); } } }, 7000);
-if (H.api) setInterval(() => { if (!document.hidden && !H.demo) load(false); }, 60000);
+setInterval(() => { if (!document.hidden && !H.demo) load(false); }, 60000);
 soundBtns(); movePill(); load(true);
 })();
 </script>

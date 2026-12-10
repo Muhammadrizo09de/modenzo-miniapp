@@ -105,14 +105,16 @@ const fmt = (n) => Number(n || 0).toLocaleString('ru-RU').replace(/ /g, ' ');
 const A = { tab: 'over', q: '', data: null, demo: false, why: '', api: '', key: '' };
 
 /* the bot address and key: from the link, or the ones the main window remembered (same site) */
+/* Only our own bot: a link with some other ?api= must never receive the owner's Telegram login or window key. */
 (function () {
   const q = new URLSearchParams(location.search);
-  const ok = (a) => /^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[A-Za-z0-9._\/-]*)?$/.test(a || '');
   let saved = null; try { saved = JSON.parse(localStorage.getItem('mz_api') || 'null'); } catch (e) {}
-  A.api = ok(q.get('api')) ? q.get('api').replace(/\/$/, '') : (saved && ok(saved.a) ? saved.a.replace(/\/$/, '') : '');
+  A.api = 'https://bot.modenzo.app';
   A.key = q.get('k') || (saved && saved.k) || '';
+  if (q.get('k')) { q.delete('k'); try { history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash); } catch (e) {} }
+  A.dev = (function () { try { const d = localStorage.getItem('mz_dev'); return /^[A-Za-z0-9]{16,40}$/.test(d || '') ? d : ''; } catch (e) { return ''; } })();
 })();
-function headers() { return tg && tg.initData ? { 'X-Init-Data': tg.initData } : { 'X-Win-Key': A.key }; }
+function headers() { return tg && tg.initData ? { 'X-Init-Data': tg.initData } : { 'X-Win-Key': A.key, 'X-Device': A.dev }; }
 
 /* ---------- example data (shown only while the bot does not answer /api/admin/stats) ---------- */
 function demo() {
