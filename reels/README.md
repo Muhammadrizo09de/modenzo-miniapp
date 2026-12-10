@@ -22,4 +22,4 @@
 ## Stories 2026-12-05 (24 h)
 Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update Board, to-dos, map, ETA, detention, voice, agents, Relay, wide version, start in 1 minute, free trial), 2 "new post" stories, all 7 earlier reels. 22 stories in total.
 | 2026-12-05 | 2026-12-05-dear-santa-voice.mp4 | Dear Santa with voice (dispatcher Enceladus + Santa Algenib, Gemini via Speko), EN, 36.6 s | 17999327103067625 |
-| 2026-12-10 | reels/2026-12-10-uz-ai-dispatcher-v2.mp4 | UZ voiced promo: night shift hook, 8 features (new Update Board, Load board, map), route-M logo | pending |
+| 2026-12-10 | reels/2026-12-10-uz-ai-dispatcher-v2.mp4 | UZ voiced promo: night shift hook, 8 features (new Update Board, Load board, map), route-M logo | reel 17884464555543161, story 18135960985702771 |
