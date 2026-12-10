@@ -25,3 +25,4 @@ Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update B
 | 2026-12-10 | reels/2026-12-10-uz-ai-dispatcher-v2.mp4 | UZ voiced promo: night shift hook, 8 features (new Update Board, Load board, map), route-M logo | reel 17884464555543161, story 18135960985702771 |
 | 2026-12-10 | reels/2026-12-10-uz-3d-dispatcher-story.mp4 | UZ 3D story: dispatcher with 3 monitors, late/no-response alerts, kitchen 'forgot update', one-tap update from mini app to 23 drivers | reel 18067631336556012, story 18390904750226953 |
 | 2026-12-10 | reels/2026-12-10-uz-3d-detention.mp4 | UZ 3D story (saturated): truck waits 3h at shipper, busy dispatcher forgets detention, Modenzo counts time by GPS, one-tap broker request | reel 18054841880821935, story 17919761577519630 |
+| 2026-12-10 | reels/2026-12-10-uz-real-life.mp4 | UZ realistic (Pexels stills, no faces): 3AM chaos, auto mode replies Checking + ETA, late alert, detention, one-tap updates | pending |
