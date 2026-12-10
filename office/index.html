@@ -297,7 +297,7 @@ tr.cl{cursor:pointer}tr.cl:hover td{background:rgba(255,255,255,.03)}
         <button id="mus" title="Музыка в офисе"></button>
         <button id="sfx" title="Звуки кликов"></button>
       </div>
-      <div class="hint">Тяните, чтобы двигать · колесо — масштаб · клик по комнате — агент · двойной клик — кабинет</div>
+      <div class="hint">Тяните, чтобы двигать · колесо — масштаб · клик по столу — агент · двойной клик — кабинет</div>
       <div class="panel" id="panel" hidden></div>
     </section>
     <section class="view" id="v-page"><div class="page" id="page"></div></section>
@@ -582,17 +582,24 @@ function drawDock() {
     AG.map((a) => '<button class="dk' + (cur === a.id ? ' on' : '') + '" data-ag="' + a.id + '"><i style="background:' + a.c + '">' + ic(a.id, 13) + '</i>' + a.name + '<span class="sdot" style="background:' + STS[A(a.id).status][1] + '"></span></button>').join('');
 }
 
-/* ======================= the office: an isometric scene in SVG ======================= */
-const RW = 10, RD = 8, GAP = 1.3, S0 = 16, C30 = Math.cos(Math.PI / 6);
-let COLS = 4, ROOMS = [], WX = 0, WY = 0, CX = 0, CY = 0;
-function layout() { COLS = innerWidth < 700 ? 2 : 4; const rows = Math.ceil(AG.length / COLS);
-  ROOMS = AG.map((a, i) => ({ id: a.id, x0: (i % COLS) * (RW + GAP), y0: Math.floor(i / COLS) * (RD + GAP) }));
-  WX = COLS * RW + (COLS - 1) * GAP; WY = rows * RD + (rows - 1) * GAP; CX = WX / 2; CY = WY / 2; }
+/* ======================= the office: one open-plan floor in isometric SVG ======================= */
+/* World units: x along the back wall, y toward us. Every agent has a workstation in a grid; around it the kitchen,
+   the meeting table, the lounge, a ping-pong table. The two back walls are tall, with windows, the big TV and the goal board. */
+const S0 = 16, C30 = Math.cos(Math.PI / 6), PX = 7.6, PY = 7.4, DX0 = 8.5, DY0 = 7.5, WH = 4.6, WT = .3;
+let COLS = 4, ROWS = 2, ROOMS = [], WX = 0, WY = 0, CX = 0, CY = 0, CORE = null, PHONE = false, PPC = 0;
+function layout() { PHONE = innerWidth < 700; COLS = PHONE ? 2 : 4; ROWS = Math.ceil(AG.length / COLS);
+  /* computer: rows of desks across the floor. Phone: two staggered columns along the diagonal, so on a tall screen
+     the desks run from top to bottom and the floor goes on past both sides */
+  ROOMS = AG.map((a, i) => { const r = Math.floor(i / COLS), c = i % COLS;
+    return PHONE ? { id: a.id, x: DX0 + PX / 2 + 7 * r + (c ? 10.5 : 0), y: DY0 + PY / 2 + 7 * r + (c ? 0 : 3.5) } : { id: a.id, x: DX0 + c * PX + PX / 2, y: DY0 + r * PY + PY / 2 }; });
+  WX = Math.max(...ROOMS.map((r) => r.x)) + PX / 2 + 6.5; WY = Math.max(...ROOMS.map((r) => r.y)) + PY / 2 + 7.5; CX = WX / 2; CY = WY / 2;
+  PPC = PHONE ? DX0 + 5 : DX0 + COLS * PX / 2; }
 function rot(x, y) { const dx = x - CX, dy = y - CY; return [[dx, dy], [-dy, dx], [-dx, -dy], [dy, -dx]][H.ROT]; }
 const Pr = (rx, ry, z) => [(rx - ry) * C30 * S0, (rx + ry) * 0.5 * S0 - z * S0];
 const pts = (a) => a.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
 let BB, LBL = [], RC = {}, PPL = {};
 function bb(p) { BB[0] = Math.min(BB[0], p[0]); BB[1] = Math.min(BB[1], p[1]); BB[2] = Math.max(BB[2], p[0]); BB[3] = Math.max(BB[3], p[1]); return p; }
+function cbb(p) { CORE[0] = Math.min(CORE[0], p[0]); CORE[1] = Math.min(CORE[1], p[1]); CORE[2] = Math.max(CORE[2], p[0]); CORE[3] = Math.max(CORE[3], p[1]); return p; }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; const m = (v) => Math.max(0, Math.min(255, Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f)))); return '#' + ((1 << 24) + (m(r) << 16) + (m(g) << 8) + m(b)).toString(16).slice(1); }
 function boxR(x0, y0, x1, y1, z0, z1, col, o) {
   o = o || {}; const T = [Pr(x0, y0, z1), Pr(x1, y0, z1), Pr(x1, y1, z1), Pr(x0, y1, z1)].map(bb);
@@ -602,86 +609,156 @@ function boxR(x0, y0, x1, y1, z0, z1, col, o) {
 }
 const quad = (a) => '<polygon points="' + pts(a.map(bb)) + '"';
 const SC = ['#FFD166', '#FF8FAB', '#8EE3C8', '#9DB8FF', '#FFB547', '#C9F66B'];
+/* a world rectangle, turned with the office, as bounds in view coordinates */
+function rr(x0, y0, x1, y1) { const a = rot(x0, y0), b = rot(x1, y1); return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])]; }
 function scene() {
-  layout(); BB = [1e9, 1e9, -1e9, -1e9]; LBL = []; RC = {}; PPL = {};
-  let s = '';
-  const c = [[-1.6, -1.6], [WX + 1.6, -1.6], [WX + 1.6, WY + 1.6], [-1.6, WY + 1.6]].map((p) => rot(p[0], p[1]));
-  const xs = c.map((p) => p[0]), ys = c.map((p) => p[1]), px0 = Math.min(...xs), px1 = Math.max(...xs), py0 = Math.min(...ys), py1 = Math.max(...ys);
-  /* the platform with a soft glowing rim (layered strokes instead of a blur filter) */
-  const rim = [Pr(px1, py0, -1.3), Pr(px1, py1, -1.3), Pr(px0, py1, -1.3)];
-  [[16, .06], [9, .1], [3, .5]].forEach((w) => { s += quad(rim) + ' fill="none" stroke="#3DDC97" stroke-width="' + w[0] + '" stroke-linejoin="round" opacity="' + w[1] + '"/>'; });
-  s += boxR(px0, py0, px1, py1, -1.3, -0.05, '#1A2A44', { r: '#0E1A2E', l: '#13223A', stroke: 'rgba(61,220,151,.3)', sw: 1 });
-  s += quad([Pr(px0 + .5, py0 + .5, 0), Pr(px1 - .5, py0 + .5, 0), Pr(px1 - .5, py1 - .5, 0), Pr(px0 + .5, py1 - .5, 0)]) + ' fill="none" stroke="rgba(255,214,160,.22)" stroke-dasharray="6 6"/>';
-  const order = ROOMS.map((r) => { const q = rot(r.x0 + RW / 2, r.y0 + RD / 2); return { r, d: q[0] + q[1] }; }).sort((a, b) => a.d - b.d);
-  for (const o of order) s += room(o.r);
+  layout(); BB = [1e9, 1e9, -1e9, -1e9]; CORE = [1e9, 1e9, -1e9, -1e9]; LBL = []; RC = {}; PPL = {};
+  const R = rr(0, 0, WX, WY);
+  let s = floor(R[0], R[1], R[2], R[3]) + walls(R[0], R[1], R[2], R[3]);
+  const items = [];
+  ROOMS.forEach((r) => { const p = rot(r.x, r.y); s += podRug(r.id, p[0], p[1]); items.push([p[0] + p[1], () => pod(r.id, p[0], p[1])]); });
+  s += furniture(items);
+  items.sort((a, b) => a[0] - b[0]).forEach((it) => { s += it[1](); });
   $('#world').innerHTML = s;
   $('#defs').innerHTML = '<linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2550"/><stop offset=".55" stop-color="#6A4C8C"/><stop offset="1" stop-color="#F2A86B"/></linearGradient>' +
     '<radialGradient id="glw" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".55"/><stop offset="1" stop-color="#FFD9A0" stop-opacity="0"/></radialGradient>';
   const pad = 30, bw = BB[2] - BB[0] + pad * 2, bh = BB[3] - BB[1] + pad * 2 + 70;
   BB = [BB[0] - pad, BB[1] - pad - 70, BB[0] - pad + bw, BB[1] - pad - 70 + bh];
+  CORE = [CORE[0] - 24, CORE[1] - 46, CORE[2] + 24, CORE[3] + 14];
   const sv = $('#scene'); sv.setAttribute('width', bw.toFixed(0)); sv.setAttribute('height', bh.toFixed(0)); sv.setAttribute('viewBox', BB[0].toFixed(1) + ' ' + BB[1].toFixed(1) + ' ' + bw.toFixed(1) + ' ' + bh.toFixed(1));
   AG.forEach((a) => { if (!ACT[a.id]) ACT[a.id] = { n: pickAct(a.id), t: Date.now() + 2000 + Math.random() * 5000 }; drawPerson(a.id); });
   drawTags(); applyCam();
 }
-function room(r) {
-  const a = AGM[r.id], d = A(r.id);
-  const cs = [[r.x0, r.y0], [r.x0 + RW, r.y0], [r.x0 + RW, r.y0 + RD], [r.x0, r.y0 + RD]].map((p) => rot(p[0], p[1]));
-  const x0 = Math.min(...cs.map((p) => p[0])), x1 = Math.max(...cs.map((p) => p[0])), y0 = Math.min(...cs.map((p) => p[1])), y1 = Math.max(...cs.map((p) => p[1]));
-  const W = x1 - x0, D = y1 - y0, X = (u) => x0 + u * W, Y = (v) => y0 + v * D, WH = 3.3, WT = 0.28;
-  let s = '<g data-room="' + r.id + '" class="rm' + (H.sel === r.id ? ' sel' : '') + '" style="cursor:pointer;--c:' + a.c + '">';
-  /* warm wooden floor with planks, a rug in the agent's color */
-  s += quad([Pr(x0, y0, 0), Pr(x1, y0, 0), Pr(x1, y1, 0), Pr(x0, y1, 0)]) + ' class="fl" fill="#EEDFCB" stroke="#D9C6AC" stroke-width="1"/>';
-  for (let k = 1; k < 6; k++) { const v = k / 6; s += '<polyline points="' + pts([Pr(x0, Y(v), 0), Pr(x1, Y(v), 0)]) + '" stroke="#DCC8AE" stroke-width="1" fill="none"/>'; }
-  const rug = (u0, u1, v0, v1) => quad([Pr(X(u0 + .05), Y(v0), .01), Pr(X(u1 - .05), Y(v0), .01), Pr(X(u1), Y(v0 + .06), .01), Pr(X(u1), Y(v1 - .06), .01), Pr(X(u1 - .05), Y(v1), .01), Pr(X(u0 + .05), Y(v1), .01), Pr(X(u0), Y(v1 - .06), .01), Pr(X(u0), Y(v0 + .06), .01)]);
-  s += rug(.2, .88, .5, .95) + ' fill="' + a.c + '" opacity=".28"/>' + rug(.26, .82, .56, .89) + ' fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2" stroke-dasharray="3 4"/>';
-  /* two back walls and an accent cap */
-  s += boxR(x0, y0, x0 + WT, y1, 0, WH, '#FBF7F1', { r: '#E5DCCF', l: '#F4EEE5' });
-  s += boxR(x0, y0, x1, y0 + WT, 0, WH, '#FBF7F1', { r: '#EDE5DA', l: '#F8F3EC' });
-  s += boxR(x0, y0, x0 + WT, y1, WH, WH + .18, a.c) + boxR(x0, y0, x1, y0 + WT, WH, WH + .18, a.c);
-  /* left wall: a sunset window, a picture */
-  const wx = x0 + WT + .01, wq = (v0, v1, z0, z1) => [Pr(wx, Y(v0), z1), Pr(wx, Y(v1), z1), Pr(wx, Y(v1), z0), Pr(wx, Y(v0), z0)];
-  s += quad(wq(.1, .5, 1.1, 2.9)) + ' fill="url(#win)" stroke="#B9A88F" stroke-width="2.2"/>';
-  for (let k = 0; k < 6; k++) { const v = .12 + k * .063, hh = 1.1 + ((k * 37) % 7) / 10; s += quad(wq(v, v + .05, 1.1, hh + .25)) + ' fill="#241B3A" opacity=".85"/>'; }
-  s += quad(wq(.3, .3 + .004, 1.1, 2.9)) + ' fill="#B9A88F"/>';
-  s += quad(wq(.6, .78, 1.7, 2.6)) + ' fill="' + shade(a.c, .55) + '" stroke="#8C7B63" stroke-width="2"/>' + quad(wq(.63, .75, 1.85, 2.2)) + ' fill="' + shade(a.c, .1) + '" opacity=".7"/>';
-  /* back wall: task board with stickers, a TV with the agent's main number, a string of warm lights */
-  const by = y0 + WT + .01, bq = (u0, u1, z0, z1) => [Pr(X(u0), by, z1), Pr(X(u1), by, z1), Pr(X(u1), by, z0), Pr(X(u0), by, z0)];
-  s += quad(bq(.06, .42, 1.3, 2.8)) + ' fill="#FFFFFF" stroke="#C9B9A2" stroke-width="1.5"/>';
-  for (let k = 0; k < 6; k++) { const u = .2 + (k % 3) * .07, z = 2.55 - Math.floor(k / 3) * .55; s += quad(bq(u, u + .055, z - .42, z)) + ' fill="' + SC[(k + r.id.length) % 6] + '"/>'; }
-  s += wallText(X(.06), X(.19), by, 2.8, 1.3, (w, h) => '<text x="14" y="' + (h * .22).toFixed(0) + '" font-size="' + (w * .15).toFixed(0) + '" font-weight="800" fill="#7A859D" font-family="Inter,sans-serif">ЗАДАЧИ</text><text x="14" y="' + (h * .6).toFixed(0) + '" font-size="' + (w * .42).toFixed(0) + '" font-weight="800" fill="#0D1B2A" font-family="Manrope,Inter,sans-serif">' + esc(d.items.length) + '</text>');
-  s += quad(bq(.5, .92, 1.3, 2.85)) + ' fill="#0B1222" stroke="#2A2F3A" stroke-width="3"/>';
-  const k0 = d.kpis[0] || ['', ''];
-  s += '<g class="scr">' + wallText(X(.52), X(.9), by, 2.78, 1.36, (w, h) => '<text x="10" y="' + (h * .26).toFixed(0) + '" font-size="' + (h * .15).toFixed(0) + '" font-weight="700" fill="' + a.c + '" font-family="Inter,sans-serif">' + esc(String(k0[0]).toUpperCase()) + '</text><text x="10" y="' + (h * .62).toFixed(0) + '" font-size="' + (h * .34).toFixed(0) + '" font-weight="800" fill="#fff" font-family="Manrope,Inter,sans-serif">' + esc(k0[1]) + '</text><polyline points="' + spk(d.spark, w - 20, h * .16, 10, h * .72) + '" fill="none" stroke="' + a.c + '" stroke-width="2.5" stroke-linejoin="round"/>') + '</g>';
-  for (let k = 0; k < 9; k++) { const p = Pr(X(.05 + k * .11), by, 3.05 - (k % 2) * .08); s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.9" fill="#FFD27A" class="twk" style="animation-delay:' + (k * .27).toFixed(2) + 's"/>'; }
-  s += '<polyline points="' + pts(Array.from({ length: 9 }, (_, k) => Pr(X(.05 + k * .11), by, 3.05 - (k % 2) * .08))) + '" fill="none" stroke="#6B5B45" stroke-width=".8"/>';
-  /* shelf with books and a small plant, a plant in the corner */
-  s += boxR(x0 + WT, Y(.6), x0 + WT + .9, Y(.9), 0, 2.4, '#D9A56E', { r: '#B07D4B', l: '#C8935C' });
-  for (let k = 0; k < 4; k++) s += boxR(x0 + WT + .92, Y(.62 + k * .065), x0 + WT + 1.0, Y(.66 + k * .065), 1.3, 1.9 + (k % 2) * .2, SC[(k + 2) % 6]);
-  s += plant(x0 + WT + .45, Y(.75), .45, 2.4);
-  s += plant(X(.08), Y(.16));
-  /* warm floor lamp with a glow */
-  const lp = Pr(X(.93), Y(.14), 0), lt = Pr(X(.93), Y(.14), 2.6);
-  s += '<ellipse class="lamp" cx="' + lt[0].toFixed(1) + '" cy="' + (lt[1] + 16).toFixed(1) + '" rx="46" ry="34" fill="url(#glw)"/>';
-  s += '<line x1="' + lp[0].toFixed(1) + '" y1="' + lp[1].toFixed(1) + '" x2="' + lt[0].toFixed(1) + '" y2="' + lt[1].toFixed(1) + '" stroke="#5B4C3A" stroke-width="2"/><ellipse cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" rx="5" ry="2.5" fill="#5B4C3A"/>';
-  s += '<path d="M' + (lt[0] - 8).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + 'L' + (lt[0] - 5).toFixed(1) + ' ' + (lt[1] - 9).toFixed(1) + 'L' + (lt[0] + 5).toFixed(1) + ' ' + (lt[1] - 9).toFixed(1) + 'L' + (lt[0] + 8).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + 'Z" fill="#FFE2B0" stroke="#D9B783" stroke-width=".8"/>';
-  /* the person sits behind the desk, facing us; the desk is drawn after, so it hides the legs */
-  const pp = bb(Pr(X(.52), Y(.3), 0)); bb([pp[0], pp[1] - 80]);
-  s += '<g transform="translate(' + pp[0].toFixed(1) + ',' + pp[1].toFixed(1) + ')"><g id="pp-' + r.id + '" class="pp"></g></g>';
-  s += boxR(X(.3), Y(.38), X(.8), Y(.56), 0, 1.0, '#C8915A', { r: '#A06E3F', l: '#B5814D', t: '#D8A46D' });
-  /* laptop lid (back side to us), a monitor at the side, a mug */
-  s += boxR(X(.43), Y(.41), X(.62), Y(.425), 1.0, 1.62, '#D7DCE4', { r: '#B9C0CC', l: '#C9CFD9' });
-  const lg = Pr(X(.525), Y(.426), 1.33); s += '<circle cx="' + lg[0].toFixed(1) + '" cy="' + lg[1].toFixed(1) + '" r="2.2" fill="' + a.c + '" opacity=".9"/>';
-  s += boxR(X(.68), Y(.4), X(.79), Y(.43), 1.0, 2.05, '#2A3346', { r: '#1C2333', l: '#232B3D' });
-  s += boxR(X(.72), Y(.43), X(.75), Y(.46), 1.0, 1.25, '#2A3346');
-  const mg = Pr(X(.36), Y(.5), 1.0); s += '<g transform="translate(' + mg[0].toFixed(1) + ',' + mg[1].toFixed(1) + ')"><rect x="-3" y="-8" width="6" height="7" rx="1.5" fill="#fff" stroke="#C9B9A2" stroke-width=".6"/><path d="M3 -6.5q3 0 3 2.2t-3 2.2" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="-2.4" y="-7.6" width="4.8" height="1.6" fill="#6B4A2E"/></g>';
-  /* a cozy armchair near the front */
-  s += boxR(X(.04), Y(.66), X(.17), Y(.9), 0, .55, shade(a.c, .35), { r: shade(a.c, .05), l: shade(a.c, .2) });
-  s += boxR(X(.04), Y(.66), X(.065), Y(.9), .55, 1.25, shade(a.c, .2)) + boxR(X(.04), Y(.66), X(.17), Y(.69), .55, .95, shade(a.c, .15));
-  s += plant(X(.93), Y(.86), .75);
-  s += '</g>';
-  LBL.push({ id: r.id, p: Pr(X(.52), Y(.3), 6.2) });
-  RC[r.id] = { c: Pr(X(.5), Y(.5), 1.4), w: (W + D) * C30 * S0 * 1.05, h: (W + D) * .5 * S0 + 5.5 * S0 };
+/* warm wooden floor with staggered planks; the open front edges show the slab */
+function floor(x0, y0, x1, y1) {
+  let s = quad([Pr(x0, y0, 0), Pr(x1, y0, 0), Pr(x1, y1, 0), Pr(x0, y1, 0)]) + ' fill="#EEDFCB"/>';
+  for (let v = y0 + 1.6, k = 0; v < y1 + .01; v += 1.6, k++) {
+    if (v < y1 - .01) s += '<polyline points="' + pts([Pr(x0, v, 0), Pr(x1, v, 0)]) + '" stroke="#E0CDB3" stroke-width="1" fill="none"/>';
+    for (let u = x0 + (k % 2 ? 2.3 : 4.6); u < x1 - .3; u += 4.6) s += '<polyline points="' + pts([Pr(u, v - 1.6, 0), Pr(u, Math.min(y1, v), 0)]) + '" stroke="#E0CDB3" stroke-width=".8" fill="none"/>';
+  }
+  s += quad([Pr(x1, y0, 0), Pr(x1, y1, 0), Pr(x1, y1, -.7), Pr(x1, y0, -.7)]) + ' fill="#B99D7C"/>' + quad([Pr(x0, y1, 0), Pr(x1, y1, 0), Pr(x1, y1, -.7), Pr(x0, y1, -.7)]) + ' fill="#CDB291"/>';
   return s;
+}
+/* text on a wall: a 160-wide box mapped onto the wall plane */
+function planeText(O, B, D, Lh, inner) { const Lw = 160, m = [(B[0] - O[0]) / Lw, (B[1] - O[1]) / Lw, (D[0] - O[0]) / Lh, (D[1] - O[1]) / Lh, O[0], O[1]]; return '<g transform="matrix(' + m.map((v) => v.toFixed(4)).join(',') + ')">' + inner + '</g>'; }
+const sideText = (yf, yb, xw, z1, z0, fn) => { const Lh = 160 * (z1 - z0) / Math.max(.01, yf - yb); return planeText(Pr(xw, yf, z1), Pr(xw, yb, z1), Pr(xw, yf, z0), Lh, fn(160, Lh)); };
+function walls(x0, y0, x1, y1) {
+  const k = H.data.kpi || {}, fin = A('fin');
+  let s = boxR(x0 - WT, y0 - WT, x0, y1, 0, WH, '#F6F1EA', { r: '#E9E1D5', l: '#EFE8DE' }) + boxR(x0 - WT, y0 - WT, x1, y0, 0, WH, '#F6F1EA', { r: '#E3DACD', l: '#F3EDE4' });
+  s += boxR(x0 - WT, y0 - WT, x0, y1, WH, WH + .16, '#3DDC97') + boxR(x0 - WT, y0 - WT, x1, y0, WH, WH + .16, '#3DDC97');
+  s += boxR(x0, y0, x0 + .08, y1, 0, .35, '#D9CBB6') + boxR(x0, y0, x1, y0 + .08, 0, .35, '#D9CBB6');
+  /* back wall: windows on both sides of the big TV */
+  const by = y0 + .01, bq = (u0, u1, z0, z1) => [Pr(u0, by, z1), Pr(u1, by, z1), Pr(u1, by, z0), Pr(u0, by, z0)];
+  const tvc = (x0 + x1) / 2, tvL = tvc - 4.6, tvR = tvc + 4.6;
+  const winB = (u0, u1) => { let w = quad(bq(u0, u1, .9, 3.8)) + ' fill="url(#win)" stroke="#BCA98E" stroke-width="2.4"/>';
+    for (let j = 0; j < 4; j++) { const a = u0 + .15 + j * (u1 - u0 - .3) / 4, hh = 1.3 + ((j * 37 + Math.round(u0 * 7)) % 9) / 10; w += quad(bq(a, a + (u1 - u0) / 5.2, .9, .9 + hh)) + ' fill="#241B3A" opacity=".88"/>'; }
+    return w + quad(bq((u0 + u1) / 2 - .02, (u0 + u1) / 2 + .02, .9, 3.8)) + ' fill="#BCA98E"/>'; };
+  for (let u = x0 + 1.2; u + 2.6 <= tvL - .6; u += 3.2) s += winB(u, u + 2.6);
+  for (let u = tvR + .8; u + 2.6 <= x1 - .8; u += 3.2) s += winB(u, u + 2.6);
+  s += quad(bq(tvL, tvR, 1.35, 4.05)) + ' fill="#0B1222" stroke="#2A2F3A" stroke-width="4"/>';
+  s += '<g class="scr">' + planeText(Pr(tvL + .2, by + .02, 3.95), Pr(tvR - .2, by + .02, 3.95), Pr(tvL + .2, by + .02, 1.45), 160 * 2.5 / 8.8,
+    '<text x="10" y="13" font-size="7.5" font-weight="700" fill="#3DDC97" font-family="Inter,sans-serif">MODENZO · ДОХОД В МЕСЯЦ (MRR)</text>' +
+    '<text x="10" y="31" font-size="17" font-weight="800" fill="#fff" font-family="Manrope,Inter,sans-serif">' + esc(usd(k.mrr || 0)) + '</text>' +
+    '<text x="10" y="41" font-size="6" font-weight="600" fill="#9AA6BD" font-family="Inter,sans-serif">клиентов ' + esc(fmt(k.clients || 0)) + ' · триалов ' + esc(fmt(k.trials || 0)) + ' · тикетов ' + esc(fmt(k.tickets || 0)) + '</text>' +
+    '<polyline points="' + spk(fin.spark, 58, 16, 94, 18) + '" fill="none" stroke="#3DDC97" stroke-width="1.6" stroke-linejoin="round"/>') + '</g>';
+  for (let u = x0 + .8, j = 0; u < x1 - .4; u += 1.9, j++) { const p = Pr(u, by, WH - .32 - (j % 2) * .1); s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="1.9" fill="#FFD27A" class="twk" style="animation-delay:' + (j * .23 % 2.4).toFixed(2) + 's"/>'; }
+  s += '<polyline points="' + pts(Array.from({ length: Math.floor((x1 - x0 - 1.2) / 1.9) + 1 }, (_, j) => Pr(x0 + .8 + j * 1.9, by, WH - .32 - (j % 2) * .1))) + '" fill="none" stroke="#6B5B45" stroke-width=".8"/>';
+  /* left wall: the neon sign above the kitchen, the goal board, windows */
+  const lx = x0 + .01, lq = (v0, v1, z0, z1) => [Pr(lx, v1, z1), Pr(lx, v0, z1), Pr(lx, v0, z0), Pr(lx, v1, z0)];
+  s += quad(lq(y0 + 1.2, y0 + 7.6, 2.2, 3.7)) + ' fill="#13223A" stroke="#22304A" stroke-width="2"/>';
+  s += sideText(y0 + 7.4, y0 + 1.4, lx + .01, 3.6, 2.3, (w, h) => '<text x="80" y="' + (h * .66).toFixed(1) + '" text-anchor="middle" font-size="' + (h * .5).toFixed(1) + '" font-weight="800" fill="#3DDC97" font-family="Manrope,Inter,sans-serif" letter-spacing="2">MODENZO AI</text>');
+  const g0 = y0 + 9.4, g1 = y0 + 15.4, mrr = +k.mrr || 0, pc = Math.max(0, Math.min(1, mrr / 3000));
+  s += quad(lq(g0, g1, 1.2, 3.7)) + ' fill="#FFFFFF" stroke="#C9B9A2" stroke-width="2"/>';
+  s += sideText(g1 - .15, g0 + .15, lx + .01, 3.6, 1.3, (w, h) => '<text x="10" y="' + (h * .2).toFixed(1) + '" font-size="11" font-weight="800" fill="#7A859D" font-family="Inter,sans-serif">ЦЕЛЬ МЕСЯЦА</text>' +
+    '<text x="10" y="' + (h * .45).toFixed(1) + '" font-size="21" font-weight="800" fill="#0D1B2A" font-family="Manrope,Inter,sans-serif">MRR $3 000</text>' +
+    '<rect x="10" y="' + (h * .58).toFixed(1) + '" width="140" height="11" rx="5.5" fill="#E9EEF5"/><rect x="10" y="' + (h * .58).toFixed(1) + '" width="' + Math.max(6, 140 * pc).toFixed(1) + '" height="11" rx="5.5" fill="#3DDC97"/>' +
+    '<text x="10" y="' + (h * .86).toFixed(1) + '" font-size="12" font-weight="700" fill="#4A5571" font-family="Inter,sans-serif">' + Math.round(pc * 100) + '% · сейчас ' + esc(usd(mrr)) + '</text>');
+  const winL = (v0, v1) => { let w = quad(lq(v0, v1, .9, 3.8)) + ' fill="url(#win)" stroke="#BCA98E" stroke-width="2.4"/>';
+    for (let j = 0; j < 4; j++) { const a = v0 + .15 + j * (v1 - v0 - .3) / 4, hh = 1.2 + ((j * 53 + Math.round(v0 * 5)) % 9) / 10; w += quad(lq(a, a + (v1 - v0) / 5.2, .9, .9 + hh)) + ' fill="#241B3A" opacity=".88"/>'; }
+    return w + quad(lq((v0 + v1) / 2 - .02, (v0 + v1) / 2 + .02, .9, 3.8)) + ' fill="#BCA98E"/>'; };
+  for (let v = g1 + .9; v + 2.6 <= y1 - .9; v += 3.2) s += winL(v, v + 2.6);
+  return s;
+}
+/* the rug under a workstation: clicking it picks the agent */
+function podRug(id, px, py) {
+  const a = AGM[id], q = (u0, u1, v0, v1) => quad([Pr(u0 + .4, v0, .01), Pr(u1 - .4, v0, .01), Pr(u1, v0 + .4, .01), Pr(u1, v1 - .4, .01), Pr(u1 - .4, v1, .01), Pr(u0 + .4, v1, .01), Pr(u0, v1 - .4, .01), Pr(u0, v0 + .4, .01)]);
+  return '<g data-room="' + id + '" class="rm' + (H.sel === id ? ' sel' : '') + '" style="cursor:pointer;--c:' + a.c + '">' + q(px - 3.3, px + 3.3, py - 3.1, py + 2.5) + ' class="fl" fill="' + a.c + '" fill-opacity=".2" stroke="' + a.c + '" stroke-opacity=".35" stroke-width="1.2"/>' +
+    q(px - 2.9, px + 2.9, py - 2.7, py + 2.1) + ' fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="3 4"/></g>';
+}
+/* a workstation: a partition with the agent's screen and a pinboard, the person on a chair, the desk in front */
+function pod(id, px, py) {
+  const a = AGM[id], d = A(id), k0 = d.kpis[0] || ['', ''], by = py - 2.75;
+  let s = '<g data-room="' + id + '" class="rm' + (H.sel === id ? ' sel' : '') + '" style="cursor:pointer;--c:' + a.c + '">';
+  s += boxR(px - 3, by - .22, px + 3, by, 0, 2.3, shade(a.c, .64), { r: shade(a.c, .38), l: shade(a.c, .52) }) + boxR(px - 3, by - .22, px + 3, by, 2.3, 2.42, a.c);
+  const pq = (u0, u1, z0, z1) => [Pr(u0, by + .01, z1), Pr(u1, by + .01, z1), Pr(u1, by + .01, z0), Pr(u0, by + .01, z0)];
+  s += quad(pq(px - 2.75, px - 1.25, .95, 2.05)) + ' fill="#FFFFFF" stroke="#D5C6AE" stroke-width="1"/>';
+  for (let j = 0; j < Math.min(4, Math.max(1, d.items.length)); j++) { const u = px - 2.6 + (j % 2) * .65, z = 1.95 - Math.floor(j / 2) * .5; s += quad(pq(u, u + .5, z - .4, z)) + ' fill="' + SC[(j + id.length) % 6] + '"/>'; }
+  s += quad(pq(px + .95, px + 2.8, .85, 2.15)) + ' fill="#0B1222" stroke="#2A2F3A" stroke-width="2"/>';
+  s += '<g class="scr">' + planeText(Pr(px + 1.05, by + .02, 2.08), Pr(px + 2.7, by + .02, 2.08), Pr(px + 1.05, by + .02, .92), 160 * 1.16 / 1.65,
+    '<text x="9" y="30" font-size="21" font-weight="700" fill="' + a.c + '" font-family="Inter,sans-serif">' + esc(String(k0[0]).toUpperCase().slice(0, 12)) + '</text>' +
+    '<text x="9" y="74" font-size="44" font-weight="800" fill="#fff" font-family="Manrope,Inter,sans-serif">' + esc(String(k0[1]).slice(0, 7)) + '</text>' +
+    '<polyline points="' + spk(d.spark, 140, 14, 9, 86) + '" fill="none" stroke="' + a.c + '" stroke-width="3" stroke-linejoin="round"/>') + '</g>';
+  const pp = bb(Pr(px, py - 1.25, 0)); bb([pp[0], pp[1] - 80]); cbb([pp[0], pp[1] - 96]);
+  s += '<g transform="translate(' + pp[0].toFixed(1) + ',' + pp[1].toFixed(1) + ')"><g id="pp-' + id + '" class="pp"></g></g>';
+  s += boxR(px - 2.3, py - .75, px + 2.3, py + .55, 0, 1.0, '#C8915A', { r: '#A06E3F', l: '#B5814D', t: '#D8A46D' });
+  s += boxR(px - .55, py - .68, px + .55, py - .6, 1.0, 1.62, '#D7DCE4', { r: '#B9C0CC', l: '#C9CFD9' });
+  const lg = Pr(px, py - .59, 1.33); s += '<circle cx="' + lg[0].toFixed(1) + '" cy="' + lg[1].toFixed(1) + '" r="2.2" fill="' + a.c + '" opacity=".9"/>';
+  s += boxR(px + 1.05, py - .72, px + 1.95, py - .56, 1.0, 2.0, '#2A3346', { r: '#1C2333', l: '#232B3D' }) + boxR(px + 1.4, py - .56, px + 1.6, py - .4, 1.0, 1.25, '#2A3346');
+  s += quad([Pr(px - 1.9, py - .2, 1.01), Pr(px - 1.1, py - .3, 1.01), Pr(px - 1.0, py + .3, 1.01), Pr(px - 1.8, py + .4, 1.01)]) + ' fill="#FFFFFF" stroke="#D5DBE5" stroke-width=".6"/>';
+  const mg = Pr(px - .75, py + .25, 1.0); s += '<g transform="translate(' + mg[0].toFixed(1) + ',' + mg[1].toFixed(1) + ')"><rect x="-3" y="-8" width="6" height="7" rx="1.5" fill="#fff" stroke="#C9B9A2" stroke-width=".6"/><path d="M3 -6.5q3 0 3 2.2t-3 2.2" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="-2.4" y="-7.6" width="4.8" height="1.6" fill="#6B4A2E"/></g>';
+  s += '</g>';
+  [Pr(px - 3.3, py - 3.1, 0), Pr(px + 3.3, py + 2.5, 0), Pr(px + 3.3, py - 3.1, 0), Pr(px - 3.3, py + 2.5, 0)].forEach(cbb);
+  LBL.push({ id, p: Pr(px, py - 1.25, 5.7) });
+  RC[id] = { c: Pr(px, py - .6, 1.6), w: 12.2 * C30 * S0, h: 11.6 * .5 * S0 + 5.6 * S0 };
+  return s;
+}
+function lamp(x, y) {
+  const lp = Pr(x, y, 0), lt = Pr(x, y, 2.6); bb(lt);
+  return '<ellipse class="lamp" cx="' + lt[0].toFixed(1) + '" cy="' + (lt[1] + 16).toFixed(1) + '" rx="46" ry="34" fill="url(#glw)"/>' +
+    '<line x1="' + lp[0].toFixed(1) + '" y1="' + lp[1].toFixed(1) + '" x2="' + lt[0].toFixed(1) + '" y2="' + lt[1].toFixed(1) + '" stroke="#5B4C3A" stroke-width="2"/><ellipse cx="' + lp[0].toFixed(1) + '" cy="' + lp[1].toFixed(1) + '" rx="5" ry="2.5" fill="#5B4C3A"/>' +
+    '<path d="M' + (lt[0] - 8).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + 'L' + (lt[0] - 5).toFixed(1) + ' ' + (lt[1] - 9).toFixed(1) + 'L' + (lt[0] + 5).toFixed(1) + ' ' + (lt[1] - 9).toFixed(1) + 'L' + (lt[0] + 8).toFixed(1) + ' ' + (lt[1] + 2).toFixed(1) + 'Z" fill="#FFE2B0" stroke="#D9B783" stroke-width=".8"/>';
+}
+/* everything around the desks (world coordinates, turned with the office); returns what lies on the floor */
+function furniture(items) {
+  const put = (x0, y0, x1, y1, fn) => { const r = rr(x0, y0, x1, y1); items.push([(r[0] + r[2]) / 2 + (r[1] + r[3]) / 2, () => fn(r[0], r[1], r[2], r[3], (r[0] + r[2]) / 2, (r[1] + r[3]) / 2)]); };
+  const bx = (x0, y0, x1, y1, z0, z1, c, o) => { const r = rr(x0, y0, x1, y1); return boxR(r[0], r[1], r[2], r[3], z0, z1, c, o); };
+  let fl = '';
+  /* kitchen: counter with a coffee machine, a fridge, two stools */
+  put(.15, 1.0, 2.2, 6.6, (a, b, c, d, cx, cy) => boxR(a, b, c, d, 0, 1.1, '#E8E2D8', { t: '#B8875A', r: '#CFC6B8', l: '#DDD5C9' }) +
+    boxR(cx - .45, cy - 1.6, cx + .45, cy - .8, 1.1, 1.95, '#2A3346', { t: '#39445C' }) + boxR(cx - .2, cy - .9, cx + .2, cy - .5, 1.1, 1.3, '#fff') +
+    boxR(cx - .4, cy + .7, cx + .4, cy + 1.5, 1.1, 1.18, '#9AA6BD', { t: '#C6CFDD' }));
+  put(.15, 7.0, 2.0, 9.0, (a, b, c, d) => boxR(a, b, c, d, 0, 3.0, '#F4F6F9', { r: '#D5DAE2', l: '#E6EAF0' }) + boxR(a, b, c, d, 1.9, 1.94, '#C6CFDD'));
+  [2.6, 4.6].forEach((y) => put(2.6, y, 3.3, y + .7, (a, b, c, d) => boxR(a + .25, b + .25, c - .25, d - .25, 0, .75, '#5B4C3A') + boxR(a, b, c, d, .75, .9, '#FF8F70')));
+  /* bookshelf on the back wall */
+  put(DX0 + 1, .1, DX0 + 7, 1.0, (a, b, c, d) => { let s = boxR(a, b, c, d, 0, 2.7, '#D9A56E', { r: '#B07D4B', l: '#C8935C' }); const w = c - a, h = d - b, wide = w > h;
+    for (let j = 0; j < 7; j++) { const t = .08 + j * .12; s += wide ? boxR(a + w * t, d, a + w * (t + .08), d + .08, 1.45, 1.95 + (j % 3) * .12, SC[j % 6]) : boxR(c, b + h * t, c + .08, b + h * (t + .08), 1.45, 1.95 + (j % 3) * .12, SC[j % 6]); }
+    return s; });
+  /* meeting table with chairs */
+  const m0 = WX - 12.5, m1 = WX - 4.5;
+  put(m0, 1.7, m1, 4.4, (a, b, c, d) => boxR(a, b, c, d, .9, 1.02, '#7A5A3E', { r: '#5E432C', l: '#6B4E35' }) + boxR(a + .3, b + .3, c - .3, d - .3, 0, .9, '#5B4C3A'));
+  for (let j = 0; j < 3; j++) { const x = m0 + 1.2 + j * 2.6;
+    put(x, .5, x + .9, 1.3, (a, b, c, d) => boxR(a, b, c, d, 0, .55, '#3A4258') + boxR(a, b, c, b + .2, .55, 1.3, '#3A4258'));
+    put(x, 4.8, x + .9, 5.6, (a, b, c, d) => boxR(a, b, c, d, 0, .55, '#3A4258')); }
+  /* water cooler */
+  put(WX - 2.2, 1.0, WX - 1.2, 2.0, (a, b, c, d, cx, cy) => boxR(a, b, c, d, 0, 1.6, '#E6EAF0') + boxR(cx - .32, cy - .32, cx + .32, cy + .32, 1.6, 2.5, '#7CC8FF', { r: '#5FB0EA', l: '#6CBCF4' }));
+  /* lounge: a rug, the sofa, a coffee table, an armchair, a floor lamp */
+  const l0 = WY - 11.5;
+  fl += (() => { const r = rr(.8, l0 + .6, 7.2, WY - 1.4); return quad([Pr(r[0], r[1], .01), Pr(r[2], r[1], .01), Pr(r[2], r[3], .01), Pr(r[0], r[3], .01)]) + ' fill="#9DB8FF" fill-opacity=".28" stroke="#9DB8FF" stroke-opacity=".5"/>'; })();
+  put(.3, l0 + 1.4, 2.0, l0 + 7.6, (a, b, c, d) => boxR(a, b, c, d, 0, .62, '#6E8BFF', { t: '#8EA6FF' }) + bx(.3, l0 + 1.4, .9, l0 + 7.6, .62, 1.45, '#5F7BF0') +
+    bx(.3, l0 + 1.4, 2.0, l0 + 1.9, .62, 1.05, '#5F7BF0') + bx(.3, l0 + 7.1, 2.0, l0 + 7.6, .62, 1.05, '#5F7BF0') + bx(1.0, l0 + 2.4, 1.5, l0 + 3.4, .62, 1.15, '#FFD166'));
+  put(3.3, l0 + 3.4, 5.1, l0 + 5.6, (a, b, c, d, cx, cy) => boxR(a, b, c, d, 0, .5, '#C8915A', { t: '#D8A46D' }) + boxR(cx - .4, cy - .3, cx + .3, cy + .25, .5, .56, '#FF8FAB'));
+  put(5.6, l0 + 7.6, 7.2, l0 + 9.4, (a, b, c, d) => boxR(a, b, c, d, 0, .58, '#FFB547', { t: '#FFC56E' }) + bx(5.6, l0 + 9.0, 7.2, l0 + 9.4, .58, 1.3, '#F2A23A'));
+  put(1.0, l0 + .3, 1.6, l0 + .9, (a, b, c, d, cx, cy) => lamp(cx, cy));
+  /* ping-pong table in the front */
+  const pc = PPC;
+  put(pc - 2.8, WY - 5.2, pc + 2.8, WY - 2.4, (a, b, c, d, cx, cy) => boxR(a + .4, b + .4, c - .4, d - .4, 0, .82, '#3A4258') + boxR(a, b, c, d, .82, .92, '#2E9E6B', { t: '#33B27A' }) +
+    bx(pc - .04, WY - 5.2, pc + .04, WY - 2.4, .92, 1.25, '#FFFFFF'));
+  /* plants: corners and between the desks */
+  const pl = (x, y, k) => put(x - .4, y - .4, x + .4, y + .4, (a, b, c, d, cx, cy) => plant(cx, cy, k));
+  pl(WX - 1.4, WY - 1.4, 1.1); pl(WX - 1.4, 7.2, .9); pl(DX0 - .9, DY0 + .4, .8); pl(m0 - 1.2, 1.4, .8); pl(3.6, 1.2, .7);
+  if (!PHONE) ROOMS.forEach((r, i) => { if (i % 2 === 0) pl(r.x + PX / 2, r.y + PY / 2 - .4, .55); });
+  else { pl(WX - 3, WY - 8, .9); pl(DX0 + 2, WY - 13, .8); pl(WX - 9, 9, .8); }
+  return fl;
 }
 function wallText(xa, xb, yw, z1, z0, fn) {
   const O = Pr(xa, yw, z1), Bx = Pr(xb, yw, z1), Dz = Pr(xa, yw, z0), Lw = 160, Lh = Lw * (z1 - z0) / Math.max(.01, xb - xa);
@@ -793,11 +870,12 @@ function animCam() {
   raf = requestAnimationFrame(step);
 }
 let FULL = false;
+/* by default the desks fill the screen and the office goes on past its edges; the frame button shows the whole floor */
 function fitCam(now) {
-  if (!BB) return; const [w, h] = stageSize(), bw = BB[2] - BB[0], bh = BB[3] - BB[1];
-  let s = Math.min(w / bw, (h - 20) / bh) * .97;
-  if (w < 700 && !FULL) s = Math.min(s * 1.9, (h - 30) / bh);
-  TGT.s = s; TGT.x = w / 2 - (BB[0] + bw / 2) * s; TGT.y = h / 2 - (BB[1] + bh / 2) * s + 10;
+  if (!BB) return; const [w, h] = stageSize(), F = FULL || !CORE ? BB : CORE, bw = F[2] - F[0], bh = F[3] - F[1];
+  const rp = w < 700 && F !== BB ? 54 : 0; /* on a phone the zoom buttons sit on the right: keep the desks clear of them */
+  const s = Math.min((w - rp) / bw, (h - 20) / bh) * (F === BB ? .97 : 1);
+  TGT.s = s; TGT.x = (w - rp) / 2 - (F[0] + bw / 2) * s; TGT.y = h / 2 - (F[1] + bh / 2) * s + 10;
   if (now) { Object.assign(CAM, TGT); applyCam(); } else animCam();
 }
 function focusRoom(id) {
@@ -834,7 +912,7 @@ function placeTags() {
   $('#tags').addEventListener('click', (e) => { const t = e.target.closest('[data-tag]'); if (t) select(t.dataset.tag); });
   $('#tags').addEventListener('dblclick', (e) => { const t = e.target.closest('[data-tag]'); if (t) openCab(t.dataset.tag); });
   $('#zin').onclick = () => { S('soft'); zoomAt(1.3); }; $('#zout').onclick = () => { S('soft'); zoomAt(1 / 1.3); };
-  $('#fit').onclick = () => { S('soft'); FULL = innerWidth < 700 ? !FULL : false; if (H.sel) select(null); else fitCam(); };
+  $('#fit').onclick = () => { S('soft'); FULL = !FULL; if (H.sel) select(null); else fitCam(); };
   $('#rot').onclick = rotate;
   $('#mus').onclick = () => { SND.toggle('mus'); soundBtns(); S('tick'); syncMusic(); toast(SND.st.mus ? 'Музыка в офисе включена' : 'Музыка выключена'); };
   $('#sfx').onclick = () => { SND.toggle('sfx'); soundBtns(); S('tick'); };
@@ -853,7 +931,7 @@ function select(id) {
     '<div class="st"><span class="d" style="background:' + STS[d.status][1] + '"></span><div><b style="color:var(--text)">' + STS[d.status][0] + '.</b> ' + esc(d.task) + '<div class="mv" style="color:var(--muted);font-size:12px;margin-top:3px"></div></div></div>' +
     '<div class="mk">' + d.kpis.slice(0, 3).map((k) => '<div><b>' + esc(k[1]) + '</b><span>' + esc(k[0]) + '</span></div>').join('') + '</div>' +
     '<div class="pb"><button class="btn pri" data-cab="' + id + '">Открыть кабинет ' + ic('arrow', 16) + '</button><button class="btn" data-x>Офис</button></div>' +
-    '<small>Двойной клик по комнате — сразу в кабинет · R — повернуть офис</small>';
+    '<small>Двойной клик по столу — сразу в кабинет · R — повернуть офис</small>';
   p.hidden = false; panelMove(); focusRoom(id);
 }
 
