@@ -10458,7 +10458,7 @@ document.addEventListener('change', async (e) => {
     /* update board columns */
     '.ubH,.ubR{grid-template-columns:160px 70px minmax(170px,1.3fr) minmax(170px,1.5fr) 100px 112px;min-width:860px}' +
     '@media (max-width:899px){' +
-      '.lbH,.ubH{display:none}.mzT{overflow:visible}.mzTR .mzC b{white-space:normal}' +
+      '.lbH,.ubH{display:none}.mzT{overflow-x:auto}.mzTR .mzC b{white-space:normal}' +
       '.lbR,.ubR{min-width:0;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px}' +
       '.lbR>:nth-child(1){grid-column:1}.lbR>:nth-child(3){grid-column:2;grid-row:1}.lbR>:nth-child(2){grid-column:1/3}.lbR>:nth-child(4){grid-column:1/3}.lbR>:nth-child(5){grid-column:1}.lbR>:nth-child(6){grid-column:2}' +
       '.ubR>:nth-child(3){grid-column:1;grid-row:1}.ubR>:nth-child(2){grid-column:2;grid-row:1}.ubR>:nth-child(1){grid-column:1}.ubR>:nth-child(6){grid-column:2}.ubR>:nth-child(4){grid-column:1/3}.ubR>:nth-child(5){display:none}' +
