@@ -334,6 +334,56 @@ footer{border-color:var(--line)}.fgrid a:hover{color:var(--text)}
 .aib .lg{background:#F2F6F5;color:var(--text);width:30px;height:30px;border-radius:9px;font-size:14px;overflow:hidden}
 .aib .lg{position:relative}.aib .lg img{position:absolute;inset:4px;width:22px;height:22px;display:block;opacity:0;transition:opacity .2s}
 @media(max-width:640px){.askbox .aibtns{grid-template-columns:1fr 1fr}}
+
+/* ---------- try it yourself (demo in the browser) ---------- */
+.try{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:18px;margin-top:34px;align-items:start}
+.tin{background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:0 30px 70px -44px rgba(10,60,50,.4);display:flex;flex-direction:column;position:sticky;top:90px}
+.tin h3{font-size:17px;margin:0 0 4px}.tin .tsm{color:var(--muted);font-size:13.5px}
+.tex{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 12px}
+.tex button{height:36px;padding:0 13px;border-radius:11px;border:1px solid var(--line2);background:var(--raised);color:var(--text);font:500 13.5px Inter,sans-serif;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.tex button:hover,.tex button.on{border-color:#12B886;color:#0B7A5A;background:rgba(18,184,134,.08)}
+.tin textarea{width:100%;min-height:180px;resize:vertical;padding:14px;border-radius:16px;border:1px solid var(--line2);background:#F7FBF9;color:var(--text);font:16px/1.5 Inter,sans-serif;outline:none}
+.tin textarea:focus{border-color:#12B886;box-shadow:0 0 0 3px rgba(18,184,134,.16)}
+.tgo{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.tgo .pill,.tgo .ghost{font-family:inherit}.tgo .ghost{cursor:pointer}
+.tnote{display:flex;gap:8px;margin-top:14px;color:var(--muted);font-size:12.5px;line-height:1.45}
+.tnote svg{width:16px;height:16px;flex:none;margin-top:1px}
+.tout{--card:#0B111D;--raised:#121A2A;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--text:#F2F5FB;--sub:#B9C3D6;--muted:#7A859D;color:var(--text);background:#0B111D;border:1px solid #1B2638;border-radius:24px;padding:18px;min-height:470px;box-shadow:0 40px 80px -40px rgba(5,20,30,.55);display:flex;flex-direction:column}
+.tout .chead{margin-bottom:6px}
+.tsteps{display:flex;flex-direction:column}
+.tst{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;padding:8px 0;opacity:.3;transition:opacity .3s}
+.tst.run,.tst.ok{opacity:1}
+.tico{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}
+.tst.run .tico{border-color:transparent;border-top-color:var(--mint);border-right-color:var(--mint);animation:tspin .8s linear infinite}
+.tst.ok .tico{border-color:var(--mint);background:var(--mint)}
+.tst.ok .tico::after{content:"";width:9px;height:5px;border-left:2px solid #06241A;border-bottom:2px solid #06241A;transform:rotate(-45deg) translate(1px,-1px)}
+@keyframes tspin{to{transform:rotate(360deg)}}
+.tst b{font-weight:600;font-size:14px;color:#fff}.tst .s{color:var(--sub);font-size:13px}
+.tres-wrap{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.tmsg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:9px;align-items:end;animation:pop .45s cubic-bezier(.2,1.2,.4,1) both}
+.tmsg .tava{width:30px;height:30px}
+.tres{padding:11px 13px;border-radius:16px 16px 16px 5px;background:#152033;border:1px solid #22304A}
+.twho{font:700 13px Manrope,Inter,sans-serif;color:var(--mint);margin-bottom:4px;display:flex;justify-content:space-between;gap:8px}
+.twho span{font:400 11.5px Inter,sans-serif;color:var(--muted)}
+.tres .h{font-size:12.5px;color:var(--sub);margin-bottom:5px;font-weight:600}
+.tres .txt{font-size:14.5px;white-space:pre-wrap;color:var(--text)}
+.tres .txt[contenteditable=true]{outline:1px dashed rgba(61,220,151,.5);outline-offset:3px;border-radius:4px}
+.tkv{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px}
+.tkv div{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.tkv span{display:block;font-size:12px;color:var(--muted)}
+.tkv b{font:700 15px Manrope,Inter,sans-serif;color:#fff}
+.tkb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.tkb button{height:36px;border-radius:10px;border:0;background:rgba(255,255,255,.08);color:var(--text);font:600 13.5px Inter,sans-serif;cursor:pointer}
+.tkb button:hover{background:rgba(61,220,151,.18);color:var(--mint)}
+.tkb button.done{grid-column:1/-1;background:rgba(61,220,151,.16);color:var(--mint)}
+.tcaret::after{content:"\258D";color:var(--mint);animation:tblink 1s steps(1) infinite}
+@keyframes tblink{50%{opacity:0}}
+.tempty{color:var(--muted);font-size:14px;padding:60px 10px;text-align:center;margin:auto 0}
+.tcta{margin-top:auto;padding-top:14px}
+.tcta .pill{background:var(--lime);color:#0A1405;box-shadow:none}.tcta .pill .ar{background:#0A1405;color:var(--lime)}
+@media (max-width:900px){.try{grid-template-columns:1fr}.tin{position:static}.tout{min-height:420px}.tin textarea{min-height:130px}}
+@media (max-width:600px){.tkv{grid-template-columns:repeat(2,minmax(0,1fr))}.tout{padding:14px}}
+@media (prefers-reduced-motion:reduce){.tst.run .tico,.tmsg,.tcaret::after{animation:none}}
 </style>
 </head>
 <body>
@@ -341,7 +391,7 @@ footer{border-color:var(--line)}.fgrid a:hover{color:var(--text)}
 <div class="promo" id="promo"><span data-i="pr1"><b>Новогодняя скидка до 31 декабря</b> — подписка примерно на 30% дешевле</span><span class="pc" id="pcount"></span><a href="#price" data-i="pr2">Цены</a></div>
 <header id="hdr"><div class="wrap nav">
   <a class="logo" href="#top" aria-label="Modenzo AI"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#101A2D"/><circle cx="26" cy="67" r="5.4" fill="none" stroke="#3DDC97" stroke-width="4"/><path d="M26 58.6V33q0-5.5 4.6-2.4L50 48l19.4-17.4q4.6-3.1 4.6 2.4V58.6" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>Modenzo AI</a>
-  <nav class="links"><a href="#features" data-i="n2">Возможности</a><a href="#video" data-i="n5">Видео</a><a href="#price" data-i="n3">Цены</a><a href="#faq" data-i="n4">Вопросы</a></nav>
+  <nav class="links"><a href="#try" data-i="n6">Демо</a><a href="#features" data-i="n2">Возможности</a><a href="#video" data-i="n5">Видео</a><a href="#price" data-i="n3">Цены</a><a href="#faq" data-i="n4">Вопросы</a></nav>
   <div class="right"><div class="langs" role="group" aria-label="Language"><button data-l="ru" class="on">RU</button><button data-l="uz">UZ</button><button data-l="en">EN</button></div>
   <a class="pill sm" href="https://t.me/modenzoaibot"><span data-i="go">Начать</span><span class="ar"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div>
 </div></header>
@@ -401,6 +451,25 @@ footer{border-color:var(--line)}.fgrid a:hover{color:var(--text)}
       <div><b>0</b><span data-i="fa2">паролей Amazon — расширение их не знает</span></div>
       <div><b>3</b><span data-i="fa3">языка: русский, узбекский, английский</span></div>
       <div><b><em>1</em></b><span data-i="fa4">бот вместо пяти вкладок и таблиц</span></div>
+    </div>
+  </div></section>
+
+  <section id="try" style="padding-top:40px"><div class="wrap">
+    <div class="center rv"><span class="kick" data-i="tr_k">Попробуйте сами</span><h2 class="h2" data-i="tr_h">Вставьте сообщение водителя — посмотрите, что сделает бот</h2><p class="sub" data-i="tr_s">Выберите пример или вставьте свой текст: поломку, груз из Relay, обещание водителя. Бот разберёт его по шагам и подготовит ответ.</p></div>
+    <div class="try rv">
+      <div class="tin">
+        <h3 data-i="tr_in">Текст для бота</h3><span class="tsm" data-i="tr_ins">Примеры ниже или ваш текст на любом языке</span>
+        <div class="tex" id="tex"></div>
+        <textarea id="tq" aria-label="Текст для разбора"></textarea>
+        <div class="tgo"><button class="pill" id="trun" type="button"><span data-i="tr_run">Разобрать</span><span class="ar"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button><button class="ghost" id="tclr" type="button" data-i="tr_clr">Очистить</button></div>
+        <div class="tnote"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-i="tr_note">Демо работает прямо в браузере, ничего никуда не отправляется. В боте тексты разбирает ИИ и видит ваши настоящие траки.</span></div>
+      </div>
+      <div class="tout" aria-live="polite">
+        <div class="chead"><span class="av"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="50" fill="#101A2D" stroke="#22304A" stroke-width="3"/><circle cx="28" cy="66" r="5" fill="none" stroke="#3DDC97" stroke-width="4.4"/><path d="M28 58V36q0-5 4.2-2.2L50 49l17.8-15.2Q72 31 72 36V58" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="66" r="6" fill="#3DDC97"/></svg></span><div><b>Modenzo AI</b><span data-i="tr_on">онлайн</span></div></div>
+        <div class="tsteps" id="tsteps"></div>
+        <div class="tres-wrap" id="tout"></div>
+        <div class="tcta" id="tcta" hidden><a class="pill" href="https://t.me/modenzoaibot"><span data-i="tr_cta">Хочу так же в Telegram</span><span class="ar"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px;stroke-width:2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div>
+      </div>
     </div>
   </div></section>
 
@@ -598,6 +667,7 @@ Ivan в 14:05: «скину BOL через 30 мин». Прошёл 1 ч.<span 
 <script>
 const T = {
   en: {
+    tr_k: 'Try it yourself', tr_h: 'Paste a driver\u2019s message — see what the bot does', tr_s: 'Pick an example or paste your own text: a breakdown, a Relay load, a driver\u2019s promise. The bot breaks it down step by step and prepares a reply.', tr_in: 'Text for the bot', tr_ins: 'Examples below or your own text in any language', tr_run: 'Analyze', tr_clr: 'Clear', tr_note: 'The demo runs right in your browser, nothing is sent anywhere. In the bot, AI reads the texts and sees your real trucks.', tr_on: 'online', tr_cta: 'I want this in Telegram', n6: 'Demo',
     pr1: '<b>New Year discount until Dec 31</b> — subscriptions about 30% cheaper', pr2: 'Pricing', n2: 'Features', n5: 'Video', n3: 'Pricing', n4: 'FAQ', go: 'Start',
     eb: 'AI dispatcher assistant for US trucking companies', h1: 'Trucks, Relay and drivers — <em>in one Telegram</em>',
     lead: 'Modenzo AI sends Amazon Relay news, prepares driver updates, watches the chats and shows trucks on a map with the weather. You just approve.',
@@ -640,6 +710,7 @@ const T = {
     z_h: 'Start today — the first days are free', z_s: 'Open the bot, answer a couple of questions and add it to your driver groups.', cta3: 'Open @modenzoaibot',
     ft: 'AI assistant for dispatchers and updaters of US trucking companies — right in Telegram.', fh1: 'Product', fh2: 'Contact', fh3: 'Documents', offer: 'Terms', priv: 'Privacy' },
   uz: {
+    tr_k: 'Oʻzingiz sinab koʻring', tr_h: 'Haydovchi xabarini qoʻying — bot nima qilishini koʻring', tr_s: 'Misolni tanlang yoki oʻz matningizni qoʻying: buzilish, Relay yuki, haydovchining vaʼdasi. Bot uni bosqichma-bosqich tahlil qiladi va javob tayyorlaydi.', tr_in: 'Bot uchun matn', tr_ins: 'Quyidagi misollar yoki istalgan tildagi oʻz matningiz', tr_run: 'Tahlil qilish', tr_clr: 'Tozalash', tr_note: 'Demo brauzerning oʻzida ishlaydi, hech narsa hech qayerga yuborilmaydi. Botda matnlarni sunʼiy intellekt oʻqiydi va haqiqiy traklaringizni koʻradi.', tr_on: 'onlayn', tr_cta: 'Telegramda ham shunday boʻlsin', n6: 'Demo',
     pr1: '<b>31-dekabrgacha yangi yil chegirmasi</b> — obuna taxminan 30% arzon', pr2: 'Narxlar', n2: 'Imkoniyatlar', n5: 'Video', n3: 'Narxlar', n4: 'Savollar', go: 'Boshlash',
     eb: 'AQSh trak kompaniyalari uchun AI dispetcher yordamchisi', h1: 'Traklar, Relay va haydovchilar — <em>bitta Telegramda</em>',
     lead: 'Modenzo AI Amazon Relay yangiliklarini yuboradi, haydovchilarga apdeyt tayyorlaydi, chatlarni kuzatadi va traklarni ob-havo bilan xaritada koʻrsatadi. Siz faqat tasdiqlaysiz.',
@@ -860,6 +931,148 @@ addEventListener('scroll', () => hdr.classList.toggle('scr', scrollY > 20), { pa
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .18 });
 document.querySelectorAll('.rv').forEach((el) => { const sib = [...el.parentNode.children].filter((c) => c.classList.contains('rv')); el.style.transitionDelay = (sib.length > 2 ? sib.indexOf(el) * 70 : 0) + 'ms'; io.observe(el); });
 const mt = document.getElementById('mtrack'); mt.innerHTML += mt.innerHTML;
+
+/* ---------- try it yourself: a demo that runs in the browser (regex, no AI, nothing is sent) ---------- */
+(function () {
+  const $t = (q) => document.querySelector(q), tex = $t('#tex'), tq = $t('#tq');
+  if (!tex || !tq) return;
+  const AVA = '<svg class="tava" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="50" fill="#101A2D" stroke="#22304A" stroke-width="3"/><circle cx="28" cy="66" r="5" fill="none" stroke="#3DDC97" stroke-width="4.4"/><path d="M28 58V36q0-5 4.2-2.2L50 49l17.8-15.2Q72 31 72 36V58" fill="none" stroke="#3DDC97" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="72" cy="66" r="6" fill="#3DDC97"/></svg>';
+  const E = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const CITY = { 'long beach': [33.77, -118.19], 'portland': [45.52, -122.68], 'laramie': [41.31, -105.59], 'sacramento': [38.58, -121.49], 'el paso': [31.76, -106.49], 'phoenix': [33.45, -112.07], 'dallas': [32.78, -96.8], 'denver': [39.74, -104.99], 'chicago': [41.88, -87.63], 'ontario': [34.06, -117.65], 'oklahoma city': [35.47, -97.52] };
+  const hav = (a, b) => { const r = Math.PI / 180, R = 3958.8, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+  const EXT = ['flat tire on I-80 near Laramie WY, waiting for road service, maybe 3 hours. truck 3011',
+    'Load 116RLFZHP  LGB8 Long Beach CA → PDX9 Portland OR  PU 12/11 08:00  DEL 12/12 06:40  $1,240  truck 214',
+    'will send BOL later, after unloading. unit 2075'];
+  /* every string the demo shows, per language */
+  const L = {
+    ru: { ex: ['Поломка', 'Груз из Relay', 'Обещание', 'Где трак?'], wq: 'где сейчас трак 118 и успеет ли к 09:00?', loc: 'ru-RU',
+      empty: 'Нажмите «Разобрать», и здесь появятся шаги и готовый результат', send: 'Отправить', edit: 'Изменить', done: 'Готово', sent: '✓ Отправлено', truck: 'трак', rd: { en: 'водитель пишет по-английски, перевожу', ru: 'водитель пишет по-русски', uz: 'водитель пишет по-узбекски, перевожу' },
+      iss: { tire: ['колесо', 'спустило колесо'], engine: ['двигатель', 'проблема с двигателем'], crash: ['ДТП', 'авария на дороге'], police: ['полиция', 'остановила полиция'], gen: ['поломка', 'поломка трака'] },
+      issue: (a, d) => ({ steps: [['Читаю сообщение', a.rd], ['Нашёл проблему', a.iss[0] + ' · ' + (a.wh2 || 'на дороге')], ['Считаю задержку', 'примерно +' + d + ' ч к ETA'], ['Ставлю срочное дело', '«связаться с водителем» · напомню через 15 мин'], ['Готовлю апдейт брокеру', 'вы только нажмёте «Отправить»']],
+        kv: [['Трак', a.unit || '—'], ['Что случилось', a.iss[1]], ['Где', a.wh], ['Задержка', '≈ ' + d + ' ч']],
+        m: ['Дело на Update Board · срочно', 'Связаться с ' + a.U + ': подтвердить, что помощь вызвана, и уточнить время ремонта.'], d: 'Апдейт брокеру' }),
+      load: (a, mi, rate, rpm) => ({ steps: [['Читаю груз', 'нашёл пикап, доставку и ставку'], ['Ищу склады Amazon', (a.fac.join(' → ') || 'адреса') + ' · адреса из справочника'], ['Считаю мили', mi ? '≈ ' + mi + ' mi по дорогам' : 'не хватает городов'], ['Проверяю ставку', rpm ? '$' + rpm + ' за милю' : 'ставка не указана'], ['Ставлю апдейты', 'по вашему расписанию до доставки']],
+        kv: [['Маршрут', a.fac.join(' → ') || '—'], ['Мили', mi ? '≈ ' + mi : '—'], ['Ставка', rate ? '$' + rate.toLocaleString('en-US') : '—'], ['$/миля', rpm ? '$' + rpm : '—'], ['Пикап', a.pu || '—'], ['Доставка', a.del || '—']],
+        m: ['Карточка груза на Доске', 'Груз добавлен' + (a.unit ? ' на трак ' + a.unit : '') + '. Апдейты водителю и брокеру по расписанию: 08:00, 14:00, 20:00.'], d: 'Первый апдейт водителю' }),
+      promise: (a) => ({ steps: [['Читаю сообщение', 'водитель обещает документ позже'], ['Понял обещание', 'BOL после разгрузки'], ['Запоминаю срок', 'если через 1 ч не пришлёт, напомню вам'], ['Готовлю вежливое напоминание', 'на случай, если забудет']],
+        kv: [['Трак', a.unit || '—'], ['Обещал', 'BOL'], ['Когда', 'после разгрузки'], ['Проверю', 'через 1 ч']],
+        m: ['Дело на Update Board', 'Проверить, прислал ли ' + a.U + ' BOL. Если нет — отправить напоминание.'], d: 'Напоминание водителю' }),
+      where: (a) => ({ steps: [['Ищу трак', a.U + ' · ELD Samsara'], ['Беру позицию', 'I-5 N у Stockton CA · 61 mph · 4 мин назад'], ['Строю дорогу до стопа', 'SMF3 Sacramento · 54 mi'], ['Считаю ETA', '08:12 · запас 48 мин']],
+        kv: [['Трак', a.unit || '—'], ['Где', 'I-5 N, Stockton CA'], ['Скорость', '61 mph'], ['До стопа', '54 mi'], ['ETA', '08:12'], ['Итог', 'успевает']],
+        m: ['Ответ', 'Да, ' + a.U + ' успевает: будет на месте примерно в 08:12, запас 48 минут. Погода по дороге спокойная.'] }),
+      other: () => ({ steps: [['Читаю текст', 'ищу трак, время и место'], ['Разбираю', 'похоже на обычное сообщение'], ['Готовлю ответ', 'короткий и вежливый']], d: 'Ответ' }) },
+    en: { ex: ['Breakdown', 'Relay load', 'Promise', 'Where is the truck?'], wq: 'where is truck 118 now, will it make 09:00?', loc: 'en-US',
+      empty: 'Tap “Analyze” and the steps and the finished result appear here', send: 'Send', edit: 'Edit', done: 'Done', sent: '✓ Sent', truck: 'the truck', rd: { en: 'the driver writes in English', ru: 'the driver writes in Russian, translating', uz: 'the driver writes in Uzbek, translating' },
+      iss: { tire: ['tire', 'flat tire'], engine: ['engine', 'engine problem'], crash: ['accident', 'road accident'], police: ['police', 'police stop'], gen: ['breakdown', 'truck breakdown'] },
+      issue: (a, d) => ({ steps: [['Reading the message', a.rd], ['Found the problem', a.iss[0] + ' · ' + (a.wh2 || 'on the road')], ['Working out the delay', 'about +' + d + ' h to ETA'], ['Adding an urgent task', '“call the driver” · reminder in 15 min'], ['Preparing a broker update', 'you just tap “Send”']],
+        kv: [['Truck', a.unit || '—'], ['What happened', a.iss[1]], ['Where', a.wh], ['Delay', '≈ ' + d + ' h']],
+        m: ['Task on Update Board · urgent', 'Contact ' + a.U + ': confirm road service is called and get the repair time.'], d: 'Broker update' }),
+      load: (a, mi, rate, rpm) => ({ steps: [['Reading the load', 'found pickup, delivery and rate'], ['Finding Amazon facilities', (a.fac.join(' → ') || 'addresses') + ' · from the directory'], ['Counting miles', mi ? '≈ ' + mi + ' mi by road' : 'not enough cities'], ['Checking the rate', rpm ? '$' + rpm + ' per mile' : 'no rate given'], ['Scheduling updates', 'on your schedule until delivery']],
+        kv: [['Route', a.fac.join(' → ') || '—'], ['Miles', mi ? '≈ ' + mi : '—'], ['Rate', rate ? '$' + rate.toLocaleString('en-US') : '—'], ['$/mile', rpm ? '$' + rpm : '—'], ['Pickup', a.pu || '—'], ['Delivery', a.del || '—']],
+        m: ['Load card on the Board', 'Load added' + (a.unit ? ' to truck ' + a.unit : '') + '. Updates to the driver and broker on schedule: 08:00, 14:00, 20:00.'], d: 'First driver update' }),
+      promise: (a) => ({ steps: [['Reading the message', 'the driver promises a document later'], ['Got the promise', 'BOL after unloading'], ['Remembering the deadline', 'if nothing in 1 h, I will remind you'], ['Preparing a polite reminder', 'in case they forget']],
+        kv: [['Truck', a.unit || '—'], ['Promised', 'BOL'], ['When', 'after unloading'], ['Check', 'in 1 h']],
+        m: ['Task on Update Board', 'Check whether ' + a.U + ' sent the BOL. If not, send a reminder.'], d: 'Reminder to the driver' }),
+      where: (a) => ({ steps: [['Finding the truck', a.U + ' · Samsara ELD'], ['Getting the position', 'I-5 N near Stockton CA · 61 mph · 4 min ago'], ['Routing to the stop', 'SMF3 Sacramento · 54 mi'], ['Working out ETA', '08:12 · 48 min to spare']],
+        kv: [['Truck', a.unit || '—'], ['Where', 'I-5 N, Stockton CA'], ['Speed', '61 mph'], ['To stop', '54 mi'], ['ETA', '08:12'], ['Result', 'on time']],
+        m: ['Answer', 'Yes, ' + a.U + ' will make it: arriving about 08:12, 48 minutes to spare. Weather on the route is calm.'] }),
+      other: () => ({ steps: [['Reading the text', 'looking for a truck, time and place'], ['Analyzing', 'looks like a regular message'], ['Preparing a reply', 'short and polite']], d: 'Reply' }) },
+    uz: { ex: ['Buzilish', 'Relay yuki', 'Vaʼda', 'Trak qayerda?'], wq: '118-trak hozir qayerda, 09:00 ga ulguradimi?', loc: 'uz-UZ',
+      empty: '«Tahlil qilish»ni bosing — bu yerda bosqichlar va tayyor natija chiqadi', send: 'Yuborish', edit: 'Tahrirlash', done: 'Tayyor', sent: '✓ Yuborildi', truck: 'trak', rd: { en: 'haydovchi inglizcha yozgan, tarjima qilyapman', ru: 'haydovchi ruscha yozgan, tarjima qilyapman', uz: 'haydovchi oʻzbekcha yozgan' },
+      iss: { tire: ['gʻildirak', 'gʻildirak teshildi'], engine: ['dvigatel', 'dvigatel nosoz'], crash: ['avariya', 'yoʻlda avariya'], police: ['politsiya', 'politsiya toʻxtatdi'], gen: ['buzilish', 'trak buzildi'] },
+      issue: (a, d) => ({ steps: [['Xabarni oʻqiyapman', a.rd], ['Muammo topildi', a.iss[0] + ' · ' + (a.wh2 || 'yoʻlda')], ['Kechikishni hisoblayapman', 'ETA ga taxminan +' + d + ' soat'], ['Shoshilinch ish qoʻshyapman', '«haydovchi bilan bogʻlanish» · 15 daqiqadan keyin eslataman'], ['Brokerga apdeyt tayyorlayapman', 'siz faqat «Yuborish»ni bosasiz']],
+        kv: [['Trak', a.unit || '—'], ['Nima boʻldi', a.iss[1]], ['Qayerda', a.wh], ['Kechikish', '≈ ' + d + ' soat']],
+        m: ['Update Board dagi ish · shoshilinch', a.U + ' bilan bogʻlaning: yordam chaqirilganini tasdiqlang va taʼmir vaqtini aniqlang.'], d: 'Brokerga apdeyt' }),
+      load: (a, mi, rate, rpm) => ({ steps: [['Yukni oʻqiyapman', 'pikap, yetkazish va narx topildi'], ['Amazon omborlarini qidiryapman', (a.fac.join(' → ') || 'manzillar') + ' · maʼlumotnomadan'], ['Milyani hisoblayapman', mi ? 'yoʻl boʻyicha ≈ ' + mi + ' mi' : 'shaharlar yetarli emas'], ['Narxni tekshiryapman', rpm ? 'milyasiga $' + rpm : 'narx koʻrsatilmagan'], ['Apdeytlarni rejalashtiryapman', 'yetkazishgacha sizning jadvalingiz boʻyicha']],
+        kv: [['Yoʻnalish', a.fac.join(' → ') || '—'], ['Milya', mi ? '≈ ' + mi : '—'], ['Narx', rate ? '$' + rate.toLocaleString('en-US') : '—'], ['$/milya', rpm ? '$' + rpm : '—'], ['Pikap', a.pu || '—'], ['Yetkazish', a.del || '—']],
+        m: ['Doskadagi yuk kartochkasi', 'Yuk qoʻshildi' + (a.unit ? ' (' + a.unit + '-trak)' : '') + '. Haydovchi va brokerga apdeytlar jadval boʻyicha: 08:00, 14:00, 20:00.'], d: 'Haydovchiga birinchi apdeyt' }),
+      promise: (a) => ({ steps: [['Xabarni oʻqiyapman', 'haydovchi hujjatni keyin yuborishga vaʼda beryapti'], ['Vaʼdani tushundim', 'tushirishdan keyin BOL'], ['Muddatni eslab qolaman', '1 soatda yubormasa, sizga eslataman'], ['Muloyim eslatma tayyorlayapman', 'unutib qoʻysa']],
+        kv: [['Trak', a.unit || '—'], ['Vaʼda', 'BOL'], ['Qachon', 'tushirishdan keyin'], ['Tekshiraman', '1 soatdan keyin']],
+        m: ['Update Board dagi ish', a.U + ' BOL yuborganini tekshiring. Yubormagan boʻlsa, eslatma yuboring.'], d: 'Haydovchiga eslatma' }),
+      where: (a) => ({ steps: [['Trakni qidiryapman', a.U + ' · Samsara ELD'], ['Joylashuvni olyapman', 'I-5 N, Stockton CA yonida · 61 mph · 4 daqiqa oldin'], ['Stopgacha yoʻl quryapman', 'SMF3 Sacramento · 54 mi'], ['ETA ni hisoblayapman', '08:12 · 48 daqiqa zaxira']],
+        kv: [['Trak', a.unit || '—'], ['Qayerda', 'I-5 N, Stockton CA'], ['Tezlik', '61 mph'], ['Stopgacha', '54 mi'], ['ETA', '08:12'], ['Natija', 'ulguradi']],
+        m: ['Javob', 'Ha, ' + a.U + ' ulguradi: taxminan 08:12 da yetib boradi, 48 daqiqa zaxira bor. Yoʻlda ob-havo tinch.'] }),
+      other: () => ({ steps: [['Matnni oʻqiyapman', 'trak, vaqt va joyni qidiryapman'], ['Tahlil qilyapman', 'oddiy xabarga oʻxshaydi'], ['Javob tayyorlayapman', 'qisqa va muloyim']], d: 'Javob' }) } };
+  /* broker / driver drafts stay in English: that is what US brokers and drivers read */
+  const DR = {
+    issue: (a, d) => 'Hi, quick update on ' + (a.unit ? 'truck ' + a.unit : 'our truck') + ': ' + ({ tire: 'flat tire', engine: 'engine issue', crash: 'the driver was in an accident', police: 'police stop', gen: 'breakdown' })[a.sub] + (a.hw ? ' on I-' + a.hw : '') + (a.place ? ' near ' + a.place : '') + '. ' + (({ crash: 'The driver is safe, we are handling it.', police: 'We expect to be rolling soon.' })[a.sub] || 'Road service is on the way.') + ' Expected delay about ' + d + ' hours, I will send a new ETA as soon as possible.',
+    load: (a) => (a.unit ? 'Truck ' + a.unit + ', ' : '') + 'new load: pick up ' + (a.fac[0] || '') + ' ' + (a.pu || '') + ', deliver ' + (a.fac[1] || '') + ' ' + (a.del || '') + '. Please confirm when you are rolling.',
+    promise: () => 'Hi, just a reminder about the BOL for the last delivery. Please send a clear photo when you can, thanks!',
+    other: () => 'Got it, thank you! I will keep you posted.' };
+  const lang = () => (L[document.documentElement.lang] ? document.documentElement.lang : 'ru');
+  function analyse(t) {
+    const low = t.toLowerCase();
+    const unit = (t.match(/(?:truck|unit|трак|юнит)\s*#?\s*(\d{2,5})/i) || t.match(/(\d{2,5})-trak/i) || t.match(/\b(\d{3,4})\b(?!\s*(?:mph|mi\b|\$|:))/) || [])[1] || '';
+    const hw = (t.match(/\bI-?\s?(\d{1,3})\b/i) || [])[1];
+    const hrs = (t.match(/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h\b|час|soat)/i) || t.match(/(?:час(?:а|ов)?|hours?|soat)\s*(\d+(?:\.\d+)?)/i) || [])[1];
+    const money = (t.match(/\$\s?([\d,]+)/) || [])[1];
+    const fac = t.match(/\b[A-Z]{3}\d\b/g) || [];
+    const cities = Object.keys(CITY).filter((c) => low.includes(c));
+    const pu = (t.match(/PU\s*([\d\/]+\s*\d{1,2}:\d{2})/i) || [])[1], del = (t.match(/DEL\s*([\d\/]+\s*\d{1,2}:\d{2})/i) || [])[1];
+    const place = t.match(/near\s+([A-Za-z ]+?)(?:\s+([A-Z]{2}))?(?:[,.]|$)/) || [];
+    const a = { unit, hw, hrs, money, fac, cities, pu, del, place: place[1] ? place[1].trim() + (place[2] ? ' ' + place[2] : '') : '' };
+    if (!a.place && cities.length) a.place = cities[0].replace(/\b\w/g, (c) => c.toUpperCase());
+    a.ml = /[а-яё]/i.test(t) ? 'ru' : /[ʻʼ']|qayer|haydov|yuk\b/i.test(low) && !/[a-z]{3,} (the|is|on|at)\b/.test(low) ? 'uz' : 'en';
+    a.sub = /flat|tire|tyre|колес|шин|gʻildirak|g'ildirak|balon/.test(low) ? 'tire' : /engine|motor|check light|двигат|мотор|dvigatel/.test(low) ? 'engine' : /accident|crash|дтп|авари|avariya/.test(low) ? 'crash' : /police|cop|dot inspection|полиц|politsiya/.test(low) ? 'police' : 'gen';
+    if (/flat|tire|tyre|broke|breakdown|accident|crash|колес|шин|слома|авари|дтп|engine|motor|police|полиц|двигат|buzil|gʻildirak|g'ildirak|dvigatel|politsiya/.test(low)) a.kind = 'issue';
+    else if (money || pu || del || fac.length >= 2 || /\bload\b|груз|yuk\b/.test(low)) a.kind = 'load';
+    else if (/\bbol\b|\bpod\b|later|позже|скину|send|keyin/.test(low)) a.kind = 'promise';
+    else if (/где|where|успеет|\beta\b|qayerda|ulgur/.test(low)) a.kind = 'where';
+    else a.kind = 'other';
+    return a;
+  }
+  function plan(a) {
+    const S = L[lang()]; a.U = a.unit ? 'UNIT ' + a.unit : S.truck; a.rd = S.rd[a.ml]; a.wh2 = [a.hw ? 'I-' + a.hw : '', a.place].filter(Boolean).join(' · '); a.wh = a.wh2.replace(' · ', ', ') || '—'; a.iss = S.iss[a.sub || 'gen'];
+    let r, out = [];
+    if (a.kind === 'issue') { const d = a.hrs ? +a.hrs : 2; r = S.issue(a, d); out = [['kv', r.kv], ['m', r.m[0], r.m[1]], ['d', r.d, DR.issue(a, d)]]; }
+    else if (a.kind === 'load') { let mi = 0; if (a.cities.length >= 2) mi = Math.round(hav(CITY[a.cities[0]], CITY[a.cities[1]]) * 1.18);
+      const rate = a.money ? +a.money.replace(/,/g, '') : 0, rpm = mi && rate ? (rate / mi).toFixed(2) : '';
+      r = S.load(a, mi, rate, rpm); out = [['kv', r.kv], ['m', r.m[0], r.m[1]], ['d', r.d, DR.load(a)]]; }
+    else if (a.kind === 'promise') { r = S.promise(a); out = [['kv', r.kv], ['m', r.m[0], r.m[1]], ['d', r.d, DR.promise(a)]]; }
+    else if (a.kind === 'where') { r = S.where(a); out = [['kv', r.kv], ['m', r.m[0], r.m[1]]]; }
+    else { r = S.other(a); out = [['d', r.d, DR.other(a)]]; }
+    return { steps: r.steps, out };
+  }
+  const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+  let busy = 0, cur = 0;
+  async function typeInto(el, text, id) { el.classList.add('tcaret'); const step = Math.max(1, Math.round(text.length / 90));
+    for (let i = 1; i <= text.length; i += step) { if (id !== busy) return; el.textContent = text.slice(0, i); await sleep(14); } el.textContent = text; el.classList.remove('tcaret'); }
+  async function run(user) {
+    const t = tq.value.trim(); if (!t) { tq.focus(); return; }
+    if (user === true && innerWidth < 900) { const o = $t('.tout'), r = o.getBoundingClientRect(); if (r.top > innerHeight * .6) o.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    const id = ++busy, S = L[lang()], p = plan(analyse(t)), st = $t('#tsteps'), out = $t('#tout');
+    $t('#tcta').hidden = true; out.innerHTML = '';
+    st.innerHTML = p.steps.map((s) => '<div class="tst"><div class="tico"></div><div><b>' + E(s[0]) + '</b><div class="s">' + E(s[1]) + '</div></div></div>').join('');
+    for (const r of [...st.children]) { if (id !== busy) return; r.classList.add('run'); await sleep(480); r.classList.remove('run'); r.classList.add('ok'); }
+    for (const o of p.out) { if (id !== busy) return;
+      const first = !out.children.length, tm = new Date().toLocaleTimeString(S.loc, { hour: '2-digit', minute: '2-digit' });
+      const head = first ? '<div class="twho">Modenzo AI<span>' + tm + '</span></div>' : '';
+      if (o[0] === 'kv') { out.insertAdjacentHTML('beforeend', '<div class="tmsg">' + AVA + '<div class="tres">' + head + '<div class="tkv">' + o[1].map((k) => '<div><span>' + E(k[0]) + '</span><b>' + E(k[1]) + '</b></div>').join('') + '</div></div></div>'); await sleep(250); continue; }
+      const dr = o[0] === 'd';
+      out.insertAdjacentHTML('beforeend', '<div class="tmsg">' + (dr || first ? AVA : '<span></span>') + '<div><div class="tres">' + head + '<div class="h">' + E(o[1]) + '</div><div class="txt"></div></div>' + (dr ? '<div class="tkb" hidden><button type="button" data-kb="send">' + S.send + '</button><button type="button" data-kb="edit">' + S.edit + '</button></div>' : '') + '</div></div>');
+      const m = out.lastElementChild; await typeInto(m.querySelector('.txt'), o[2], id); const kb = m.querySelector('.tkb'); if (kb && id === busy) kb.hidden = false; await sleep(150); }
+    if (id === busy) $t('#tcta').hidden = false;
+  }
+  function chips() { const S = L[lang()];
+    tex.innerHTML = S.ex.map((e, i) => '<button type="button" data-e="' + i + '"' + (i === cur ? ' class="on"' : '') + '>' + E(e) + '</button>').join(''); }
+  const exText = (i) => (i === 3 ? L[lang()].wq : EXT[i]);
+  function empty() { busy++; $t('#tsteps').innerHTML = ''; $t('#tout').innerHTML = '<div class="tempty">' + E(L[lang()].empty) + '</div>'; $t('#tcta').hidden = true; }
+  tex.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; cur = +b.dataset.e; chips(); tq.value = exText(cur); run(true); });
+  $t('#trun').addEventListener('click', () => run(true));
+  $t('#tclr').addEventListener('click', () => { cur = -1; chips(); tq.value = ''; empty(); tq.focus(); });
+  tq.addEventListener('input', () => { if (cur !== -1) { cur = -1; chips(); } });
+  tq.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); run(true); } });
+  $t('#tout').addEventListener('click', (e) => { const b = e.target.closest('[data-kb]'); if (!b) return; const S = L[lang()], kb = b.parentNode;
+    if (b.dataset.kb === 'send') { const t = kb.previousElementSibling.querySelector('.txt'); t.contentEditable = 'false'; kb.innerHTML = '<button type="button" class="done">' + S.sent + '</button>'; }
+    else { const t = kb.previousElementSibling.querySelector('.txt'); t.contentEditable = 'true'; t.focus(); b.textContent = S.done; b.dataset.kb = 'send'; } });
+  /* the site language changes <html lang>: redraw the chips, the example and the result */
+  new MutationObserver(() => { chips(); if (cur >= 0) tq.value = exText(cur); empty(); if (started && cur >= 0) run(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  chips(); tq.value = exText(cur); empty();
+  /* start the first example once the block is on screen */
+  let started = false;
+  const tio = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting) && !started) { started = true; tio.disconnect(); setTimeout(run, 350); } }, { threshold: .35 });
+  tio.observe($t('.tout'));
+})();
 </script>
 </body>
 </html>
