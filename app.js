@@ -1285,7 +1285,7 @@ function newClick(d) {
     S.plan = p[0]; S.lim = p[2]; S.nx = ''; S.nxm = ''; render();
     sendToBot('plan-' + p[0] + '-' + S.pm[0] + '-n', '/plan ' + p[0]); return true;
   }
-  if (d.mtk !== undefined) { S.mp.sel = d.mtk; S.mp.pick = false; S.mp.replay = 0; render(); return true; }
+  if (d.mtk !== undefined) { S.mp.sel = realAcct() ? '' : d.mtk; S.mp.pick = false; S.mp.replay = 0; render(); return true; }
   if (d.mpf) { S.mp.f = d.mpf; render(); return true; }
   if (d.mpm) { S.mp.mult = +d.mpm; render(); return true; }
   if (d.mps) { S.mp.styles[S.mp.sel] = d.mps; try { localStorage.setItem('mz_trk', JSON.stringify(S.mp.styles)); } catch (x) {} render(); return true; }
@@ -1530,12 +1530,16 @@ function customCard() {
   return '<button class="card row" data-go="custom" style="text-align:left;padding:16px;border-radius:18px;gap:14px;border-style:dashed"><span class="icon" style="width:44px;height:44px;border-radius:13px;background:var(--mint-bg);color:var(--mint-t);flex:none">' + ic('sliders', 22, 'currentColor', 2) + '</span><span class="col" style="flex:1;gap:3px;min-width:0"><b style="font-size:16px">Собрать свою подписку</b><span class="xs muted">Сколько водителей и апдейтов, какие функции нужны. Цена сразу.</span></span>' + ic('chev', 18, 'var(--muted)', 2) + '</button>';
 }
 
+/* a real account (opened from the bot, paid or trial): sample trucks share numbers with real ones (2080, 2090...),
+   so in a real account nothing may ever look a truck up in the samples */
+function realAcct() { return !!(apiOn() && S.fromBot && S.access === 'active'); }
 /* ---------- global search: driver, unit, load ---------- */
 S.gs = null;
 function gsResults(q) {
   q = (q || '').trim().toLowerCase(); if (!q) return [];
   const out = [];
-  MP.forEach((k) => { if ((k.u + ' ' + k.d).toLowerCase().indexOf(q) >= 0) out.push(['truck', 'UNIT ' + k.u + ' · ' + k.d, (mpState(k).next ? mpState(k).next.n : 'Доставил'), 'gsmap', k.u]); });
+  if (realAcct()) (S.live || []).forEach((t) => { if ((t.unit + ' ' + (t.driver || '') + ' ' + (t.trip || '')).toLowerCase().indexOf(q) >= 0) out.push(['truck', 'UNIT ' + t.unit + (t.driver ? ' · ' + t.driver : ''), t.address || '', 'gslive', String(t.unit)]); });
+  else MP.forEach((k) => { if ((k.u + ' ' + k.d).toLowerCase().indexOf(q) >= 0) out.push(['truck', 'UNIT ' + k.u + ' · ' + k.d, (mpState(k).next ? mpState(k).next.n : 'Доставил'), 'gsmap', k.u]); });
   boardRows().forEach((r) => { if ((r.no + ' ' + r.who + ' ' + (r.truck || '')).toLowerCase().indexOf(q) >= 0) out.push(['box', r.no + ' · ' + (r.src === 'amazon' ? 'Amazon' : 'Street'), r.who + ' · ' + LST[r.st][0], 'gsload', r.key]); });
   (S.tk || []).forEach((t) => { if (((t.who || '') + ' ' + (t.note || '')).toLowerCase().indexOf(q) >= 0) out.push(['bell', 'Update Board · ' + t.who, t.note || '', 'gsub', '']); });
   return out.slice(0, 12);
@@ -1581,7 +1585,8 @@ function b2Click(d) {
   if (d.act === 'cpsend') { cpSend(); return true; }
   if (d.act === 'gsopen') { S.gs = { q:'' }; render(); setTimeout(() => { const i = document.getElementById('gsQ'); if (i) i.focus(); }, 30); return true; }
   if (d.act === 'gsclose') { S.gs = null; render(); return true; }
-  if (d.gsmap) { S.gs = null; S.mp.sel = d.gsmap; S.mp.pick = false; go('map'); return true; }
+  if (d.gsmap) { S.gs = null; if (realAcct()) return true; S.mp.sel = d.gsmap; S.mp.pick = false; go('map'); return true; }
+  if (d.gslive) { S.gs = null; S.mp.sel = ''; S.mp.lsel = d.gslive; go('map'); try { liveRoute(d.gslive); } catch (x) {} return true; }
   if (d.gsload) { S.gs = null; S.lsel = d.gsload; S.src = 'all'; S.tab = 'all'; go('board'); return true; }
   if (d.gsub !== undefined) { S.gs = null; go('ub'); return true; }
   return false;
@@ -1730,7 +1735,7 @@ function mpMount() {
         MP.forEach((k) => {
           LLINES.push(L.polyline(k.pts, { color: '#5B9DFF', weight: 2, opacity: 0.25 }).addTo(LMAP));
           const st = mpState(k);
-          LMK[k.u] = L.marker(st.ll, { icon: mpIcon(k, st.hd), riseOnHover: true }).addTo(LMAP).on('click', () => { S.mp.sel = k.u; S.mp.pick = false; render(); });
+          LMK[k.u] = L.marker(st.ll, { icon: mpIcon(k, st.hd), riseOnHover: true }).addTo(LMAP).on('click', () => { if (realAcct()) return; S.mp.sel = k.u; S.mp.pick = false; render(); });
         });
         const allPts = MP.map((k) => k.pts).flat().filter((p) => p && NA.contains(p));
         if (allPts.length) LMAP.fitBounds(L.latLngBounds(allPts), { padding: [30, 30], maxZoom: 9 });
@@ -7597,6 +7602,7 @@ function balancedDiv(h, start) {
 const _map26 = VIEWS.map;
 VIEWS.map = function () {
   if (!realMode()) return _map26();
+  S.mp.sel = '';  // never the panel of a sample truck (they share numbers with real trucks)
   const v = vMap(), st = v.indexOf('<div style="position:relative;isolation:isolate;z-index:0;width:100%;height:');
   const box = st >= 0 ? v.slice(st, balancedDiv(v, st)) : '';
   const live = (S.live || []).filter(liveShown).length;
