@@ -31,3 +31,4 @@ Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update B
 | 2026-12-12 | reels/2026-12-12-uz-5-bosqich.mp4 | UZ trend "5 Stages": night shift 20:00→05:00, stress meter, chat bubbles, CTA "1–5 yozing", 15.6 s | reel 18052658921818649, story 18094746728259596 |
 | 2026-12-12 | reels/2026-12-13-uz-2026-wrapped.mp4 | UZ trend "2026 Wrapped": joke dispatcher stats (Trak qayerda? 4 812...), CTA send to a friend, 17.3 s | scheduled 2026-12-13 04:20 UTC |
 | 2026-12-12 | reels/2026-12-14-uz-ai-ishsiz.mp4 | UZ debate from a real comment: "AI dispetcherni ishsiz qoldiradimi?" AI vs Siz, "no writing without your OK", 16 s | scheduled 2026-12-14 04:20 UTC |
+| 2026-12-12 | reels/2026-12-12-uz-laptop-promo.mp4 | UZ laptop-on-green-wall promo (format like @thejimmy.vision): typing words + green pills, 312 xabar → 4 qator, Samsara GPS map, OK lock; VO OpenAI cedar via Speko; original code-made music, 33.4 s | pending |
