@@ -28,3 +28,6 @@ Promo video, 12 info stories (../ig/2026-12-05/story_01..12.jpg: intro, Update B
 | 2026-12-10 | reels/2026-12-10-uz-real-life.mp4 | UZ realistic (Pexels stills, no faces): 3AM chaos, auto mode replies Checking + ETA, late alert, detention, one-tap updates | reel 18148796809519978, story 17982107106157667 |
 | 2026-12-10 | reels/2026-12-10-uz-dasturxon.mp4 | UZ realistic: family dinner, mini app on phone (home, driver tasks, updates), voice translation, expanded screen on laptop | reel 18174458548479758, story 17974086897195126 |
 | 2026-12-11 | reels/2026-12-11-uz-3d-broker.mp4 | UZ 3D: broker calls first, rewind, late alert + broker draft on expanded screen, mini app on phone (scheduled 19:00) | scheduled |
+| 2026-12-12 | reels/2026-12-12-uz-5-bosqich.mp4 | UZ trend "5 Stages": night shift 20:00→05:00, stress meter, chat bubbles, CTA "1–5 yozing", 15.6 s | reel 18052658921818649, story 18094746728259596 |
+| 2026-12-12 | reels/2026-12-13-uz-2026-wrapped.mp4 | UZ trend "2026 Wrapped": joke dispatcher stats (Trak qayerda? 4 812...), CTA send to a friend, 17.3 s | scheduled 2026-12-13 04:20 UTC |
+| 2026-12-12 | reels/2026-12-14-uz-ai-ishsiz.mp4 | UZ debate from a real comment: "AI dispetcherni ishsiz qoldiradimi?" AI vs Siz, "no writing without your OK", 16 s | scheduled 2026-12-14 04:20 UTC |
