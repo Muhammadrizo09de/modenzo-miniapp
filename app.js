@@ -2089,7 +2089,17 @@ async function apiFind() {
   const tryOne = async (a, src) => {
     if (!a || tried[a] || !API_HOST_RE.test(a)) return false;
     tried[a] = 1;
-    if (await apiPing(a)) { S.api = a.replace(/\/$/, ''); S.apiState = 'ok'; S.apiSrc = src; apiRemember(); render(); if (src === 'link' && new URLSearchParams(location.search).get('more') === '1' && apiAuth()) refreshState(); return true; }
+    if (await apiPing(a)) {
+      S.api = a.replace(/\/$/, ''); S.apiState = 'ok'; S.apiSrc = src; apiRemember(); render();
+      if (src === 'link' && new URLSearchParams(location.search).get('more') === '1' && apiAuth()) refreshState();
+      /* the window opened again without the bot's link (refresh, bookmark, new tab) but this device has a working key:
+         load the account's own settings once, so it shows the real trucks and loads, never the samples */
+      else if (src === 'saved' && S.k && !(tg && tg.initData) && !new URLSearchParams(location.search).get('access')) {
+        let last = 0; try { last = +sessionStorage.getItem('mz_reopen') || 0; } catch (e) {}
+        if (Date.now() - last > 60000) { try { sessionStorage.setItem('mz_reopen', String(Date.now())); } catch (e) {} refreshState(); }
+      }
+      return true;
+    }
     return false;
   };
   if (S.api && await tryOne(S.api, 'link')) return;
