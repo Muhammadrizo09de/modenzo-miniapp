@@ -4334,7 +4334,7 @@ function vDispatch() {
     (d.stops.length > 2 ? '<button class="back" data-opstop="del:' + i + '" style="width:32px;height:32px;border-radius:10px" aria-label="Удалить стоп">' + ic('x', 16) + '</button>' : '') + '</div>' +
     '<div class="wrap" style="gap:10px">' + opsField('Склад или код Amazon', 'stop.' + i + '.fac', s.fac, s.t === 'PU' ? 'LGB8 или Walmart DC' : 'ONT5 или название', ' list="opsFacList" autocapitalize="characters"') + opsField('Город, штат', 'stop.' + i + '.city', s.city, 'Rialto, CA', ' list="opsCities"') + '</div>' + '<div id="opsFacB' + i + '">' + (typeof opsFacBadge === 'function' ? opsFacBadge(i) : '') + '</div>' + '<div class="wrap" style="gap:10px">' + opsField('Адрес', 'stop.' + i + '.addr', s.addr, '1568 N Linden Ave') + opsField('ZIP', 'stop.' + i + '.zip', s.zip, '92376', ' inputmode="numeric"') + '</div>' + (!s.addr && !s.zip && !AMZ_FAC[String(s.fac || '').trim().toUpperCase()] ? '<div class="xs muted" style="line-height:1.45">' + tr3('Адрес с номером дома или ZIP нужен, чтобы detention считался сам по GPS.', 'A street number or ZIP is needed so detention is counted by GPS on its own.', 'Detention GPS orqali oʻzi hisoblanishi uchun manzil yoki ZIP kerak.') + '</div>' : '') +
     '<div class="wrap" style="gap:10px">' + opsField('Дата и время', 'stop.' + i + '.time', s.time, '11/27 08:00') + opsField(s.t === 'PU' ? 'PU #' : 'Delivery # / ref', 'stop.' + i + '.ref', s.ref, '4471023') + '</div></div>').join('');
-  const drOpts = OPS.drivers.map((x) => [x.n, x.n + ' · ' + x.unit]);
+  const drOpts = OPS.drivers.map((x) => [x.n, x.unit ? x.n + ' · ' + x.unit : x.n]);
   const tplChips = [['ai','ИИ выберет']].concat(OPS.tpls.map((t) => [t.id, t.name])).map((t) => '<button class="pill' + (d.tpl === t[0] ? ' on' : '') + '" data-optpl="' + t[0] + '">' + (t[0] === 'ai' ? ic('spark', 14) + ' ' : '') + esc(t[1]) + '</button>').join('');
   const left = '<div class="col" style="gap:14px;flex:1 1 360px;min-width:0">' +
     '<div class="row" style="gap:10px;padding:14px;border-radius:16px;border:1.5px dashed var(--mint-bd);background:var(--mint-bg)"><span class="icon" style="background:var(--mint);color:var(--on-mint);width:40px;height:40px">' + ic('doc', 20, 'currentColor', 2) + '</span><span class="col" style="flex:1;gap:2px"><b style="font-size:14px">Есть rate con?</b><span class="xs sub">ИИ сам заполнит форму: брокер, стопы, время, ставка</span></span><button class="btn" data-go="board" style="height:40px;font-size:13px">Загрузить</button></div>' +
@@ -6800,7 +6800,8 @@ function rlApply() {
     const st = done(x) ? 'delivered' : (/transit|progress/i.test(x.state || '') || x.stops.some((s) => s.d) ? 'transit' : (x.driver ? 'dispatched' : 'upcoming'));
     const ni = x.stops.findIndex((s) => s.d !== '1'), nx = x.stops[ni >= 0 ? ni : x.stops.length - 1];
     LOADS.push({ id: x.id, relay: true, driver: x.driver || '—', truckNo: x.tractor || '—', group: '', st: st, truck: x.tractor ? 'Трак ' + x.tractor : '—', truckSub: [x.trailer ? 'Трейлер ' + x.trailer : '', x.miles ? x.miles + ' mi' : ''].filter(Boolean).join(' · '),
-      stop: nx ? (nx.c + ' ' + nx.p + ' · ' + ((ni >= 0 ? ni : x.stops.length - 1) + 1) + ' из ' + x.stops.length) : '', appt: nx ? rlFmt(nx.t, nx.z) : '', eta: '', v: x.unaccepted ? 'late' : '', verdict: x.unaccepted ? 'Нужно принять в Relay' : '',
+      stop: nx ? (nx.c + ' ' + nx.p + ' · ' + ((ni >= 0 ? ni : x.stops.length - 1) + 1) + ' из ' + x.stops.length) : '', appt: nx ? rlFmt(nx.t, nx.z) : '', eta: '', v: x.unaccepted ? 'late' : (x.stale && st === 'transit' ? 'tight' : ''),
+      verdict: x.unaccepted ? 'Нужно принять в Relay' : (x.stale && st === 'transit' ? tr3('Relay не показывал груз ' + Math.round(x.stale / 60) + ' мин: статус мог измениться. Откройте в Relay вкладки In transit и History', 'Relay has not shown this trip for ' + Math.round(x.stale / 60) + ' min: the status may be out of date. Open In transit and History in Relay', 'Relay bu yukni ' + Math.round(x.stale / 60) + ' daqiqa koʻrsatmadi: holat eskirgan boʻlishi mumkin. Relayda In transit va History oynalarini oching') : ''),
       hos: '', hosPct: 0, stops: x.stops.map((s, i) => [s.c + ' ' + s.p, s.d === '1' ? 'пройден' : rlFmt(s.t, s.z), s.d === '1' ? 'done' : (i === ni ? 'now' : 'next')]), msgs: [] });
   });
   if (!LOADS.length && !OPS_RELAY.length) { RL_DEMO.forEach((r) => OPS_RELAY.push(r)); RL_DEMO_LOADS.forEach((l) => LOADS.push(l)); OPS.rlEmpty = true; } else OPS.rlEmpty = false;
@@ -9517,7 +9518,13 @@ VIEWS.dboard = vDboard;
 
 /* ---------- ops39: real dispatch — drivers and dispatchers from the Update Board, more fields for templates ({booked} {trailer} {phone} {co}), "Yes, send" really sends ---------- */
 function opsReal() {
-  if (!apiOn() || !S.db.rows || !S.db.rows.length) return null;
+  if (!apiOn()) return null;
+  if (!S.db.rows || !S.db.rows.length) {  // a real account never gets sample drivers: live trucks, or an empty choice
+    if (!realMode()) return null;
+    const lv = (S.live || []).filter((t) => t && t.unit).map((t) => ({ n: t.driver || ('Truck ' + t.unit), unit: String(t.unit), loc: t.address || '', phone: '', trailer: '', co: t.co || '', disp: '', cdl: '', med: '' }));
+    const me = onboarding_nick();
+    return { drivers: lv.length ? lv : [{ n: '—', unit: '', loc: '', phone: '', trailer: '', co: '', disp: '', cdl: '', med: '' }], disps: me ? [me] : ['—'] };
+  }
   const drivers = S.db.rows.map((r) => ({ n: r.driver || ('Truck ' + r.unit), unit: r.unit, loc: r.loc || '', phone: r.phone || '', trailer: r.trailer || '', co: r.co || '', disp: r.disp || '', cdl: '', med: '' }));
   const disps = [...new Set(S.db.rows.map((r) => r.disp).filter(Boolean).concat((S.team && S.team.list || []).map((x) => x.nick || x.name).filter(Boolean), [onboarding_nick()].filter(Boolean)))];
   return { drivers: drivers, disps: disps.length ? disps : ['—'] };
