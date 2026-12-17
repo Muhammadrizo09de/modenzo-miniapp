@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Правда или действие</title>
+<meta name="claude:search" content="Игра «Правда или действие» для компании: добавляешь игроков с полом и предпочтениями, выбираешь уровни от лайтового до экстрима 18+, барабан выбирает, кто ходит. Задания на двоих подбираются по полу и парам, есть спецкарты, правила, дуэли, штрафы и счёт очков. Тёмный вечериночный интерфейс с колесом фортуны, работает как приложение на главном экране.">
+<meta name="theme-color" content="#1d0b15">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Правда/Действие">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Unbounded:wght@700;900&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1d0b15;--bg2:#2a0e1f;--card:#3a1529;--card2:#47193300;--line:#5c2645;--ink:#fff4ec;--mute:#d7b5c4;--tr:#3cc8dc;--dr:#ff4b5c;--gold:#ffc94d;--ok:#5fd394}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;background:radial-gradient(110% 55% at 50% -8%,#5a1636 0,transparent 62%),var(--bg);background-attachment:fixed}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scr{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 28px)}
+[hidden]{display:none!important}
+h1{font:900 clamp(34px,10.5vw,50px)/1.02 Unbounded,sans-serif;margin:6px 0 10px;letter-spacing:-.01em}
+h1 i{font-style:normal;display:block}
+h1 .t{color:var(--tr)} h1 .d{color:var(--dr)}
+h2{font:700 19px/1.2 Unbounded,sans-serif;margin:28px 0 12px}
+.lead{color:var(--mute);margin:0 0 6px}
+.small{font-size:13px;color:var(--mute)}
+/* hero cards */
+.hero{position:relative;height:150px;margin:4px 0 8px}
+.hc{position:absolute;top:10px;width:46%;height:128px;border-radius:18px;display:grid;place-items:center;font:900 clamp(16px,5vw,22px) Unbounded,sans-serif;color:#1d0b15;box-shadow:0 18px 40px #0008}
+.hc.t{left:6%;background:var(--tr);transform:rotate(-9deg)}
+.hc.d{right:6%;background:var(--dr);transform:rotate(8deg);color:#fff}
+.hc small{display:block;font:700 12px Manrope;opacity:.75;text-align:center}
+/* blocks */
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:14px}
+.pl{display:grid;grid-template-columns:42px 1fr 40px;gap:8px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pl:last-child{border-bottom:0}
+.av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 17px Unbounded;color:#1d0b15;background:var(--c)}
+.pn{width:100%;background:transparent;border:0;border-bottom:1px dashed var(--line);font-size:17px;font-weight:800;padding:6px 2px}
+.del{width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:var(--mute);font-size:22px}
+.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:9px;padding:7px 12px;font-weight:700;font-size:14px;color:var(--mute);min-height:36px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sel{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 4px 0 10px;font-size:13px;color:var(--mute);min-height:42px}
+.sel select{background:transparent;border:0;font-size:16px;font-weight:700;color:var(--ink);padding:8px 4px;max-width:170px}
+.sel select option{background:var(--bg2)}
+.add{display:flex;gap:8px;margin-top:12px}
+.add input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:16px}
+.btn{min-height:48px;border-radius:14px;border:0;font-weight:800;font-size:16px;padding:0 18px;background:var(--card);color:var(--ink)}
+.btn.pri{background:var(--dr);color:#fff}
+.btn.tr{background:var(--tr);color:#10202a}
+.btn.ok{background:var(--ok);color:#0e2418}
+.btn.gold{background:var(--gold);color:#2a1a00}
+.btn.ghost{background:transparent;border:1px solid var(--line)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.big{width:100%;min-height:62px;font:900 20px Unbounded,sans-serif;border-radius:18px}
+/* levels */
+.lvls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lv{border:2px solid var(--line);background:var(--bg2);border-radius:18px;padding:12px;text-align:left;min-height:86px}
+.lv b{display:block;font:900 16px Unbounded;color:var(--lc)}
+.lv span{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.35}
+.lv[aria-pressed=true]{border-color:var(--lc);background:color-mix(in srgb,var(--lc) 16%,var(--bg2))}
+/* settings */
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row label{flex:1}
+.row label small{display:block;color:var(--mute);font-size:13px}
+.row select{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:16px;font-weight:700;max-width:52%}
+.sw{appearance:none;width:52px;height:32px;border-radius:20px;background:var(--line);position:relative;flex:none;transition:.2s;cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw:checked{background:var(--ok)} .sw:checked::after{left:24px}
+details{margin-top:14px}
+summary{cursor:pointer;font:700 17px Unbounded;padding:12px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:" +";color:var(--mute)} details[open] summary::after{content:" –"}
+.cust{display:grid;gap:8px}
+.cust textarea{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:16px;min-height:80px;resize:vertical}
+.cl{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cl p{flex:1;margin:0}
+.tagm{font-size:11px;font-weight:800;padding:2px 7px;border-radius:8px;background:var(--card);white-space:nowrap}
+.warn{background:#4a2a10;border:1px solid #8a5a1d;color:#ffe2b0;border-radius:14px;padding:10px 12px;font-size:14px;margin-top:10px}
+.sticky{position:sticky;bottom:0;padding:14px 0 calc(env(safe-area-inset-bottom) + 6px);background:linear-gradient(transparent,var(--bg) 30%);margin-top:16px}
+/* game */
+#game .scr{padding-top:calc(env(safe-area-inset-top) + 8px)}
+.gh{display:flex;align-items:center;gap:8px}
+.gh .btn{min-height:42px;padding:0 14px;font-size:14px}
+.ginfo{flex:1;text-align:center;font-size:13px;color:var(--mute);line-height:1.25}
+.ginfo b{display:block;font:700 14px Unbounded;color:var(--lc,var(--ink))}
+.rule{margin:10px 0 0;background:#2d2200;border:1px solid #6b5300;color:#ffe9a6;border-radius:12px;padding:8px 12px;font-size:14px}
+.rule b{color:var(--gold)}
+.wwrap{position:relative;width:min(84vw,360px);aspect-ratio:1;margin:14px auto 6px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.wwrap.mini{width:min(40vw,150px)}
+#wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 18px 30px #0009)}
+.ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid var(--ink);z-index:2;filter:drop-shadow(0 3px 4px #0008)}
+.wwrap.mini .ptr{border-left-width:9px;border-right-width:9px;border-top-width:16px}
+#spin{position:absolute;inset:34%;border-radius:50%;border:4px solid var(--bg);background:var(--ink);color:var(--bg);font:900 clamp(12px,3.4vw,15px) Unbounded;box-shadow:0 6px 20px #0008}
+.wwrap.mini #spin{font-size:0;border-width:2px}
+#spin:disabled{opacity:1;cursor:default}
+#spin.pulse{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.panel{margin-top:8px}
+.who{text-align:center;margin:4px 0 12px}
+.who small{display:block;color:var(--mute);font-size:14px}
+.who b{font:900 clamp(26px,8vw,36px)/1.1 Unbounded}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice .btn{min-height:112px;font:900 clamp(17px,5vw,22px) Unbounded;border-radius:22px}
+.choice .rnd{grid-column:1/-1;min-height:48px;font:800 15px Manrope}
+.note{text-align:center;color:var(--gold);font-size:14px;margin:10px 0 0}
+.card{border-radius:24px;padding:18px 18px 16px;background:var(--card);border:2px solid var(--kc);box-shadow:0 20px 50px #0007;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.card.truth{--kc:var(--tr)} .card.dare{--kc:var(--dr)} .card.event{--kc:var(--gold)} .card.pen{--kc:#ff8a4c}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.kind{font:900 13px Unbounded;color:#1d0b15;background:var(--kc);padding:6px 12px;border-radius:10px}
+.card.dare .kind{color:#fff}
+.lvb{font-size:12px;font-weight:800;color:var(--lc);border:1px solid var(--lc);border-radius:9px;padding:3px 8px}
+.cwho{font-size:14px;color:var(--mute)}
+.tx{font:800 clamp(20px,5.6vw,25px)/1.3 Manrope;margin:6px 0 12px;min-height:3.9em}
+.tx.roll{opacity:.45;filter:blur(1px)}
+.nm{font-weight:900}
+.hint{font-size:14px;color:var(--mute);margin:-4px 0 12px}
+.timer{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.timer .btn{min-height:44px;font-size:15px}
+.tbar{flex:1;height:10px;border-radius:6px;background:var(--bg);overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--kc);transform-origin:left;transition:transform .25s linear}
+.tnum{font:900 20px Unbounded;min-width:2.6em;text-align:right}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts .wide{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:800;padding:12px 18px;border-radius:14px;z-index:50;box-shadow:0 10px 30px #0008;animation:pop .25s}
+.mini-score{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none}
+.mini-score span{flex:none;font-size:13px;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:5px 9px;white-space:nowrap}
+.mini-score b{color:var(--c)}
+/* modal */
+.ov{position:fixed;inset:0;background:#0b0408cc;display:grid;place-items:center;padding:16px;z-index:40;backdrop-filter:blur(4px)}
+.md{width:min(480px,100%);max-height:88dvh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px}
+.md h3{font:900 20px/1.2 Unbounded;margin:0 0 10px}
+.md p{margin:0 0 12px}
+.mb{display:grid;gap:10px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--mute);font-weight:700}
+td.n{text-align:right;font-weight:800}
+.awards{display:grid;gap:10px;margin:14px 0}
+.aw{background:var(--card);border-radius:16px;padding:12px 14px}
+.aw small{color:var(--mute);display:block;font-size:13px}
+.aw b{font:900 18px Unbounded}
+.podium{text-align:center;margin:10px 0 4px}
+.podium b{font:900 clamp(28px,9vw,40px)/1.1 Unbounded;color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Настройка ===== -->
+<section id="setup"><div class="scr">
+  <div class="hero" aria-hidden="true">
+    <div class="hc t"><div>ПРАВДА<small>отвечай честно</small></div></div>
+    <div class="hc d"><div>ДЕЙСТВИЕ<small>или выполняй</small></div></div>
+  </div>
+  <h1><i class="t">Правда</i><i>или <span class="d">действие</span></i></h1>
+  <p class="lead">Добавь игроков, выбери уровни — барабан крутится сам, пока вы не остановите игру.</p>
+
+  <div id="resumeBox" hidden style="margin-top:14px"><button class="btn gold big" id="resumeBtn">Продолжить игру</button></div>
+
+  <h2>Игроки</h2>
+  <div class="box">
+    <div id="players"></div>
+    <form class="add" id="addForm">
+      <input id="newName" placeholder="Имя игрока" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="Имя нового игрока">
+      <button class="btn pri" type="submit">Добавить</button>
+    </form>
+    <p class="small" style="margin:10px 0 0">«Романтика с» — с кем человеку можно давать задания вроде объятий, танцев и поцелуев в щёку. Задание выпадает, только если оба подходят друг другу. «Пара» — если вы вместе, романтика будет только внутри пары.</p>
+  </div>
+  <div id="compatWarn"></div>
+
+  <h2>Уровни</h2>
+  <div class="lvls" id="levels"></div>
+
+  <h2>Режим</h2>
+  <div class="box" id="modes"></div>
+
+  <details id="setBox"><summary>Настройки</summary><div class="box" id="settings"></div></details>
+
+  <details id="custBox"><summary>Свои задания</summary>
+    <div class="box cust">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <label class="sel">Тип <select id="cType"><option value="truth">Правда</option><option value="dare">Действие</option></select></label>
+        <label class="sel">Уровень <select id="cLvl"><option value="0">Лайт</option><option value="1">Софт</option><option value="2">Хот 18+</option><option value="3">Экстрим 18+</option></select></label>
+      </div>
+      <textarea id="cText" maxlength="220" placeholder="Например: Станцуй с {t} под любую песню"></textarea>
+      <label class="row" style="border:0;padding:0"><label for="cRom">Романтическое задание<small>партнёр подберётся по полу и паре</small></label><input type="checkbox" class="sw" id="cRom"></label>
+      <button class="btn tr" id="cAdd" type="button">Добавить задание</button>
+      <p class="small" style="margin:0">{t} — имя случайного партнёра. Падежи: {t.в} — кого, {t.д} — кому, {t.т} — с кем, {t.р} — у кого, {t.п} — о ком. Пол ходящего: сделал{|а}.</p>
+      <div id="custList"></div>
+    </div>
+  </details>
+
+  <details><summary>Как поставить на главный экран</summary>
+    <div class="box small" style="color:var(--ink)">
+      <p style="margin-top:0"><b>iPhone:</b> открой эту страницу в Safari → кнопка «Поделиться» → «На экран „Домой“».</p>
+      <p><b>Android:</b> Chrome → меню ⋮ → «Добавить на главный экран» или «Установить приложение».</p>
+      <p style="margin-bottom:0">После установки игра работает без интернета.</p>
+      <button class="btn gold" id="installBtn" hidden style="margin-top:12px;width:100%">Установить приложение</button>
+    </div>
+  </details>
+
+  <div class="sticky"><button class="btn pri big" id="startBtn">Начать игру</button></div>
+</div></section>
+
+<!-- ===== Игра ===== -->
+<section id="game" hidden><div class="scr">
+  <div class="gh">
+    <button class="btn ghost" id="stopBtn">Стоп</button>
+    <div class="ginfo" id="ginfo"></div>
+    <button class="btn ghost" id="scoreBtn">Счёт</button>
+  </div>
+  <div class="rule" id="ruleChip" hidden></div>
+  <div class="wwrap" id="wwrap"><div class="ptr"></div><canvas id="wheel"></canvas><button id="spin" aria-label="Крутить барабан">КРУТИ</button></div>
+  <div class="panel" id="panel"></div>
+  <div class="mini-score" id="miniScore"></div>
+</div></section>
+
+<!-- ===== Итоги ===== -->
+<section id="results" hidden><div class="scr" id="resBody"></div></section>
+
+<div id="modalRoot"></div>
+
+<script src="tasks.js"></script>
+<script>
+{
+/* ---------- данные ---------- */
+const LV=[
+ {n:'Лайт',c:'#5fd394',d:'Весело и без неловкости. Для любой компании.'},
+ {n:'Софт',c:'#ffc94d',d:'Лёгкий флирт, комплименты, объятия.'},
+ {n:'Хот 18+',c:'#ff8a4c',d:'Танцы, поцелуи в щёку, массаж, откровенные вопросы.'},
+ {n:'Экстрим 18+',c:'#ff2e63',d:'Чмок, медляк щека к щеке, самые смелые вопросы.'}
+];
+const COLORS=['#ff4b5c','#ffc94d','#3cc8dc','#5fd394','#ff8a4c','#f78fb3','#5b9dff','#ffd6a5','#9bf6ff','#e9ff70','#ff9de2','#b8f2a0'];
+const LIKES=[['f','Девушками'],['m','Парнями'],['all','Всеми'],['none','Ни с кем']];
+const D=window.TOD_TASKS;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const wpick=(arr,wf)=>{let t=0;const w=arr.map(x=>{const v=wf(x);t+=v;return v});let r=Math.random()*t;for(let i=0;i<arr.length;i++){if((r-=w[i])<0)return arr[i]}return arr[arr.length-1]};
+const plural=(n,a,b,c)=>{const m=Math.abs(n)%100,k=m%10;return n+' '+(m>10&&m<20?c:k===1?a:k>1&&k<5?b:c)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+function parseBlock(block,type,lvl){
+  return block.trim().split('\n').map((l,i)=>{
+    l=l.trim();if(!l)return null;let f='',text=l;
+    const m=l.match(/^([a-z0-9]+)\|(.*)$/);if(m){f=m[1];text=m[2].trim()}
+    return{id:type[0]+lvl+'_'+i,type,lvl,text,r:f.includes('r'),c:f.includes('c'),a:f.includes('a'),sec:+((f.match(/\d+/)||[0])[0])};
+  }).filter(Boolean);
+}
+const TASKS={truth:D.truth.map((b,i)=>parseBlock(b,'truth',i)),dare:D.dare.map((b,i)=>parseBlock(b,'dare',i))};
+const FORFEITS=D.forfeits.trim().split('\n').map(s=>s.trim()).filter(Boolean);
+
+/* ---------- склонение имён ---------- */
+function decl(name,c,g){
+  if(!c)return name;
+  const parts=name.trim().split(/\s+/);let w=parts.pop();
+  if(!/^[А-ЯЁа-яё-]+$/.test(w)||w.length<2)return name;
+  const FL={'павел':'Павл','лев':'Льв','пётр':'Петр','петр':'Петр'};
+  if(g!=='f'&&FL[w.toLowerCase()]){const st=FL[w.toLowerCase()],e={в:'а',д:'у',т:'ом',р:'а',п:'е'};return [...parts,st+e[c]].join(' ')}
+  const lw=w.toLowerCase(),last=lw.slice(-1),stem=w.slice(0,-1);
+  const hush=/[жшщчц]$/i.test(stem),gkh=/[гкхжшщч]$/i.test(stem);
+  let e=null,base=stem;
+  if(lw.endsWith('ия')){e={в:'ю',д:'и',т:'ей',р:'и',п:'и'}}
+  else if(last==='а'){e={в:'у',д:'е',т:hush?'ей':'ой',р:gkh?'и':'ы',п:'е'}}
+  else if(last==='я'){e={в:'ю',д:'е',т:'ей',р:'и',п:'е'}}
+  else if(last==='й'){e={в:'я',д:'ю',т:'ем',р:'я',п:'е'}}
+  else if(last==='ь'){e=g==='f'?{в:'ь',д:'и',т:'ью',р:'и',п:'и'}:{в:'я',д:'ю',т:'ем',р:'я',п:'е'}}
+  else if(/[бвгджзклмнпрстфхцчшщ]/.test(last)&&g!=='f'){base=w;e={в:'а',д:'у',т:/[жшщчц]$/.test(lw)?'ем':'ом',р:'а',п:'е'}}
+  if(!e)return name;
+  return [...parts,base+e[c]].join(' ');
+}
+
+/* ---------- состояние ---------- */
+const DEF_SET={levels:[0,1],escalate:false,escEvery:2,daresOnly:false,pairs:false,order:'fair',maxTruth:2,penalty:'forfeit',jokers:1,events:'rare',auto:true,timers:true,sound:true,vibro:true,couples:true,fast:false};
+let S,G;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function save(){store.set('tod.S',S);store.set('tod.G',G)}
+
+function boot(d){
+  S=d&&d.S||store.get('tod.S')||{players:[],set:{},custom:[],age:false};
+  S.set=Object.assign({},DEF_SET,S.set||{});S.custom=S.custom||[];S.players=S.players||[];
+  G=d&&d.G||store.get('tod.G')||null;
+  if(!S.players.length){[['Аня','f'],['Тимур','m'],['Лера','f'],['Даня','m']].forEach(([n,g])=>addPlayer(n,g));}
+  renderSetup();
+}
+window.claude?.hot?.snapshot?.(()=>({S,G}));
+
+/* ---------- игроки ---------- */
+function addPlayer(name,g='f'){
+  const used=S.players.map(p=>p.c);
+  const c=COLORS.find(x=>!used.includes(x))||rnd(COLORS);
+  S.players.push({id:uid(),name,g,likes:g==='f'?'m':'f',partner:'',c});
+}
+function setPartner(p,id){
+  const old=S.players.find(x=>x.id===p.partner);if(old)old.partner='';
+  p.partner=id||'';
+  if(id){const q=S.players.find(x=>x.id===id);if(q){const qo=S.players.find(x=>x.id===q.partner);if(qo)qo.partner='';q.partner=p.id}}
+}
+const likesOk=(a,b)=>a.likes==='all'||a.likes===b.g;
+function compat(a,b){
+  if(!a||!b||a.id===b.id||a.likes==='none'||b.likes==='none')return false;
+  if(S.set.couples&&(a.partner||b.partner))return a.partner===b.id&&b.partner===a.id;
+  return likesOk(a,b)&&likesOk(b,a);
+}
+
+/* ---------- экран настройки ---------- */
+function renderPlayers(){
+  $('players').innerHTML=S.players.map(p=>`
+  <div class="pl" data-id="${p.id}" style="--c:${p.c}">
+    <span class="av">${esc((p.name||'?')[0].toUpperCase())}</span>
+    <input class="pn" value="${esc(p.name)}" maxlength="20" aria-label="Имя" data-k="name">
+    <button class="del" data-k="del" aria-label="Удалить ${esc(p.name)}">×</button>
+    <div class="opts">
+      <div class="seg" role="group" aria-label="Пол">
+        <button type="button" data-k="g" data-v="m" aria-pressed="${p.g==='m'}">Парень</button>
+        <button type="button" data-k="g" data-v="f" aria-pressed="${p.g==='f'}">Девушка</button>
+      </div>
+      <label class="sel">Романтика с <select data-k="likes">${LIKES.map(([v,t])=>`<option value="${v}"${p.likes===v?' selected':''}>${t}</option>`).join('')}</select></label>
+      <label class="sel">Пара <select data-k="partner"><option value="">нет</option>${S.players.filter(q=>q.id!==p.id).map(q=>`<option value="${q.id}"${p.partner===q.id?' selected':''}>${esc(q.name)}</option>`).join('')}</select></label>
+    </div>
+  </div>`).join('')||'<p class="small">Добавь хотя бы двух игроков.</p>';
+  renderCompat();
+}
+function renderCompat(){
+  const romantic=S.set.levels.some(l=>l>=1);
+  let html='';
+  if(romantic&&S.players.length>1){
+    const ps=S.players;let pairs=0;const lonely=[];
+    ps.forEach(a=>{const n=ps.filter(b=>compat(a,b)).length;pairs+=n;if(!n&&a.likes!=='none')lonely.push(a.name)});
+    if(!pairs)html=`<div class="warn">Сейчас ни одна пара игроков не подходит друг другу по настройкам «Романтика с» — задания на двоих (объятия, танцы, поцелуи) выпадать не будут.</div>`;
+    else if(lonely.length)html=`<div class="warn">Для ${esc(lonely.join(', '))} нет подходящего партнёра — им будут выпадать только обычные задания.</div>`;
+  }
+  $('compatWarn').innerHTML=html;
+}
+function renderLevels(){
+  $('levels').innerHTML=LV.map((l,i)=>`<button type="button" class="lv" data-l="${i}" style="--lc:${l.c}" aria-pressed="${S.set.levels.includes(i)}"><b>${l.n}</b><span>${l.d}</span></button>`).join('');
+}
+const SW=(k,t,s)=>`<div class="row"><label for="s_${k}">${t}${s?`<small>${s}</small>`:''}</label><input type="checkbox" class="sw" id="s_${k}" data-s="${k}"${S.set[k]?' checked':''}></div>`;
+const SL=(k,t,opts,s)=>`<div class="row"><label for="s_${k}">${t}${s?`<small>${s}</small>`:''}</label><select id="s_${k}" data-s="${k}">${opts.map(([v,n])=>`<option value="${v}"${String(S.set[k])===String(v)?' selected':''}>${n}</option>`).join('')}</select></div>`;
+function renderSettings(){
+  $('modes').innerHTML=
+    SW('escalate','Эскалация','Начинаете с первого выбранного уровня, каждые пару кругов становится жарче')+
+    (S.set.escalate?SL('escEvery','Повышать уровень каждые',[[1,'1 круг'],[2,'2 круга'],[3,'3 круга'],[4,'4 круга']]):'')+
+    SW('daresOnly','Только действия','Без правды — сразу задание')+
+    SW('pairs','Больше заданий на двоих','Чаще выпадают задания с другим игроком');
+  $('settings').innerHTML=
+    SL('order','Кто ходит',[['fair','Честный рандом'],['random','Полный рандом'],['circle','По кругу']],'Честный: барабан не выберет одного и того же дважды, пока другие не сходили')+
+    SL('maxTruth','Правд подряд максимум',[[1,'1'],[2,'2'],[3,'3'],[99,'Без лимита']],'Потом только действие')+
+    SL('penalty','Штраф за отказ',[['forfeit','Штрафное задание'],['points','Минус очки'],['drink','Штрафной глоток']])+
+    SL('jokers','Жокеры «сменить задание»',[[0,'0'],[1,'1 на игрока'],[2,'2 на игрока'],[3,'3 на игрока']])+
+    SL('events','Спецкарты',[['off','Выключены'],['rare','Иногда'],['often','Часто']],'Дуэли, новые правила, «кто скорее всего», горячий стул')+
+    SW('couples','Пары — только друг с другом','Романтические задания для пары даются только внутри неё')+
+    SW('auto','Автопрокрутка','После каждого задания барабан крутится сам')+
+    SW('fast','Быстрый барабан')+
+    SW('timers','Таймеры в заданиях')+
+    SW('sound','Звук')+
+    SW('vibro','Вибрация');
+}
+function renderCustom(){
+  $('custList').innerHTML=S.custom.map(c=>`<div class="cl"><span class="tagm" style="color:${c.type==='truth'?'var(--tr)':'var(--dr)'}">${c.type==='truth'?'П':'Д'} · ${LV[c.lvl].n}${c.r?' · ♥':''}</span><p>${esc(c.text)}</p><button class="del" data-cid="${c.id}" aria-label="Удалить задание">×</button></div>`).join('')||'<p class="small" style="margin:0">Пока своих заданий нет.</p>';
+}
+function renderSetup(){
+  renderPlayers();renderLevels();renderSettings();renderCustom();
+  $('resumeBox').hidden=!(G&&G.active);
+  $('startBtn').textContent=G&&G.active?'Новая игра':'Начать игру';
+  show('setup');
+}
+function show(id){['setup','game','results'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
+
+/* события настройки */
+$('players').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]');if(!b)return;const p=S.players.find(x=>x.id===b.closest('.pl').dataset.id);
+  if(b.dataset.k==='del'){setPartner(p,'');S.players=S.players.filter(x=>x!==p);save();renderPlayers()}
+  if(b.dataset.k==='g'){const opp=p.g==='f'?'m':'f';p.g=b.dataset.v;if(p.likes===opp)p.likes=p.g==='f'?'m':'f';save();renderPlayers()}
+});
+$('players').addEventListener('change',e=>{
+  const el=e.target;const k=el.dataset.k;const p=S.players.find(x=>x.id===el.closest('.pl').dataset.id);if(!p)return;
+  if(k==='name'){p.name=el.value.trim()||p.name;}
+  if(k==='likes')p.likes=el.value;
+  if(k==='partner')setPartner(p,el.value);
+  save();renderPlayers();
+});
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();const n=$('newName').value.trim();if(!n)return;
+  addPlayer(n.slice(0,20),'f');$('newName').value='';save();renderPlayers();$('newName').focus();
+});
+$('levels').addEventListener('click',async e=>{
+  const b=e.target.closest('.lv');if(!b)return;const l=+b.dataset.l;const on=S.set.levels.includes(l);
+  if(!on&&l>=2&&!S.age){
+    const ok=await modal(`<h3>Только для 18+</h3><p>В этом уровне есть телесные задания: танцы, массаж, поцелуи. Без раздевания и без секса.</p><p>Всем игрокам есть 18 лет? Любой может отказаться от задания без объяснений — это нормально.</p>`,[['Да, всем 18+','pri',true],['Отмена','ghost',false]]);
+    if(!ok)return;S.age=true;
+  }
+  S.set.levels=on?S.set.levels.filter(x=>x!==l):[...S.set.levels,l].sort();
+  save();renderLevels();renderCompat();
+});
+function onSet(e){
+  const el=e.target;const k=el.dataset.s;if(!k)return;
+  S.set[k]=el.type==='checkbox'?el.checked:(/^\d+$/.test(el.value)?+el.value:el.value);
+  save();if(k==='escalate')renderSettings();if(k==='couples')renderCompat();
+}
+$('modes').addEventListener('change',onSet);$('settings').addEventListener('change',onSet);
+$('cAdd').addEventListener('click',()=>{
+  const t=$('cText').value.trim();if(!t)return;
+  S.custom.push({id:uid(),type:$('cType').value,lvl:+$('cLvl').value,text:t,r:$('cRom').checked});
+  $('cText').value='';$('cRom').checked=false;save();renderCustom();toast('Задание добавлено');
+});
+$('custList').addEventListener('click',e=>{const b=e.target.closest('[data-cid]');if(!b)return;S.custom=S.custom.filter(c=>c.id!==b.dataset.cid);save();renderCustom()});
+$('resumeBtn').addEventListener('click',()=>{prepPlayers(false);enterGame()});
+$('startBtn').addEventListener('click',async()=>{
+  const ps=S.players.filter(p=>p.name.trim());
+  if(ps.length<2)return modal('<h3>Нужно минимум 2 игрока</h3><p>Добавь игроков сверху.</p>',[['Понятно','pri',1]]);
+  if(!S.set.levels.length)return modal('<h3>Выбери уровень</h3><p>Отметь хотя бы один уровень заданий.</p>',[['Понятно','pri',1]]);
+  if(G&&G.active){const ok=await modal('<h3>Начать заново?</h3><p>Очки текущей игры обнулятся.</p>',[['Да, новая игра','pri',true],['Отмена','ghost',false]]);if(!ok)return}
+  newGame();
+});
+
+/* ---------- звук / вибро ---------- */
+let AC=null;
+function audio(){if(!S.set.sound)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function beep(f=900,d=.03,type='square',vol=.04,when=0){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(a.destination);const t=a.currentTime+when;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02)}
+const tick=()=>beep(1300,.025,'square',.03);
+const chime=()=>{beep(660,.18,'sine',.08);beep(990,.25,'sine',.07,.12)};
+const buzz=p=>{if(S.set.vibro)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+let wake=null;
+async function keepAwake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!$('game').hidden)keepAwake()});
+
+/* ---------- игра ---------- */
+function prepPlayers(reset){
+  const old=S.players.filter(p=>p.st).map(p=>p.st.turns);
+  const base=reset||!old.length?0:Math.min(...old);
+  S.players.forEach(p=>{
+    if(reset||!p.st){p.score=0;p.st={truth:0,dare:0,skip:0,turns:base};p.jk=S.set.jokers;p.ts=0;p.force=false}
+  });
+}
+function newGame(){
+  S.players=S.players.filter(p=>p.name.trim());
+  prepPlayers(true);
+  G={active:true,turns:0,last:null,used:{},tgt:{},rule:null,cur:null,phase:'idle',circle:-1};
+  save();enterGame(true);
+}
+function enterGame(fresh){
+  if(G.phase==='spinning')G.phase='idle';
+  show('game');keepAwake();W.win=-1;drawWheel();renderGame();
+  if(fresh)setTimeout(nextTurn,500);
+}
+const P=id=>S.players.find(p=>p.id===id);
+const round=()=>Math.floor(G.turns/Math.max(1,S.players.length));
+function levelsNow(){
+  const sel=[...S.set.levels].sort();
+  if(!S.set.escalate)return sel.map(l=>({l,w:1}));
+  const i=Math.min(sel.length-1,Math.floor(Math.max(0,round())/S.set.escEvery));
+  return sel.slice(0,i+1).map(l=>({l,w:l===sel[i]?3:1}));
+}
+const topLevel=()=>Math.max(...levelsNow().map(x=>x.l));
+
+function allTasks(type,l){
+  return TASKS[type][l].concat(S.custom.filter(c=>c.type===type&&c.lvl===l).map(c=>({id:'c'+c.id,type,lvl:l,text:c.text,r:c.r,c:false,a:false,sec:0})));
+}
+function usable(t,a){
+  const n=S.players.length,needT=/\{t/.test(t.text)||/\{T:/.test(t.text),needT2=/\{t2/.test(t.text);
+  if(needT&&n<2)return false;if(needT2&&n<3)return false;
+  if(t.r&&!S.players.some(b=>compat(a,b)))return false;
+  return true;
+}
+function pickTask(a,type,avoid){
+  const lv=levelsNow();
+  for(let tries=0;tries<12;tries++){
+    const L=wpick(lv,x=>x.w).l;
+    let pool=allTasks(type,L).filter(t=>usable(t,a)&&t.id!==avoid);
+    if(!pool.length)continue;
+    let fresh=pool.filter(t=>!G.used[t.id]);
+    if(!fresh.length){pool.forEach(t=>delete G.used[t.id]);fresh=pool}
+    const hasT=t=>/\{t|\{T:/.test(t.text)||t.c;
+    return wpick(fresh,t=>S.set.pairs&&hasT(t)?3:1);
+  }
+  for(const {l} of lv){const pool=allTasks(type,l).filter(t=>usable(t,a));if(pool.length)return rnd(pool)}
+  return {id:'x',type,lvl:0,text:type==='truth'?'Расскажи то, чего о тебе здесь никто не знает.':'Станцуй 15 секунд под любую песню.',r:false,c:false,a:false,sec:15};
+}
+function pickTarget(a,t,ex=[]){
+  let c=S.players.filter(p=>p.id!==a.id&&!ex.includes(p.id));
+  if(t.r)c=c.filter(p=>compat(a,p));
+  if(!c.length)return null;
+  return wpick(c,p=>1/(1+(G.tgt[p.id]||0)));
+}
+function chooseActor(){
+  const ps=S.players,n=ps.length;
+  if(S.set.order==='circle'){G.circle=(G.circle+1)%n;return ps[G.circle]}
+  if(S.set.order==='random')return rnd(ps);
+  let c=ps.filter(p=>p.id!==G.last||n<2);
+  const min=Math.min(...c.map(p=>p.st.turns));
+  return rnd(c.filter(p=>p.st.turns===min));
+}
+const N=(p,c)=>p?`<b class="nm" style="color:${p.c}">${esc(decl(p.name,c,p.g))}</b>`:'кого-нибудь';
+function fill(s,a,t,t2){
+  s=esc(s);
+  s=s.replace(/\{T:([^{}|]*)\|([^{}]*)\}/g,(_,m,f)=>t&&t.g==='f'?f:m);
+  s=s.replace(/\{([^{}|:]*)\|([^{}]*)\}/g,(_,m,f)=>a.g==='f'?f:m);
+  s=s.replace(/\{(t2?)(?:\.([вдтрп]))?\}/g,(_,w,c)=>N(w==='t2'?t2:t,c));
+  return s;
+}
+
+/* ---------- барабан ---------- */
+const W={rot:0,win:-1,anim:false};
+function drawWheel(){
+  const cv=$('wheel'),ps=S.players,n=ps.length;if(!n)return;
+  const dpr=Math.min(3,window.devicePixelRatio||1),sz=cv.clientWidth||300;
+  cv.width=sz*dpr;cv.height=sz*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const r=sz/2,seg=Math.PI*2/n;x.clearRect(0,0,sz,sz);
+  x.beginPath();x.arc(r,r,r-1,0,Math.PI*2);x.fillStyle='#fff4ec';x.fill();
+  ps.forEach((p,i)=>{
+    const a0=W.rot+i*seg;
+    x.beginPath();x.moveTo(r,r);x.arc(r,r,r-6,a0,a0+seg);x.closePath();
+    x.globalAlpha=W.win>=0&&W.win!==i?.35:1;x.fillStyle=p.c;x.fill();
+    x.strokeStyle='#1d0b15';x.lineWidth=2;x.stroke();
+    if(sz>200){
+      x.save();x.translate(r,r);x.rotate(a0+seg/2);x.fillStyle='#1d0b15';x.textAlign='right';x.textBaseline='middle';
+      const fs=Math.max(11,Math.min(20,sz/(n>8?22:16)));x.font=`800 ${fs}px Manrope,sans-serif`;
+      let nm=p.name;while(x.measureText(nm).width>r*.56&&nm.length>2)nm=nm.slice(0,-1);
+      if(nm!==p.name)nm=nm.slice(0,-1)+'…';
+      x.fillText(nm,r-18,0);x.restore();
+    }
+    x.globalAlpha=1;
+  });
+}
+function spinTo(i,cb){
+  const n=S.players.length,seg=Math.PI*2/n,TAU=Math.PI*2;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let target=-Math.PI/2-i*seg-seg/2+(Math.random()-.5)*seg*.7;
+  const turns=S.set.fast?3:5;
+  const start=W.rot;target+=TAU*Math.ceil((start+turns*TAU-target)/TAU);
+  const dur=reduce?400:(S.set.fast?2300:3800),t0=performance.now();
+  let lastIdx=-1;W.anim=true;W.win=-1;
+  const idxAt=rot=>{let a=((-Math.PI/2-rot)%TAU+TAU)%TAU;return Math.floor(a/seg)};
+  function fr(now){
+    const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,4);
+    W.rot=start+(target-start)*e;drawWheel();
+    const id=idxAt(W.rot);if(id!==lastIdx){if(lastIdx>=0)tick();lastIdx=id}
+    if(k<1)requestAnimationFrame(fr);
+    else{W.rot=target%TAU;W.win=i;W.anim=false;drawWheel();chime();buzz(40);cb()}
+  }
+  requestAnimationFrame(fr);
+}
+addEventListener('resize',()=>drawWheel());
+$('wwrap').addEventListener('transitionend',()=>drawWheel());
+
+/* ---------- ход ---------- */
+let autoT=null;
+function nextTurn(){
+  clearTimeout(autoT);
+  if(W.anim||G.phase==='spinning')return;
+  if(S.players.length<2)return;
+  if(G.rule){G.rule.left--;if(G.rule.left<=0){G.rule=null;toast('Правило закончилось')}}
+  const a=chooseActor();
+  G.phase='spinning';G.cur=null;W.win=-1;
+  $('wwrap').classList.remove('mini');renderGame();
+  setTimeout(()=>spinTo(S.players.indexOf(a),()=>landed(a)),reduceDelay(450));
+}
+const reduceDelay=ms=>matchMedia('(prefers-reduced-motion:reduce)').matches?0:ms;
+function landed(a){
+  G.last=a.id;G.turns++;a.st.turns++;
+  const prob={off:0,rare:.1,often:.2}[S.set.events]||0;
+  if(G.turns>S.players.length&&S.players.length>=2&&Math.random()<prob){startEvent(a);return}
+  if(S.set.daresOnly||a.force){a.force=false;choose(a,'dare');return}
+  G.phase='choose';G.cur={actor:a.id};save();renderGame();
+}
+function choose(a,type,mult=1){
+  if(type==='truth')a.ts=(a.ts||0)+1;else a.ts=0;
+  startTask(a,type,mult);
+}
+function startTask(a,type,mult=1,avoid){
+  const t=pickTask(a,type,avoid);
+  const tg=/\{t|\{T:/.test(t.text)?pickTarget(a,t):null;
+  const tg2=/\{t2/.test(t.text)&&tg?pickTarget(a,{r:false},[tg.id]):null;
+  G.used[t.id]=1;if(tg)G.tgt[tg.id]=(G.tgt[tg.id]||0)+1;
+  let hint='';
+  if(t.c){const el=S.players.filter(p=>p.id!==a.id&&(!t.r||compat(a,p)));hint=t.r?`Можно выбрать: ${el.map(p=>N(p)).join(', ')}`:''}
+  G.cur={actor:a.id,type,id:t.id,lvl:t.lvl,html:fill(t.text,a,tg,tg2),hint,sec:S.set.timers?t.sec:0,mult,target:tg&&tg.id};
+  G.phase='task';save();renderGame(true);
+}
+function startEvent(a){
+  const others=S.players.filter(p=>p.id!==a.id);
+  const t=rnd(others);
+  const lvTop=topLevel();
+  const truthAll=()=>{const pool=allTasks('truth',lvTop).filter(x=>!/\{t|\{T:/.test(x.text)&&!x.c);return pool.length?esc(rnd(pool).text).replace(/\{([^{}|]*)\|([^{}]*)\}/g,(_,m,f)=>m?m+'/'+f:'('+f+')'):'Какой у тебя самый странный секрет?'};
+  const EV=[
+    {k:'duel',w:3,title:'Дуэль',html:`${N(a)} против ${N(t,"р")}: камень, ножницы, бумага до двух побед. Проигравший выполняет действие.`,duel:[a.id,t.id]},
+    {k:'rule',w:3,title:'Новое правило',html:'',rule:true},
+    {k:'all',w:2,title:'Вопрос всем',html:`Отвечает каждый по кругу, начиная с ${N(a,'р')}:<br><br>«${truthAll()}»`},
+    {k:'king',w:2,title:'Король говорит',html:`${N(a)} придумывает задание для любого игрока. Отказался — штраф.`},
+    {k:'most',w:3,title:'Кто скорее всего…',html:`На счёт «три» все показывают на одного человека: кто из вас скорее всего <b>${esc(rnd(D.most))}</b>? У кого больше всех голосов — рассказывает, почему так думают остальные.`},
+    {k:'never',w:2,title:'Я никогда не…',html:`${N(a)} говорит «Я никогда не…» и заканчивает фразу. Кто это делал — признаётся и рассказывает историю.`},
+    {k:'hot',w:2,title:'Горячий стул',html:`${N(a)} на горячем стуле: минуту все задают вопросы, отвечать быстро и честно.`,sec:60},
+    {k:'mirror',w:2,title:'Зеркало',html:`${N(a)} задаёт ${N(t,'д')} любой вопрос. Потом ${N(t)} задаёт этот же вопрос в ответ.`},
+    {k:'swap',w:1,title:'Пересадка',html:'Все встают и меняются местами. Сидеть рядом с прежним соседом нельзя.'},
+    {k:'double',w:2,title:'Двойной риск',html:`${N(a)}: в этот раз только действие, зато очки ×2.`,double:true}
+  ];
+  const ev=wpick(EV.filter(e=>!(e.rule&&G.rule)),e=>e.w);
+  if(ev.rule){const r=rnd(D.rules);G.rule={text:r,left:S.players.length+1};ev.html=`До конца круга: <b>${esc(r)}</b>.<br>Нарушил — выполняешь действие.`}
+  G.cur={actor:a.id,event:ev.k,title:ev.title,html:ev.html,sec:S.set.timers?ev.sec||0:0,duel:ev.duel,double:ev.double};
+  G.phase='event';save();renderGame(true);chime();
+}
+
+/* ---------- отрисовка игры ---------- */
+let timerI=null;
+function renderGame(reveal){
+  clearInterval(timerI);
+  const lt=topLevel(),L=LV[lt];
+  $('ginfo').innerHTML=`<b style="--lc:${L.c}">${L.n}</b>Круг ${round()+1} · ход ${G.turns}`;
+  $('ruleChip').hidden=!G.rule;if(G.rule)$('ruleChip').innerHTML=`<b>Правило:</b> ${esc(G.rule.text)} <span class="small">(${G.rule.left} ход.)</span>`;
+  $('miniScore').innerHTML=[...S.players].sort((a,b)=>b.score-a.score).map(p=>`<span style="--c:${p.c}"><b>${esc(p.name)}</b> ${p.score}</span>`).join('');
+  const sp=$('spin'),ww=$('wwrap'),pn=$('panel');
+  const busy=G.phase!=='idle';
+  ww.classList.toggle('mini',G.phase==='task'||G.phase==='event'||G.phase==='pen');
+  sp.disabled=busy;sp.classList.toggle('pulse',G.phase==='idle');
+  sp.textContent=G.phase==='spinning'?'…':'КРУТИ';
+  if(G.phase==='idle'){pn.innerHTML=`<p class="note" style="color:var(--mute)">Нажми на барабан</p>`;return}
+  if(G.phase==='spinning'){pn.innerHTML=`<p class="note" style="color:var(--mute)">Барабан решает…</p>`;return}
+  const a=P(G.cur.actor);if(!a){G.phase='idle';return renderGame()}
+  if(G.phase==='choose'){
+    const lim=a.ts>=S.set.maxTruth;
+    pn.innerHTML=`<div class="who"><small>Ходит</small><b style="color:${a.c}">${esc(a.name)}</b></div>
+      <div class="choice">
+        <button class="btn tr" data-a="truth"${lim?' disabled':''}>ПРАВДА</button>
+        <button class="btn pri" data-a="dare">ДЕЙСТВИЕ</button>
+        <button class="btn ghost rnd" data-a="rand">Пусть решит случай</button>
+      </div>${lim?`<p class="note">Лимит правды подряд — теперь только действие.</p>`:''}`;
+    return;
+  }
+  const c=G.cur;
+  if(G.phase==='event'){
+    pn.innerHTML=`<div class="card event"><div class="ch"><span class="kind">${esc(c.title)}</span><span class="cwho">Спецкарта</span></div>
+      <p class="tx" style="min-height:0">${c.html}</p>${timerHTML(c.sec)}
+      <div class="acts">${c.duel?c.duel.map(id=>`<button class="btn ghost" data-a="lose" data-id="${id}">Проиграл${P(id)&&P(id).g==='f'?'а':''} ${esc(P(id)?P(id).name:'')}</button>`).join(''):
+        c.double?`<button class="btn pri wide" data-a="double">Тянуть действие ×2</button>`:`<button class="btn ok wide" data-a="evdone">Дальше</button>`}</div></div>`;
+    return;
+  }
+  if(G.phase==='pen'){
+    pn.innerHTML=`<div class="card pen"><div class="ch"><span class="kind" style="background:#ff8a4c">Штраф</span><span class="cwho">${N(a)}</span></div>
+      <p class="tx" style="min-height:0">${c.pen}</p>
+      <div class="acts"><button class="btn ok" data-a="pendone">Выполнено</button><button class="btn ghost" data-a="penno">Отказ (−2)</button></div></div>`;
+    return;
+  }
+  const pts=(c.lvl+1)*(c.type==='dare'?2:1)*(c.mult||1);
+  const LL=LV[c.lvl];
+  pn.innerHTML=`<div class="card ${c.type}"><div class="ch"><span class="kind">${c.type==='truth'?'Правда':'Действие'}${c.mult>1?' ×'+c.mult:''}</span><span class="lvb" style="--lc:${LL.c}">${LL.n}</span></div>
+    <div class="cwho">Для ${N(a,'р')}</div>
+    <p class="tx" id="tx">${c.html}</p>
+    ${c.hint?`<p class="hint">${c.hint}</p>`:''}
+    ${timerHTML(c.sec)}
+    <div class="acts">
+      <button class="btn ok" data-a="done">${c.type==='truth'?'Ответил':'Сделал'}${a.g==='f'?'а':''} +${pts}</button>
+      <button class="btn ghost" data-a="skip">Отказ</button>
+      ${S.set.jokers?`<button class="btn ghost wide" data-a="joker"${a.jk>0?'':' disabled'}>Сменить задание · жокеров: ${a.jk}</button>`:''}
+    </div></div>`;
+  if(reveal)rollReveal(c);
+}
+function timerHTML(sec){return sec?`<div class="timer"><button class="btn gold" data-a="timer">Старт ${sec} с</button><div class="tbar"><i id="tbar"></i></div><span class="tnum" id="tnum">${sec}</span></div>`:''}
+function startTimer(sec,btn){
+  clearInterval(timerI);let left=sec;const end=Date.now()+sec*1000;btn.disabled=true;btn.textContent='Идёт…';
+  timerI=setInterval(()=>{
+    left=Math.max(0,(end-Date.now())/1000);const tn=$('tnum'),tb=$('tbar');if(!tn){clearInterval(timerI);return}
+    tn.textContent=Math.ceil(left);tb.style.transform=`scaleX(${left/sec})`;
+    if(left<=3&&left>0&&Math.ceil(left)!==+tn.dataset.l){tn.dataset.l=Math.ceil(left);beep(880,.08,'sine',.06)}
+    if(left<=0){clearInterval(timerI);beep(520,.5,'sawtooth',.06);buzz([200,100,200]);btn.textContent='Время!';}
+  },100);
+}
+function rollReveal(c){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const tx=$('tx');if(!tx)return;const final=c.html;const pool=allTasks(c.type,c.lvl);let i=0;
+  tx.classList.add('roll');
+  const iv=setInterval(()=>{
+    if(!document.body.contains(tx)){clearInterval(iv);return}
+    tx.textContent=rnd(pool).text.replace(/\{T:[^}]*\}|\{[^}]*\}/g,'…');tick();
+    if(++i>9){clearInterval(iv);tx.classList.remove('roll');tx.innerHTML=final;buzz(25)}
+  },60);
+}
+
+$('panel').addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const act=b.dataset.a;const c=G.cur;const a=c&&P(c.actor);
+  audio();
+  if(act==='truth'||act==='dare')return choose(a,act);
+  if(act==='rand'){const ty=a.ts>=S.set.maxTruth?'dare':(Math.random()<.5?'truth':'dare');return choose(a,ty)}
+  if(act==='timer')return startTimer(c.sec,b);
+  if(act==='done'){const pts=(c.lvl+1)*(c.type==='dare'?2:1)*(c.mult||1);a.score+=pts;a.st[c.type]++;toast(`${a.name} +${pts}`);return finish()}
+  if(act==='joker'){if(a.jk>0){a.jk--;startTask(a,c.type,c.mult,c.id)}return}
+  if(act==='skip'){a.st.skip++;return penalty(a,c)}
+  if(act==='pendone'){toast('Штраф отработан');return finish()}
+  if(act==='penno'){a.score-=2;toast(`${a.name} −2`);return finish()}
+  if(act==='evdone'){a.score+=1;return finish()}
+  if(act==='double'){a.ts=0;return startTask(a,'dare',2)}
+  if(act==='lose'){const l=P(b.dataset.id);if(!l)return finish();const w=P(c.duel.find(x=>x!==l.id));if(w){w.score+=2;}toast(`${l.name} выполняет действие`);l.ts=0;return startTask(l,'dare',1)}
+});
+function penalty(a,c){
+  const pts=(c.lvl+1);
+  if(S.set.penalty==='points'){a.score-=pts;toast(`${a.name} −${pts}`);return finish()}
+  let txt;
+  if(S.set.penalty==='drink')txt='Штрафной глоток. Не пьёшь — 10 приседаний.';
+  else{txt=rnd(FORFEITS);if(/только действие/.test(txt))a.force=true}
+  G.cur={...c,pen:esc(txt)};G.phase='pen';save();renderGame();buzz([60,40,60]);
+}
+function finish(){
+  clearInterval(timerI);G.phase='idle';G.cur=null;W.win=-1;save();renderGame();drawWheel();
+  if(S.set.auto){autoT=setTimeout(nextTurn,reduceDelay(900))}
+}
+$('spin').addEventListener('click',()=>{audio();if(G.phase==='idle')nextTurn()});
+$('stopBtn').addEventListener('click',async()=>{
+  clearTimeout(autoT);
+  const ok=await modal('<h3>Остановить игру?</h3><p>Покажу итоги. Игру потом можно продолжить.</p>',[['Показать итоги','pri',true],['Играть дальше','ghost',false]]);
+  if(ok)showResults();
+  else if(G.phase==='idle'&&S.set.auto)nextTurn();
+});
+$('scoreBtn').addEventListener('click',()=>modal(`<h3>Счёт</h3>${scoreTable()}`,[['Закрыть','ghost',1]]));
+
+function scoreTable(){
+  const ps=[...S.players].sort((a,b)=>b.score-a.score);
+  return `<table><thead><tr><th>Игрок</th><th>Очки</th><th>Пр.</th><th>Дей.</th><th>Отк.</th></tr></thead><tbody>${ps.map(p=>`<tr><td><b style="color:${p.c}">${esc(p.name)}</b></td><td class="n">${p.score}</td><td class="n">${p.st.truth}</td><td class="n">${p.st.dare}</td><td class="n">${p.st.skip}</td></tr>`).join('')}</tbody></table>`;
+}
+function showResults(){
+  clearTimeout(autoT);clearInterval(timerI);
+  if(G.phase==='spinning')G.phase='idle';
+  const ps=[...S.players];const by=f=>ps.reduce((m,p)=>f(p)>f(m)?p:m,ps[0]);
+  const win=by(p=>p.score),brave=by(p=>p.st.dare),honest=by(p=>p.st.truth),coward=by(p=>p.st.skip);
+  const aw=[[brave,'Самый смелый',p=>p.st.dare,['действие','действия','действий']],[honest,'Самый честный',p=>p.st.truth,['правда','правды','правд']],[coward,'Главный трус вечера',p=>p.st.skip,['отказ','отказа','отказов']]].filter(([p,,f])=>f(p)>0);
+  $('resBody').innerHTML=`<h1 style="font-size:clamp(28px,8vw,40px)">Итоги</h1>
+    <div class="podium"><span class="small">Победитель</span><br><b>${esc(win.name)}</b><br><span class="small">${plural(win.score,'очко','очка','очков')} · ${plural(G.turns,'ход','хода','ходов')}</span></div>
+    <div class="awards">${aw.map(([p,t,f,u])=>`<div class="aw"><small>${t}</small><b style="color:${p.c}">${esc(p.name)}</b> <span class="small">${plural(f(p),...u)}</span></div>`).join('')}</div>
+    <div class="box">${scoreTable()}</div>
+    <div class="mb" style="margin-top:18px">
+      <button class="btn pri big" id="rCont">Играть дальше</button>
+      <button class="btn ghost" id="rEdit">Игроки и настройки</button>
+      <button class="btn ghost" id="rNew">Новая игра с нуля</button>
+    </div>`;
+  show('results');save();
+  $('rCont').onclick=()=>{enterGame();if(G.phase==='idle')setTimeout(nextTurn,400)};
+  $('rEdit').onclick=()=>renderSetup();
+  $('rNew').onclick=()=>{prepPlayers(true);G={active:true,turns:0,last:null,used:{},tgt:{},rule:null,cur:null,phase:'idle',circle:-1};save();enterGame(true)};
+}
+
+/* ---------- модалки, тосты ---------- */
+function modal(html,btns){
+  return new Promise(res=>{
+    const r=$('modalRoot');
+    r.innerHTML=`<div class="ov" role="dialog" aria-modal="true"><div class="md">${html}<div class="mb">${btns.map(([t,cl],i)=>`<button class="btn ${cl}" data-i="${i}">${t}</button>`).join('')}</div></div></div>`;
+    const done=v=>{r.innerHTML='';res(v)};
+    r.querySelector('.ov').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)done(btns[+b.dataset.i][2]);else if(e.target.classList.contains('ov'))done(btns[btns.length-1][2])});
+    r.querySelector('[data-i]').focus();
+  });
+}
+let toastT;
+function toast(t){clearTimeout(toastT);document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);toastT=setTimeout(()=>d.remove(),1600)}
+
+/* ---------- PWA ---------- */
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false});
+$('installBtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('installBtn').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+/* экспорт для тестов */
+window.__tod={startEvent,decl,compat,fill,TASKS,get S(){return S},get G(){return G},pickTask,pickTarget,usable};
+
+window.claude?.hot?.ready?window.claude.hot.ready(d=>boot(d||{})):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
